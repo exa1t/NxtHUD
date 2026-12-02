@@ -36,10 +36,7 @@ internal sealed class TaskbarStatsService : IDisposable
     private IntPtr _ownerTaskbar;
     private bool _started;
     private bool _updatePending;
-    private int _reattachCount;
-
-    /// <summary>After this many reattachments the window is replaced instead.</summary>
-    private const int MaxReattachments = 3;
+    private readonly TaskbarOwnerKeeper _ownerKeeper = new("taskbar stats");
 
     public TaskbarStatsService(TaskbarStatsViewModel viewModel, TaskbarTracker tracker, TaskbarWidgetService widget, Dispatcher dispatcher)
     {
@@ -173,7 +170,6 @@ internal sealed class TaskbarStatsService : IDisposable
 
         if (_window is null)
         {
-            _reattachCount = 0;
             _window = new TaskbarStatsWindow(_viewModel);
             _window.Closed += OnWindowClosed;
             _window.TextChanged += OnTextChanged;
@@ -221,27 +217,11 @@ internal sealed class TaskbarStatsService : IDisposable
         var y = rect.Top + (VerticalInset * scale);
         var handle = new WindowInteropHelper(_window).EnsureHandle();
 
-        // Owned by the taskbar is what keeps the panel above it and clickable. If it keeps
-        // coming loose, or cannot be put back, replace the window rather than fight over it.
-        switch (NativeMethods.EnsureOwner(handle, taskbar.Handle, out var previousOwner))
+        // Owned by the taskbar is what keeps the panel above it and clickable.
+        if (!_ownerKeeper.Keep(handle, taskbar.Handle))
         {
-            case NativeMethods.OwnerCheck.Reattached when ++_reattachCount < MaxReattachments:
-                Log.Info($"The taskbar stats had lost their place on the taskbar (owned by {NativeMethods.GetClassName(previousOwner)}); reattached them.");
-                break;
-
-            case NativeMethods.OwnerCheck.Reattached:
-            case NativeMethods.OwnerCheck.Failed:
-                Log.Info($"The taskbar stats could not stay on the taskbar (owned by {NativeMethods.GetClassName(previousOwner)}); replacing the window.");
-                if (IsDestroyed(_window))
-                {
-                    ForgetWindow();
-                }
-                else
-                {
-                    CloseWindow();
-                }
-
-                return;
+            ForgetWindow();
+            return;
         }
 
         NativeMethods.MoveWindowTo(handle, x, y);

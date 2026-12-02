@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.7
+
+- **Fixed: the taskbar widget and stats vanished when you opened Start.** Opening the Start menu
+  knocks them loose from the taskbar, and 1.4.6 replaced them with new windows, so they
+  disappeared until things settled. They stay on screen and clickable when that happens, so
+  NxtHUD now keeps them and only replaces a window that is really gone.
+
 ## 1.4.6
 
 - **Fixed: song covers sometimes missing.** Some players, Spotify among them, announce a new
