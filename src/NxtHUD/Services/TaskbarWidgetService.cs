@@ -40,10 +40,7 @@ internal sealed class TaskbarWidgetService : IDisposable
     private IntPtr _ownerTaskbar;
     private bool _started;
     private TaskbarSpan? _occupiedSpan;
-    private int _reattachCount;
-
-    /// <summary>After this many reattachments the window is replaced instead.</summary>
-    private const int MaxReattachments = 3;
+    private readonly TaskbarOwnerKeeper _ownerKeeper = new("taskbar widget");
 
     public TaskbarWidgetService(TaskbarWidgetViewModel viewModel, ISettingsService settings, TaskbarTracker tracker)
     {
@@ -190,7 +187,6 @@ internal sealed class TaskbarWidgetService : IDisposable
 
         if (_window is null)
         {
-            _reattachCount = 0;
             _window = new TaskbarWidgetWindow(_viewModel);
             _window.Closed += OnWindowClosed;
             _ownerTaskbar = taskbar.Handle;
@@ -209,28 +205,12 @@ internal sealed class TaskbarWidgetService : IDisposable
 
         var handle = new WindowInteropHelper(_window).EnsureHandle();
 
-        // Owned by the taskbar is what keeps the widget above it and clickable. Something (seen
-        // after monitor changes) can detach it, leaving it behind the taskbar. Put it back; if it
-        // keeps coming loose, or cannot be put back, replace the window rather than fight over it.
-        switch (NativeMethods.EnsureOwner(handle, taskbar.Handle, out var previousOwner))
+        // Owned by the taskbar is what keeps the widget above it and clickable. Opening the
+        // Start menu detaches it; TaskbarOwnerKeeper puts it back once Windows allows it.
+        if (!_ownerKeeper.Keep(handle, taskbar.Handle))
         {
-            case NativeMethods.OwnerCheck.Reattached when ++_reattachCount < MaxReattachments:
-                Log.Info($"The taskbar widget had lost its place on the taskbar (owned by {NativeMethods.GetClassName(previousOwner)}); reattached it.");
-                break;
-
-            case NativeMethods.OwnerCheck.Reattached:
-            case NativeMethods.OwnerCheck.Failed:
-                Log.Info($"The taskbar widget could not stay on the taskbar (owned by {NativeMethods.GetClassName(previousOwner)}); replacing the window.");
-                if (IsDestroyed(_window))
-                {
-                    ForgetWindow();
-                }
-                else
-                {
-                    CloseWindow();
-                }
-
-                return;
+            ForgetWindow();
+            return;
         }
 
         var x = rect.Left + ((LeftGap + _settings.Current.TaskbarWidgetOffset) * scale);
