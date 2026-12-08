@@ -1,4 +1,7 @@
 using System.Windows.Threading;
+using Microsoft.Win32;
+using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 using NxtHUD.Core.Audio;
 
@@ -15,6 +18,18 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
     /// <summary>Minimum wait before trying to reopen the device after capture failed or stopped.</summary>
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
 
+    /// <summary>
+    /// How long capture may go without any audio, while media is playing, before it is reopened;
+    /// the wait grows while it stays quiet (a genuinely silent stretch only costs a cheap reopen).
+    /// </summary>
+    private static readonly TimeSpan[] StallTimeouts =
+    {
+        TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30),
+    };
+
+    /// <summary>Wait after waking before reopening, so the audio devices are back.</summary>
+    private static readonly TimeSpan ResumeDelay = TimeSpan.FromSeconds(2);
+
     private readonly object _gate = new();
     private readonly SpectrumAnalyzer _analyzer = new();
     private readonly DispatcherTimer _timer;
@@ -28,11 +43,28 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
     private bool _loggedFormatProblem;
     private DateTime _nextStartAttempt = DateTime.MinValue;
     private float[] _mono = Array.Empty<float>();
+    private DateTime _lastAudio = DateTime.MinValue;
+    private int _stallCount;
+    private MMDeviceEnumerator? _devices;
+    private DeviceNotifier? _notifier;
 
     public LoopbackSpectrumSource(Dispatcher dispatcher)
     {
         _timer = new DispatcherTimer(DispatcherPriority.Render, dispatcher) { Interval = FrameInterval };
         _timer.Tick += OnFrame;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
+
+        try
+        {
+            _devices = new MMDeviceEnumerator();
+            _notifier = new DeviceNotifier(this);
+            _devices.RegisterEndpointNotificationCallback(_notifier);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Watching for audio device changes failed.", ex);
+            _notifier = null;
+        }
     }
 
     public event EventHandler<float[]>? LevelsUpdated;
@@ -83,7 +115,72 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
         _active = false;
         _timer.Stop();
         _timer.Tick -= OnFrame;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+
+        if (_devices is not null)
+        {
+            try
+            {
+                if (_notifier is not null)
+                {
+                    _devices.UnregisterEndpointNotificationCallback(_notifier);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Stopping the audio device watch failed.", ex);
+            }
+
+            _devices.Dispose();
+            _devices = null;
+        }
+
         StopCapture();
+    }
+
+    /// <summary>
+    /// Closes the capture and opens it again (on the current default device) after
+    /// <paramref name="delay"/>, if the visualizer still wants it. Call on the UI thread.
+    /// </summary>
+    private void Reopen(TimeSpan delay)
+    {
+        if (_disposed || !_active)
+        {
+            return;
+        }
+
+        StopCapture();
+        _nextStartAttempt = DateTime.UtcNow + delay;
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode != PowerModes.Resume)
+        {
+            return;
+        }
+
+        // After sleep the old capture can stay open yet never deliver audio again.
+        _timer.Dispatcher.InvokeAsync(() =>
+        {
+            if (_active)
+            {
+                Log.Info("Reopening audio capture for the visualizer after waking.");
+            }
+
+            _stallCount = 0;
+            Reopen(ResumeDelay);
+        });
+    }
+
+    private void OnDefaultDeviceChanged()
+    {
+        // Capture listens to the device that was the default when it opened; follow the new one.
+        _timer.Dispatcher.InvokeAsync(() =>
+        {
+            _stallCount = 0;
+            Reopen(TimeSpan.FromMilliseconds(500));
+        });
     }
 
     private void OnFrame(object? sender, EventArgs e)
@@ -106,12 +203,45 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
             {
                 _analyzer.AddSilence((int)(_sampleRate * FrameInterval.TotalSeconds));
             }
+            else
+            {
+                _lastAudio = DateTime.UtcNow;
+                _stallCount = 0;
+            }
 
             _samplesSinceFrame = 0;
             levels = _analyzer.ComputeLevels(_barCount, _sampleRate);
         }
 
         LevelsUpdated?.Invoke(this, levels);
+        CheckForStall();
+    }
+
+    /// <summary>
+    /// The visualizer only runs while media plays, so a capture that delivers nothing for a
+    /// while is probably stuck (seen after waking from sleep with no error at all): reopen it,
+    /// waiting longer each time it stays quiet.
+    /// </summary>
+    private void CheckForStall()
+    {
+        if (_capture is null)
+        {
+            return;
+        }
+
+        var timeout = StallTimeouts[Math.Min(_stallCount, StallTimeouts.Length - 1)];
+        if (DateTime.UtcNow - _lastAudio < timeout)
+        {
+            return;
+        }
+
+        if (_stallCount == 0)
+        {
+            Log.Info($"Audio capture for the visualizer got no audio for {timeout.TotalSeconds:0} s while media plays; reopening it.");
+        }
+
+        _stallCount++;
+        Reopen(TimeSpan.Zero);
     }
 
     private void TryStartCapture()
@@ -134,6 +264,7 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
             capture.RecordingStopped += OnRecordingStopped;
             capture.StartRecording();
             _capture = capture;
+            _lastAudio = DateTime.UtcNow;
         }
         catch (Exception ex)
         {
@@ -247,5 +378,40 @@ internal sealed class LoopbackSpectrumSource : IAudioSpectrumSource, IDisposable
                 _nextStartAttempt = DateTime.UtcNow + TimeSpan.FromMilliseconds(500);
             }
         });
+    }
+
+    /// <summary>Hears about audio device changes; called on a COM thread.</summary>
+    private sealed class DeviceNotifier : IMMNotificationClient
+    {
+        private readonly LoopbackSpectrumSource _owner;
+
+        public DeviceNotifier(LoopbackSpectrumSource owner)
+        {
+            _owner = owner;
+        }
+
+        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
+        {
+            if (flow == DataFlow.Render && role == Role.Console)
+            {
+                _owner.OnDefaultDeviceChanged();
+            }
+        }
+
+        public void OnDeviceStateChanged(string deviceId, DeviceState newState)
+        {
+        }
+
+        public void OnDeviceAdded(string pwstrDeviceId)
+        {
+        }
+
+        public void OnDeviceRemoved(string deviceId)
+        {
+        }
+
+        public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key)
+        {
+        }
     }
 }

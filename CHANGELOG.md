@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.8
+
+- **Fixed: the visualizer froze after sleep.** After waking, the music played but the bars stayed
+  still until you paused and played again. Windows kept NxtHUD's audio listener open but stopped
+  sending it sound. NxtHUD now reopens it after waking, when the default speakers or headphones
+  change, and whenever it hears nothing for a few seconds while music is playing.
+
 ## 1.4.7
 
 - **Fixed: the taskbar widget and stats vanished when you opened Start.** Opening the Start menu
