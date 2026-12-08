@@ -15,6 +15,7 @@ internal sealed class FlyoutPresenter : IDisposable
     private readonly Func<FlyoutWindowBase> _createWindow;
     private FlyoutWindowBase? _window;
     private bool _disposed;
+    private bool _windowStale;
 
     /// <param name="viewModel">The flyout to present.</param>
     /// <param name="createWindow">Creates the flyout's window; called lazily and again after <see cref="Reset"/>.</param>
@@ -37,6 +38,29 @@ internal sealed class FlyoutPresenter : IDisposable
         }
 
         CloseWindow();
+    }
+
+    /// <summary>
+    /// Builds a fresh window next time, without interrupting a flyout that is on screen. Used
+    /// after waking and display changes: a window created while the screen was off (Up Next
+    /// pops up on its own when a song changes) can lose its Mica/Acrylic for good and show a
+    /// black card.
+    /// </summary>
+    public void Refresh()
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        if (_viewModel.IsVisible)
+        {
+            _windowStale = true;
+        }
+        else
+        {
+            CloseWindow();
+        }
     }
 
     public void Dispose()
@@ -62,6 +86,12 @@ internal sealed class FlyoutPresenter : IDisposable
         {
             if (_viewModel.IsVisible)
             {
+                if (_windowStale)
+                {
+                    _windowStale = false;
+                    CloseWindow();
+                }
+
                 // Created on first use, then kept: re-showing an existing window is instant.
                 _window ??= CreateWindow();
                 _window.ShowFlyout();
