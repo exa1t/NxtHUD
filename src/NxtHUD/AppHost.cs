@@ -241,6 +241,12 @@ internal sealed class AppHost : IDisposable
         // Widget first: the stats panel places itself around the widget.
         TaskbarWidgetHost.Rebuild();
         TaskbarStatsHost.Rebuild();
+
+        // Flyout windows are kept between shows; build them again too.
+        foreach (var presenter in _presenters)
+        {
+            presenter.Refresh();
+        }
     }
 
     public void Dispose()

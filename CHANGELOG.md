@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.9
+
+- **Fixed: the Up Next card turning solid black.** Up Next pops up by itself when a song changes,
+  so it was sometimes first opened while the screen was off, and a window made then could never
+  show Mica or Acrylic again. NxtHUD reuses its flyout windows, so it stayed black for every song
+  until NxtHUD restarted. Now the flyouts are rebuilt whenever the screen comes back on or the
+  displays change.
+
 ## 1.4.8
 
 - **Fixed: the visualizer froze after sleep.** After waking, the music played but the bars stayed
