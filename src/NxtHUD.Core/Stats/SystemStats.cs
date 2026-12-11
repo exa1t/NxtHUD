@@ -12,6 +12,9 @@ public enum SystemStatsKinds
     GpuTemperature = 16,
     Network = 32,
     Disk = 64,
+
+    /// <summary>Battery of a supported wireless mouse (read by its own source, not measured here).</summary>
+    MouseBattery = 128,
 }
 
 /// <summary>
@@ -42,6 +45,9 @@ public sealed record SystemStats
     public double? DiskReadBytesPerSecond { get; init; }
 
     public double? DiskWriteBytesPerSecond { get; init; }
+
+    /// <summary>Battery of a supported wireless mouse, 1 to 100.</summary>
+    public int? MouseBatteryPercent { get; init; }
 }
 
 /// <summary>Measures the system's load at a steady pace while something shows it.</summary>

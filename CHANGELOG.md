@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5.0
+
+- **Wireless mouse battery.** NxtHUD can now show the battery of a gaming mouse on a Yichip
+  2.4 GHz receiver (USB ID 3151:402D), such as the AJAZZ AJ159 and the Attack Shark R2, which
+  Windows itself cannot see. Tick *Mouse battery* under Settings → Flyouts → Taskbar stats to
+  add "Mouse 76%" to the panel.
+- **Low mouse battery warning.** A flyout warns once when the mouse drops below the level you
+  pick (20% by default, 5 to 50%), and again only after it has been charged. It appears where
+  the lock keys flyout does. Switch it off under Settings → Flyouts.
+- NxtHUD only sends the mouse the same read-only status request its maker's software uses,
+  about once a minute, so both can run side by side.
+
 ## 1.4.9
 
 - **Fixed: the Up Next card turning solid black.** Up Next pops up by itself when a song changes,

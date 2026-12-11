@@ -446,4 +446,19 @@
   <data name="Tray_Update" xml:space="preserve">
     <value>Download NxtHUD {0}</value>
   </data>
+  <data name="Stats_MouseBattery" xml:space="preserve">
+    <value>Mouse battery</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Title" xml:space="preserve">
+    <value>Low mouse battery</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Description" xml:space="preserve">
+    <value>Warn once when your wireless mouse runs low. Works with mice on a Yichip 2.4 GHz receiver, such as the AJAZZ AJ159 and Attack Shark R2. Appears where the lock keys flyout does.</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Threshold_Tooltip" xml:space="preserve">
+    <value>Warn below this level</value>
+  </data>
+  <data name="MouseBattery_Low" xml:space="preserve">
+    <value>Mouse battery low: {0}%</value>
+  </data>
 </root>

@@ -32,6 +32,10 @@ public sealed record AppSettings
     public const int MaxStatsIntervalMs = 5000;
     public const int DefaultStatsIntervalMs = 1000;
 
+    public const int MinMouseLowBatteryPercent = 5;
+    public const int MaxMouseLowBatteryPercent = 50;
+    public const int DefaultMouseLowBatteryPercent = 20;
+
     /// <summary>Value of <see cref="Language"/> that means "follow the Windows display language".</summary>
     public const string SystemLanguage = "system";
 
@@ -143,6 +147,17 @@ public sealed record AppSettings
 
     public bool StatsShowDisk { get; set; } = true;
 
+    /// <summary>Battery of a supported wireless mouse (Yichip 2.4 GHz receiver).</summary>
+    public bool StatsShowMouseBattery { get; set; }
+
+    // ----- Mouse battery -----
+
+    /// <summary>Warn once when a supported wireless mouse runs low.</summary>
+    public bool MouseLowBatteryAlert { get; set; } = true;
+
+    /// <summary>Level, in percent, below which <see cref="MouseLowBatteryAlert"/> warns.</summary>
+    public int MouseLowBatteryPercent { get; set; } = DefaultMouseLowBatteryPercent;
+
     /// <summary>How often the figures refresh, in milliseconds.</summary>
     public int StatsIntervalMs { get; set; } = DefaultStatsIntervalMs;
 
@@ -224,6 +239,7 @@ public sealed record AppSettings
 
         VisualizerBarCount = Math.Clamp(VisualizerBarCount, MinVisualizerBars, MaxVisualizerBars);
         StatsIntervalMs = Math.Clamp(StatsIntervalMs, MinStatsIntervalMs, MaxStatsIntervalMs);
+        MouseLowBatteryPercent = Math.Clamp(MouseLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
 
         if (!Enum.IsDefined(VisualizerColorMode))
         {

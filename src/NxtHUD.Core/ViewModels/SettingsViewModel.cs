@@ -519,6 +519,43 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.StatsShowDisk = value);
     }
 
+    public bool StatsShowMouseBattery
+    {
+        get => _settings.Current.StatsShowMouseBattery;
+        set => Apply(s => s.StatsShowMouseBattery = value);
+    }
+
+    // ----- Mouse battery -----
+
+    public bool MouseLowBatteryAlert
+    {
+        get => _settings.Current.MouseLowBatteryAlert;
+        set => Apply(s => s.MouseLowBatteryAlert = value);
+    }
+
+    public double MinMouseLowBatteryPercent => AppSettings.MinMouseLowBatteryPercent;
+
+    public double MaxMouseLowBatteryPercent => AppSettings.MaxMouseLowBatteryPercent;
+
+    /// <summary>Level below which the low mouse battery warning appears; a slider supplies it in steps of 5.</summary>
+    public double MouseLowBatteryPercent
+    {
+        get => _settings.Current.MouseLowBatteryPercent;
+        set
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            var percent = (int)Math.Round(
+                Math.Clamp(value, AppSettings.MinMouseLowBatteryPercent, AppSettings.MaxMouseLowBatteryPercent),
+                MidpointRounding.AwayFromZero);
+            Apply(s => s.MouseLowBatteryPercent = percent);
+        }
+    }
+
     public double MinStatsIntervalSeconds => AppSettings.MinStatsIntervalMs / 1000.0;
 
     public double MaxStatsIntervalSeconds => AppSettings.MaxStatsIntervalMs / 1000.0;

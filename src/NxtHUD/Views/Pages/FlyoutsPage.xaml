@@ -86,6 +86,39 @@
             </StackPanel>
         </ui:CardControl>
 
+        <!-- Low mouse battery flyout -->
+        <ui:CardControl Margin="0,0,0,8">
+            <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE851;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MouseBattery_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MouseBattery_Description}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock
+                    MinWidth="40"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding MouseLowBatteryPercent, Mode=OneWay, StringFormat='{}{0:0}%'}"
+                    TextAlignment="Right" />
+                <Slider
+                    Width="140"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    IsEnabled="{Binding MouseLowBatteryAlert, Mode=OneWay}"
+                    IsSnapToTickEnabled="True"
+                    Maximum="{Binding MaxMouseLowBatteryPercent, Mode=OneTime}"
+                    Minimum="{Binding MinMouseLowBatteryPercent, Mode=OneTime}"
+                    TickFrequency="5"
+                    ToolTip="{loc:Loc Flyouts_MouseBattery_Threshold_Tooltip}"
+                    Value="{Binding MouseLowBatteryPercent, Mode=TwoWay}" />
+                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding MouseLowBatteryAlert, Mode=TwoWay}" />
+            </StackPanel>
+        </ui:CardControl>
+
         <!-- Up Next flyout -->
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
@@ -274,6 +307,7 @@
                         <CheckBox Content="{loc:Loc Stats_GpuTemperature}" IsChecked="{Binding StatsShowGpuTemperature, Mode=TwoWay}" />
                         <CheckBox Content="{loc:Loc Stats_Network}" IsChecked="{Binding StatsShowNetwork, Mode=TwoWay}" />
                         <CheckBox Content="{loc:Loc Stats_Disk}" IsChecked="{Binding StatsShowDisk, Mode=TwoWay}" />
+                        <CheckBox Content="{loc:Loc Stats_MouseBattery}" IsChecked="{Binding StatsShowMouseBattery, Mode=TwoWay}" />
                     </WrapPanel>
                 </StackPanel>
             </ui:CardControl.Header>

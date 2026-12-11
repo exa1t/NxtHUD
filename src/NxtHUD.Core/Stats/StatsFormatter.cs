@@ -7,7 +7,8 @@ namespace NxtHUD.Core.Stats;
 /// <remarks>
 /// Line 1 holds the load figures (CPU, RAM, GPU, VRAM, GPU temperature); line 2 the transfer
 /// rates (network, disk). A figure that is switched on but could not be read shows as a dash,
-/// except VRAM and GPU temperature, which are left out because many PCs never report them.
+/// except VRAM, GPU temperature and mouse battery, which are left out when missing because many
+/// PCs never report them (and a mouse can be switched off).
 /// </remarks>
 public static class StatsFormatter
 {
@@ -27,6 +28,7 @@ public static class StatsFormatter
         if (settings.StatsShowGpuTemperature) kinds |= SystemStatsKinds.GpuTemperature;
         if (settings.StatsShowNetwork) kinds |= SystemStatsKinds.Network;
         if (settings.StatsShowDisk) kinds |= SystemStatsKinds.Disk;
+        if (settings.StatsShowMouseBattery) kinds |= SystemStatsKinds.MouseBattery;
         return kinds;
     }
 
@@ -43,6 +45,11 @@ public static class StatsFormatter
         if (kinds.HasFlag(SystemStatsKinds.GpuTemperature) && stats.GpuTemperatureC is { } temperature)
         {
             load.Add(string.Format(culture, "{0:0}°C", temperature));
+        }
+
+        if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
+        {
+            load.Add("Mouse " + Percent(mouse, culture));
         }
 
         var transfer = new List<string>();
