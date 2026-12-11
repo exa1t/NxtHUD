@@ -158,6 +158,9 @@ public sealed record AppSettings
     /// <summary>Level, in percent, below which <see cref="MouseLowBatteryAlert"/> warns.</summary>
     public int MouseLowBatteryPercent { get; set; } = DefaultMouseLowBatteryPercent;
 
+    /// <summary>Which kind of mouse to read the battery from.</summary>
+    public MouseBrand MouseBrand { get; set; } = MouseBrand.Automatic;
+
     /// <summary>How often the figures refresh, in milliseconds.</summary>
     public int StatsIntervalMs { get; set; } = DefaultStatsIntervalMs;
 
@@ -239,6 +242,11 @@ public sealed record AppSettings
 
         VisualizerBarCount = Math.Clamp(VisualizerBarCount, MinVisualizerBars, MaxVisualizerBars);
         StatsIntervalMs = Math.Clamp(StatsIntervalMs, MinStatsIntervalMs, MaxStatsIntervalMs);
+        if (!Enum.IsDefined(MouseBrand))
+        {
+            MouseBrand = MouseBrand.Automatic;
+        }
+
         MouseLowBatteryPercent = Math.Clamp(MouseLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
 
         if (!Enum.IsDefined(VisualizerColorMode))

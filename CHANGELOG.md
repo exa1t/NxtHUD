@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+
+- **ATK mice.** The mouse battery now also works with ATK mice and dongles on ATK's BitMouse
+  protocol, such as the ATK Zero, wireless or on the cable.
+- **Choose your mouse.** A new *Mouse for battery* setting under Settings → Flyouts picks which
+  mouse the battery comes from: Automatic (the first supported one found), AJAZZ / Attack Shark
+  (Yichip) or ATK. Handy when two mice are plugged in.
+- The log now lists what NxtHUD found the first time it looks at an ATK mouse, to help with
+  models that do not answer yet.
+
 ## 1.5.0
 
 - **Wireless mouse battery.** NxtHUD can now show the battery of a gaming mouse on a Yichip

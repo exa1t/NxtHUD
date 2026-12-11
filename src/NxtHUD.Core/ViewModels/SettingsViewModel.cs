@@ -113,6 +113,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<VisualizerAlignment> VisualizerAlignments { get; } = Enum.GetValues<VisualizerAlignment>();
 
+    public IReadOnlyList<MouseBrand> MouseBrands { get; } = Enum.GetValues<MouseBrand>();
+
     public double MaxTaskbarWidgetOffset => AppSettings.MaxTaskbarWidgetOffset;
 
     public double MinVisualizerBars => AppSettings.MinVisualizerBars;
@@ -531,6 +533,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     {
         get => _settings.Current.MouseLowBatteryAlert;
         set => Apply(s => s.MouseLowBatteryAlert = value);
+    }
+
+    /// <summary>Which kind of wireless mouse to read the battery from.</summary>
+    public MouseBrand MouseBrand
+    {
+        get => _settings.Current.MouseBrand;
+        set => Apply(s => s.MouseBrand = value);
     }
 
     public double MinMouseLowBatteryPercent => AppSettings.MinMouseLowBatteryPercent;
