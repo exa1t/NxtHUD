@@ -41,6 +41,22 @@ public partial class LockKeysFlyoutWindow : FlyoutWindowBase
     }
 }
 
+/// <summary>
+/// The low mouse battery warning. It has no position setting of its own and appears where the
+/// lock keys flyout does.
+/// </summary>
+public partial class MouseBatteryFlyoutWindow : FlyoutWindowBase
+{
+    private const double CardWidth = 260;
+
+    public MouseBatteryFlyoutWindow(MouseBatteryFlyoutViewModel viewModel, FlyoutWindowContext context)
+    {
+        Configure(viewModel, context, CardWidth, settings => FlyoutPlacement.Split(settings.LockKeysPosition));
+        InitializeComponent();
+        BuildChrome();
+    }
+}
+
 /// <summary>The "Up Next" flyout: a brief announcement of the track that just started.</summary>
 public partial class UpNextFlyoutWindow : FlyoutWindowBase
 {

@@ -444,4 +444,19 @@
   <data name="Tray_Update" xml:space="preserve">
     <value>Tải NxtHUD {0}</value>
   </data>
+  <data name="Stats_MouseBattery" xml:space="preserve">
+    <value>Pin chuột</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Title" xml:space="preserve">
+    <value>Pin chuột yếu</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Description" xml:space="preserve">
+    <value>Báo một lần khi chuột không dây sắp hết pin. Dùng được với chuột chạy receiver 2.4 GHz của Yichip, như AJAZZ AJ159 và Attack Shark R2. Hiện ở cùng chỗ với widget phím khóa.</value>
+  </data>
+  <data name="Flyouts_MouseBattery_Threshold_Tooltip" xml:space="preserve">
+    <value>Báo khi pin thấp hơn mức này</value>
+  </data>
+  <data name="MouseBattery_Low" xml:space="preserve">
+    <value>Pin chuột yếu: {0}%</value>
+  </data>
 </root>

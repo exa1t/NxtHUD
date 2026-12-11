@@ -80,13 +80,22 @@ internal sealed class AppHost : IDisposable
             () => MediaFlyout.IsVisible,
             isFullscreen);
 
-        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout);
+        MouseBattery = new YichipMouseBatterySource(dispatcher);
+        MouseBatteryFlyout = new MouseBatteryFlyoutViewModel(
+            MouseBattery,
+            Settings,
+            new DispatcherDelayTimer(dispatcher),
+            Localizer.Instance,
+            isFullscreen);
+
+        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout);
         _presenters = new[]
         {
             new FlyoutPresenter(MediaFlyout, () => new MediaFlyoutWindow(MediaFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(VolumeFlyout, () => new VolumeFlyoutWindow(VolumeFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(LockKeysFlyout, () => new LockKeysFlyoutWindow(LockKeysFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(UpNextFlyout, () => new UpNextFlyoutWindow(UpNextFlyout, CreateFlyoutContext())),
+            new FlyoutPresenter(MouseBatteryFlyout, () => new MouseBatteryFlyoutWindow(MouseBatteryFlyout, CreateFlyoutContext())),
         };
 
         Spectrum = new LoopbackSpectrumSource(dispatcher);
@@ -95,7 +104,7 @@ internal sealed class AppHost : IDisposable
         TaskbarWidgetHost = new TaskbarWidgetService(TaskbarWidget, Settings, TaskbarTracker);
 
         Stats = new SystemStatsSource(dispatcher);
-        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager);
+        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, MouseBattery);
         TaskbarStatsHost = new TaskbarStatsService(TaskbarStats, TaskbarTracker, TaskbarWidgetHost, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
@@ -123,6 +132,11 @@ internal sealed class AppHost : IDisposable
     public LockKeysFlyoutViewModel LockKeysFlyout { get; }
 
     public UpNextFlyoutViewModel UpNextFlyout { get; }
+
+    /// <summary>Battery of a supported wireless mouse, for the stats panel and the low battery warning.</summary>
+    internal YichipMouseBatterySource MouseBattery { get; }
+
+    public MouseBatteryFlyoutViewModel MouseBatteryFlyout { get; }
 
     /// <summary>Audio levels for the taskbar visualizer.</summary>
     internal LoopbackSpectrumSource Spectrum { get; }
@@ -172,6 +186,7 @@ internal sealed class AppHost : IDisposable
 
         TaskbarWidgetHost.Start();
         TaskbarStatsHost.Start();
+        UpdateMouseBattery();
         DisplayWake.RebuildRequested += OnRebuildTaskbarWindows;
         DisplayWake.Start();
 
@@ -280,6 +295,7 @@ internal sealed class AppHost : IDisposable
         TaskbarStatsHost.Dispose();
         TaskbarStats.Dispose();
         Stats.Dispose();
+        MouseBattery.Dispose();
         TaskbarWidgetHost.Dispose();
         TaskbarWidget.Dispose();
         TaskbarTracker.Dispose();
@@ -303,6 +319,7 @@ internal sealed class AppHost : IDisposable
         VolumeFlyout.Dispose();
         LockKeysFlyout.Dispose();
         UpNextFlyout.Dispose();
+        MouseBatteryFlyout.Dispose();
         Media.Dispose();
 
         Tray.Dispose();
@@ -502,6 +519,14 @@ internal sealed class AppHost : IDisposable
 
     // ----- Settings and tray -----
 
+    /// <summary>Asks the mouse for its battery only while the stats panel shows it or the warning is on.</summary>
+    private void UpdateMouseBattery()
+    {
+        var settings = Settings.Current;
+        MouseBattery.SetActive(
+            settings.MouseLowBatteryAlert || (settings.TaskbarStatsEnabled && settings.StatsShowMouseBattery));
+    }
+
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
         if (!_app.Dispatcher.CheckAccess())
@@ -512,6 +537,8 @@ internal sealed class AppHost : IDisposable
 
         var previous = e.Previous;
         var current = e.Current;
+
+        UpdateMouseBattery();
 
         if (previous.Language != current.Language)
         {

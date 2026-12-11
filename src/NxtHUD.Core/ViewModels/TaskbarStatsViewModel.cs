@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NxtHUD.Core.Devices;
 using NxtHUD.Core.Settings;
 using NxtHUD.Core.Stats;
 
@@ -17,6 +18,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
 {
     private readonly ISettingsService _settings;
     private readonly ISystemStatsSource _source;
+    private readonly IMouseBatterySource? _mouseBattery;
 
     private SystemStatsKinds _kinds;
     private int _intervalMs;
@@ -28,7 +30,8 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     /// <param name="settings">App settings.</param>
     /// <param name="source">Where the figures come from.</param>
     /// <param name="openDetails">Called when the panel is clicked (the app opens Task Manager).</param>
-    public TaskbarStatsViewModel(ISettingsService settings, ISystemStatsSource source, Action openDetails)
+    /// <param name="mouseBattery">Battery of a supported wireless mouse; null when there is none to ask.</param>
+    public TaskbarStatsViewModel(ISettingsService settings, ISystemStatsSource source, Action openDetails, IMouseBatterySource? mouseBattery = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(source);
@@ -36,6 +39,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
 
         _settings = settings;
         _source = source;
+        _mouseBattery = mouseBattery;
         OpenDetailsCommand = new RelayCommand(openDetails);
 
         _source.Updated += OnUpdated;
@@ -82,7 +86,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        (Line1, Line2) = StatsFormatter.Format(stats, _kinds);
+        (Line1, Line2) = StatsFormatter.Format(stats with { MouseBatteryPercent = _mouseBattery?.Percent }, _kinds);
     }
 
     private void Refresh()
