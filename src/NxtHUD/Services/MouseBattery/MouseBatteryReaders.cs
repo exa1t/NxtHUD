@@ -1,0 +1,212 @@
+using NxtHUD.Core.Devices;
+using NxtHUD.Core.Settings;
+
+namespace NxtHUD.Services.MouseBattery;
+
+/// <summary>What one reader found: which device, and its battery if it answered.</summary>
+internal sealed record MouseReading(string Device, int? Percent);
+
+/// <summary>Reads the battery of one kind of wireless mouse. Called on a worker thread, one call at a time.</summary>
+internal interface IMouseBatteryReader
+{
+    MouseBrand Brand { get; }
+
+    /// <summary>Null when no such receiver or mouse is plugged in.</summary>
+    MouseReading? Read();
+}
+
+/// <summary>Mice on a Yichip 2.4 GHz receiver; see <see cref="YichipMouseBattery"/>.</summary>
+internal sealed class YichipBatteryReader : IMouseBatteryReader
+{
+    /// <summary>Time the receiver needs to fill in its reply.</summary>
+    private static readonly TimeSpan ReplyDelay = TimeSpan.FromMilliseconds(20);
+
+    public MouseBrand Brand => MouseBrand.Yichip;
+
+    public MouseReading? Read()
+    {
+        var receiver = Hid.Enumerate(YichipMouseBattery.VendorId).FirstOrDefault(device =>
+            device.ProductId == YichipMouseBattery.ReceiverProductId
+            && device.InterfaceNumber == YichipMouseBattery.VendorInterface
+            && device.FeatureLength == YichipMouseBattery.ReportLength + 1);
+        if (receiver is null)
+        {
+            return null;
+        }
+
+        using var handle = Hid.Open(receiver.Path);
+        if (handle.IsInvalid)
+        {
+            return new MouseReading("a Yichip receiver", null);
+        }
+
+        // Feature reports carry a leading report id; these receivers use none (0).
+        var request = new byte[YichipMouseBattery.ReportLength + 1];
+        YichipMouseBattery.BuildStatusRequest().CopyTo(request, 1);
+        if (!Hid.SetFeature(handle, request))
+        {
+            return new MouseReading("a Yichip receiver", null);
+        }
+
+        Thread.Sleep(ReplyDelay);
+
+        var reply = new byte[YichipMouseBattery.ReportLength + 1];
+        var percent = Hid.GetFeature(handle, reply) ? YichipMouseBattery.ParseStatusReply(reply.AsSpan(1)) : null;
+        return new MouseReading("a Yichip receiver", percent);
+    }
+}
+
+/// <summary>
+/// Collects what a reader tried during its first look at a device and logs it in one go, so a
+/// single log from someone with that mouse shows why it did or did not work.
+/// </summary>
+internal sealed class MouseTrace
+{
+    private readonly string _brand;
+    private List<string>? _lines;
+    private bool _done;
+
+    public MouseTrace(string brand)
+    {
+        _brand = brand;
+    }
+
+    /// <summary>Starts collecting, the first time only.</summary>
+    public void Begin()
+    {
+        if (!_done)
+        {
+            _lines = new List<string>();
+        }
+    }
+
+    public void Add(string line) => _lines?.Add(line);
+
+    /// <summary>Logs what was collected, if anything, and stops collecting for good.</summary>
+    public void End()
+    {
+        if (_lines is { Count: > 0 } lines)
+        {
+            Log.Info($"Mouse battery ({_brand}) diagnostics:{Environment.NewLine}    " + string.Join(Environment.NewLine + "    ", lines));
+            _done = true;
+        }
+
+        _lines = null;
+    }
+
+    public static string Hex(ReadOnlySpan<byte> bytes, int count) =>
+        Convert.ToHexString(bytes[..Math.Min(count, bytes.Length)]);
+
+    public static string Describe(HidInterface device) =>
+        $"{device.VendorId:X4}:{device.ProductId:X4} mi={device.InterfaceNumber} usage={device.UsagePage:X4}/{device.Usage:X4} in={device.InputLength} out={device.OutputLength} feature={device.FeatureLength}";
+}
+
+/// <summary>ATK mice and dongles on ATK's "BitMouse" protocol; see <see cref="AtkBitMouse"/>.</summary>
+internal sealed class AtkBatteryReader : IMouseBatteryReader
+{
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromMilliseconds(600);
+
+    private readonly MouseTrace _trace = new("ATK");
+    private (string Path, byte Target)? _found;
+
+    public MouseBrand Brand => MouseBrand.Atk;
+
+    public MouseReading? Read()
+    {
+        var devices = Hid.Enumerate(AtkBitMouse.VendorId);
+        if (devices.Count == 0)
+        {
+            _found = null;
+            return null;
+        }
+
+        _trace.Begin();
+        try
+        {
+            foreach (var device in devices)
+            {
+                _trace.Add("collection " + MouseTrace.Describe(device));
+            }
+
+            // ATK's glasses and keyboards use the same vendor collection; only mice count.
+            var mice = Hid.MouseProductIds(AtkBitMouse.VendorId);
+            var candidates = devices
+                .Where(device => mice.Contains(device.ProductId)
+                    && device.UsagePage == AtkBitMouse.UsagePage
+                    && device.OutputLength == AtkBitMouse.ReportLength
+                    && device.InputLength == AtkBitMouse.ReportLength)
+                .OrderByDescending(device => device.Path == _found?.Path)
+                .ToList();
+            if (candidates.Count == 0)
+            {
+                _trace.Add(mice.Count == 0 ? "no ATK mouse" : "no FF05 collection with 64-byte reports on the mouse");
+                _found = null;
+                return null;
+            }
+
+            foreach (var device in candidates)
+            {
+                using var channel = HidChannel.Open(device);
+                if (channel is null)
+                {
+                    _trace.Add($"{device.ProductId:X4}: could not open (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+                    continue;
+                }
+
+                // A dongle forwards to the mouse (target 1); a mouse on its cable answers itself (0).
+                byte[] targets = _found is { } found && found.Path == device.Path
+                    ? [found.Target, (byte)(1 - found.Target)]
+                    : [AtkBitMouse.TargetBehindDongle, AtkBitMouse.TargetCabled];
+                foreach (var target in targets)
+                {
+                    if (Ask(channel, device, target, AtkBitMouse.GetBatteryLevel) is { } level)
+                    {
+                        _found = (device.Path, target);
+                        return new MouseReading($"an ATK mouse ({device.ProductId:X4})", AtkBitMouse.ToPercent(level));
+                    }
+                }
+            }
+
+            return new MouseReading("an ATK mouse", null);
+        }
+        finally
+        {
+            _trace.End();
+        }
+    }
+
+    /// <summary>Sends a read command and returns its value, or null on an error or no answer.</summary>
+    private byte? Ask(HidChannel channel, HidInterface device, byte target, byte command)
+    {
+        var where = $"{device.ProductId:X4} target={target} command={command:X2}";
+        var request = AtkBitMouse.BuildRequest(command, target);
+        if (!channel.Write(request))
+        {
+            _trace.Add($"{where}: send failed");
+            return null;
+        }
+
+        var deadline = DateTime.UtcNow + AnswerTimeout;
+        while (DateTime.UtcNow < deadline)
+        {
+            var report = channel.Read(deadline - DateTime.UtcNow);
+            if (report is null)
+            {
+                break;
+            }
+
+            switch (AtkBitMouse.Match(report, command, out var value))
+            {
+                case AtkBitMouse.ReplyKind.Answer:
+                    _trace.Add($"{where}: reply {MouseTrace.Hex(report, 10)}");
+                    return value;
+                case AtkBitMouse.ReplyKind.Error:
+                    _trace.Add($"{where}: error {MouseTrace.Hex(report, 10)}");
+                    return null;
+            }
+        }
+
+        _trace.Add($"{where}: no answer");
+        return null;
+    }
+}

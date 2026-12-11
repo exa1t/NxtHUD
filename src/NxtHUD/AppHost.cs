@@ -12,6 +12,7 @@ using NxtHUD.Core.Updates;
 using NxtHUD.Core.ViewModels;
 using NxtHUD.Interop;
 using NxtHUD.Services;
+using NxtHUD.Services.MouseBattery;
 using NxtHUD.Views;
 
 namespace NxtHUD;
@@ -80,7 +81,7 @@ internal sealed class AppHost : IDisposable
             () => MediaFlyout.IsVisible,
             isFullscreen);
 
-        MouseBattery = new YichipMouseBatterySource(dispatcher);
+        MouseBattery = new MouseBatterySource(dispatcher, () => Settings.Current.MouseBrand);
         MouseBatteryFlyout = new MouseBatteryFlyoutViewModel(
             MouseBattery,
             Settings,
@@ -134,7 +135,7 @@ internal sealed class AppHost : IDisposable
     public UpNextFlyoutViewModel UpNextFlyout { get; }
 
     /// <summary>Battery of a supported wireless mouse, for the stats panel and the low battery warning.</summary>
-    internal YichipMouseBatterySource MouseBattery { get; }
+    internal MouseBatterySource MouseBattery { get; }
 
     public MouseBatteryFlyoutViewModel MouseBatteryFlyout { get; }
 
@@ -539,6 +540,10 @@ internal sealed class AppHost : IDisposable
         var current = e.Current;
 
         UpdateMouseBattery();
+        if (previous.MouseBrand != current.MouseBrand)
+        {
+            MouseBattery.ReadSoon();
+        }
 
         if (previous.Language != current.Language)
         {

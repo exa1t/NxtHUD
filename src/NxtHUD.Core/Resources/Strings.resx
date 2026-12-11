@@ -453,12 +453,27 @@
     <value>Low mouse battery</value>
   </data>
   <data name="Flyouts_MouseBattery_Description" xml:space="preserve">
-    <value>Warn once when your wireless mouse runs low. Works with mice on a Yichip 2.4 GHz receiver, such as the AJAZZ AJ159 and Attack Shark R2. Appears where the lock keys flyout does.</value>
+    <value>Warn once when your wireless mouse runs low. Appears where the lock keys flyout does.</value>
   </data>
   <data name="Flyouts_MouseBattery_Threshold_Tooltip" xml:space="preserve">
     <value>Warn below this level</value>
   </data>
   <data name="MouseBattery_Low" xml:space="preserve">
     <value>Mouse battery low: {0}%</value>
+  </data>
+  <data name="Flyouts_MouseBrand_Title" xml:space="preserve">
+    <value>Mouse for battery</value>
+  </data>
+  <data name="Flyouts_MouseBrand_Description" xml:space="preserve">
+    <value>Which wireless mouse the battery comes from. Automatic uses the first supported one it finds.</value>
+  </data>
+  <data name="Enum_MouseBrand_Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Enum_MouseBrand_Yichip" xml:space="preserve">
+    <value>AJAZZ / Attack Shark (Yichip)</value>
+  </data>
+  <data name="Enum_MouseBrand_Atk" xml:space="preserve">
+    <value>ATK</value>
   </data>
 </root>

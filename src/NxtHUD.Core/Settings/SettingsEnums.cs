@@ -93,3 +93,16 @@ public enum VisualizerAlignment
     /// <summary>From the top down.</summary>
     Top,
 }
+
+/// <summary>Which kind of wireless mouse to read the battery from.</summary>
+public enum MouseBrand
+{
+    /// <summary>The first supported mouse found, trying each kind in turn.</summary>
+    Automatic,
+
+    /// <summary>A mouse on a Yichip 2.4 GHz receiver (AJAZZ AJ159, Attack Shark R2 and others).</summary>
+    Yichip,
+
+    /// <summary>An ATK mouse or dongle on ATK's BitMouse protocol (ATK Zero and others).</summary>
+    Atk,
+}
