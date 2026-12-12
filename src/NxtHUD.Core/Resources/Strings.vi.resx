@@ -495,4 +495,13 @@
   <data name="BluetoothBattery_Low" xml:space="preserve">
     <value>Pin {0} yếu: {1}%</value>
   </data>
+  <data name="Flyouts_StatsBatteryLine_Label" xml:space="preserve">
+    <value>Hiện pin ở</value>
+  </data>
+  <data name="Enum_StatsBatteryLine_FirstLine" xml:space="preserve">
+    <value>Dòng 1 (cùng CPU)</value>
+  </data>
+  <data name="Enum_StatsBatteryLine_SecondLine" xml:space="preserve">
+    <value>Dòng 2 (cùng mạng)</value>
+  </data>
 </root>

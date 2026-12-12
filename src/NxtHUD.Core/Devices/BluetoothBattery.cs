@@ -2,11 +2,24 @@ using System.Globalization;
 
 namespace NxtHUD.Core.Devices;
 
+/// <summary>What kind of device a Bluetooth device is, for its icon on the taskbar.</summary>
+public enum BluetoothDeviceKind
+{
+    Other,
+    Headphones,
+    Speaker,
+    Mouse,
+    Keyboard,
+    Gamepad,
+    Phone,
+}
+
 /// <summary>A connected Bluetooth device and the battery level Windows reports for it.</summary>
 /// <param name="Id">The device's Bluetooth address as 12 upper-case hex digits, such as "A4C139DF8C50".</param>
 /// <param name="Name">The name Windows shows for the device.</param>
 /// <param name="Percent">Battery level, 0 to 100.</param>
-public sealed record BluetoothBatteryDevice(string Id, string Name, int Percent);
+/// <param name="Kind">What kind of device it is.</param>
+public sealed record BluetoothBatteryDevice(string Id, string Name, int Percent, BluetoothDeviceKind Kind = BluetoothDeviceKind.Other);
 
 /// <summary>Reports the battery levels of connected Bluetooth devices that have one.</summary>
 public interface IBluetoothBatterySource
@@ -121,6 +134,71 @@ public static class BluetoothBattery
         return devices.Where(device => !ids.Contains(device.Id)).ToList();
     }
 
+    /// <summary>
+    /// The kind of device from the category Windows gives it (System.Devices.Aep.Category), such
+    /// as "Input.Mouse", "Communication.Headset.Bluetooth" or "Audio.Speakers".
+    /// </summary>
+    public static BluetoothDeviceKind KindFromCategory(IEnumerable<string>? categories)
+    {
+        foreach (var category in categories ?? [])
+        {
+            if (string.IsNullOrEmpty(category))
+            {
+                continue;
+            }
+
+            bool Has(string part) => category.Contains(part, StringComparison.OrdinalIgnoreCase);
+            if (Has("Mouse")) return BluetoothDeviceKind.Mouse;
+            if (Has("Keyboard")) return BluetoothDeviceKind.Keyboard;
+            if (Has("Gam") || Has("Joystick") || Has("Controller")) return BluetoothDeviceKind.Gamepad;
+            if (Has("Headset") || Has("Headphone") || Has("Earbud") || Has("Hands")) return BluetoothDeviceKind.Headphones;
+            if (Has("Speaker")) return BluetoothDeviceKind.Speaker;
+            if (Has("Phone")) return BluetoothDeviceKind.Phone;
+        }
+
+        return BluetoothDeviceKind.Other;
+    }
+
+    /// <summary>The device's icon: a character of Segoe Fluent Icons / Segoe MDL2 Assets.</summary>
+    public static string Glyph(BluetoothDeviceKind kind) => kind switch
+    {
+        BluetoothDeviceKind.Headphones => "\uE7F6",
+        BluetoothDeviceKind.Speaker => "\uE7F5",
+        BluetoothDeviceKind.Mouse => "\uE962",
+        BluetoothDeviceKind.Keyboard => "\uE765",
+        BluetoothDeviceKind.Gamepad => "\uE7FC",
+        BluetoothDeviceKind.Phone => "\uE8EA",
+        _ => "\uE702",
+    };
+
+    /// <summary>
+    /// Taskbar labels for the devices, in order: the icon and the level, such as "🎧 80%", with
+    /// a number after the icon when two devices of the same kind are connected ("🎧1 80%", "🎧2 60%").
+    /// </summary>
+    public static IReadOnlyList<string> Labels(IReadOnlyList<BluetoothBatteryDevice> devices, CultureInfo culture)
+    {
+        var counts = devices.GroupBy(device => device.Kind).ToDictionary(group => group.Key, group => group.Count());
+        var seen = new Dictionary<BluetoothDeviceKind, int>();
+        var labels = new List<string>(devices.Count);
+        foreach (var device in devices)
+        {
+            var number = string.Empty;
+            if (counts[device.Kind] > 1)
+            {
+                seen[device.Kind] = seen.GetValueOrDefault(device.Kind) + 1;
+                number = seen[device.Kind].ToString(culture);
+            }
+
+            labels.Add(string.Format(culture, "{0}{1} {2:0}%", Glyph(device.Kind), number, device.Percent));
+        }
+
+        return labels;
+    }
+
+    /// <summary>For a tooltip: one device a line, "soundcore R60i NC  80%".</summary>
+    public static string Details(IReadOnlyList<BluetoothBatteryDevice> devices, CultureInfo culture) =>
+        string.Join(Environment.NewLine, devices.Select(device => string.Format(culture, "{0}  {1:0}%", device.Name, device.Percent)));
+
     /// <summary>A name short enough for the taskbar: trimmed, and cut with an ellipsis past <paramref name="max"/> characters.</summary>
     public static string ShortName(string name, int max = 14)
     {
@@ -133,7 +211,4 @@ public static class BluetoothBattery
         return trimmed[..(max - 1)].TrimEnd() + "…";
     }
 
-    /// <summary>For the taskbar: "soundcore R60i… 80%".</summary>
-    public static string Label(BluetoothBatteryDevice device, CultureInfo culture) =>
-        string.Format(culture, "{0} {1:0}%", ShortName(device.Name), device.Percent);
 }

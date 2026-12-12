@@ -118,6 +118,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<MouseBrand> MouseBrands { get; } = Enum.GetValues<MouseBrand>();
 
+    public IReadOnlyList<StatsBatteryLine> StatsBatteryLines { get; } = Enum.GetValues<StatsBatteryLine>();
+
     public double MaxTaskbarWidgetOffset => AppSettings.MaxTaskbarWidgetOffset;
 
     public double MinVisualizerBars => AppSettings.MinVisualizerBars;
@@ -539,6 +541,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     {
         get => _settings.Current.StatsShowBluetoothBattery;
         set => Apply(s => s.StatsShowBluetoothBattery = value);
+    }
+
+    /// <summary>Which line of the stats panel the mouse and Bluetooth batteries go on.</summary>
+    public StatsBatteryLine StatsBatteryLine
+    {
+        get => _settings.Current.StatsBatteryLine;
+        set => Apply(s => s.StatsBatteryLine = value);
     }
 
     // ----- Bluetooth battery -----

@@ -22,6 +22,9 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     private readonly IBluetoothBatterySource? _bluetoothBattery;
 
     private SystemStatsKinds _kinds;
+    private StatsBatteryLine _batteryLine;
+    private IReadOnlyList<(string Line1, string Line2)> _variants = [(string.Empty, string.Empty)];
+    private string _batteryDetails = string.Empty;
     private int _intervalMs;
     private bool _refreshed;
     private bool _isVisible;
@@ -56,6 +59,23 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     }
 
     public IRelayCommand OpenDetailsCommand { get; }
+
+    /// <summary>
+    /// The text from fullest to sparest (see <see cref="StatsFormatter.FormatVariants"/>); the
+    /// panel shows the fullest one that fits. The first is always <see cref="Line1"/> and <see cref="Line2"/>.
+    /// </summary>
+    public IReadOnlyList<(string Line1, string Line2)> Variants
+    {
+        get => _variants;
+        private set => SetProperty(ref _variants, value);
+    }
+
+    /// <summary>The shown Bluetooth devices by full name and level, one a line, for the tooltip. Empty when none.</summary>
+    public string BatteryDetails
+    {
+        get => _batteryDetails;
+        private set => SetProperty(ref _batteryDetails, value);
+    }
 
     /// <summary>True while the panel is switched on and at least one figure is chosen.</summary>
     public bool IsVisible
@@ -94,10 +114,17 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var bluetooth = _bluetoothBattery is null
+        var bluetooth = _bluetoothBattery is null || !_kinds.HasFlag(SystemStatsKinds.BluetoothBattery)
             ? null
             : BluetoothBattery.Visible(_bluetoothBattery.Devices, _settings.Current.HiddenBluetoothDevices);
-        (Line1, Line2) = StatsFormatter.Format(stats with { MouseBatteryPercent = _mouseBattery?.Percent, BluetoothBatteries = bluetooth }, _kinds);
+        BatteryDetails = bluetooth is null ? string.Empty : BluetoothBattery.Details(bluetooth, System.Globalization.CultureInfo.CurrentCulture);
+        Show(StatsFormatter.FormatVariants(stats with { MouseBatteryPercent = _mouseBattery?.Percent, BluetoothBatteries = bluetooth }, _kinds, null, _batteryLine));
+    }
+
+    private void Show(IReadOnlyList<(string Line1, string Line2)> variants)
+    {
+        Variants = variants;
+        (Line1, Line2) = variants[0];
     }
 
     private void Refresh()
@@ -106,9 +133,10 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         var kinds = StatsFormatter.KindsFor(settings);
         var visible = settings.TaskbarStatsEnabled && kinds != SystemStatsKinds.None;
         var interval = settings.StatsIntervalMs;
+        var batteryLine = settings.StatsBatteryLine;
 
         // Most settings changes have nothing to do with the panel: leave the figures alone.
-        if (_refreshed && visible == IsVisible && kinds == _kinds && interval == _intervalMs)
+        if (_refreshed && visible == IsVisible && kinds == _kinds && interval == _intervalMs && batteryLine == _batteryLine)
         {
             return;
         }
@@ -116,19 +144,20 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         _refreshed = true;
         _kinds = kinds;
         _intervalMs = interval;
+        _batteryLine = batteryLine;
         IsVisible = visible;
 
         if (IsVisible)
         {
             // Show the labels straight away, with dashes until the first reading arrives.
-            (Line1, Line2) = StatsFormatter.Format(new SystemStats(), _kinds);
+            Show(StatsFormatter.FormatVariants(new SystemStats(), _kinds, null, _batteryLine));
             _source.SetActive(_kinds, TimeSpan.FromMilliseconds(interval));
         }
         else
         {
             _source.SetActive(SystemStatsKinds.None, TimeSpan.Zero);
-            Line1 = string.Empty;
-            Line2 = string.Empty;
+            Show([(string.Empty, string.Empty)]);
+            BatteryDetails = string.Empty;
         }
     }
 }

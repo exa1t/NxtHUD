@@ -27,8 +27,17 @@
         x:Name="LayoutRoot"
         Background="#01FFFFFF"
         Cursor="Hand"
-        MouseLeftButtonUp="OnClicked"
-        ToolTip="{loc:Loc Stats_Open_Tooltip}">
+        MouseLeftButtonUp="OnClicked">
+        <Grid.ToolTip>
+            <!-- What a click does, then the Bluetooth devices by full name (the panel shows only icons). -->
+            <StackPanel>
+                <TextBlock Text="{loc:Loc Stats_Open_Tooltip}" />
+                <TextBlock
+                    x:Name="BatteryDetails"
+                    Margin="0,6,0,0"
+                    Visibility="Collapsed" />
+            </StackPanel>
+        </Grid.ToolTip>
         <StackPanel
             Margin="6,0,6,0"
             HorizontalAlignment="Right"
@@ -36,6 +45,8 @@
             <StackPanel.Resources>
                 <Style TargetType="TextBlock">
                     <Setter Property="FontSize" Value="11.5" />
+                    <!-- Device icons are Segoe Fluent Icons characters; text falls back to them for those. -->
+                    <Setter Property="FontFamily" Value="Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets" />
                     <Setter Property="HorizontalAlignment" Value="Right" />
                     <Setter Property="TextAlignment" Value="Right" />
                     <Setter Property="Typography.NumeralAlignment" Value="Tabular" />

@@ -27,8 +27,11 @@ internal sealed class FakeBluetoothBatterySource : IBluetoothBatterySource
 
 public class BluetoothBatteryTests
 {
-    private static readonly BluetoothBatteryDevice Headphones = new("A4C139DF8C50", "soundcore R60i NC", 80);
-    private static readonly BluetoothBatteryDevice Keyboard = new("E5190CCDF16D", "AULA-F75 5.0 KB", 90);
+    private const string HeadphonesIcon = "";
+    private const string KeyboardIcon = "";
+
+    private static readonly BluetoothBatteryDevice Headphones = new("A4C139DF8C50", "soundcore R60i NC", 80, BluetoothDeviceKind.Headphones);
+    private static readonly BluetoothBatteryDevice Keyboard = new("E5190CCDF16D", "AULA-F75 5.0 KB", 90, BluetoothDeviceKind.Keyboard);
 
     [Theory]
     [InlineData("BluetoothLE#BluetoothLE28:c5:d2:ec:68:e5-e5:19:0c:cd:f1:6d", "E5190CCDF16D")]
@@ -79,7 +82,6 @@ public class BluetoothBatteryTests
     {
         Assert.Equal("AULA-F75 5.0 KB", BluetoothBattery.ShortName("  AULA-F75 5.0 KB  ", 15));
         Assert.Equal("soundcore R60…", BluetoothBattery.ShortName("soundcore R60i NC"));
-        Assert.Equal("soundcore R60… 80%", BluetoothBattery.Label(Headphones, CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -89,7 +91,7 @@ public class BluetoothBatteryTests
 
         var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.BluetoothBattery, CultureInfo.InvariantCulture);
 
-        Assert.Equal("soundcore R60… 80%  •  AULA-F75 5.0… 90%", line1);
+        Assert.Equal(HeadphonesIcon + " 80%  •  " + KeyboardIcon + " 90%", line1);
     }
 
     [Fact]
@@ -123,7 +125,103 @@ public class BluetoothBatteryTests
         source.Emit(new SystemStats());
 
         Assert.True(panel.IsVisible);
-        Assert.Equal("soundcore R60… 80%", panel.Line1);
+        Assert.Equal(HeadphonesIcon + " 80%", panel.Line1);
+        Assert.Equal("soundcore R60i NC  80%", panel.BatteryDetails);
+    }
+
+    [Theory]
+    [InlineData("Input.Mouse", BluetoothDeviceKind.Mouse)]
+    [InlineData("Input.Keyboard", BluetoothDeviceKind.Keyboard)]
+    [InlineData("Input.Gaming.Gamepad", BluetoothDeviceKind.Gamepad)]
+    [InlineData("Communication.Headset.Bluetooth", BluetoothDeviceKind.Headphones)]
+    [InlineData("Audio.Headphone", BluetoothDeviceKind.Headphones)]
+    [InlineData("Audio.Speakers", BluetoothDeviceKind.Speaker)]
+    [InlineData("Communication.Phone", BluetoothDeviceKind.Phone)]
+    [InlineData("Unknown", BluetoothDeviceKind.Other)]
+    public void The_kind_comes_from_the_category_Windows_gives(string category, BluetoothDeviceKind expected)
+    {
+        Assert.Equal(expected, BluetoothBattery.KindFromCategory([category]));
+        Assert.Equal(BluetoothDeviceKind.Other, BluetoothBattery.KindFromCategory(null));
+    }
+
+    [Fact]
+    public void Two_devices_of_a_kind_are_numbered()
+    {
+        var buds = new BluetoothBatteryDevice("140A2931B982", "Xiaomi Buds 3", 60, BluetoothDeviceKind.Headphones);
+
+        var labels = BluetoothBattery.Labels([Headphones, Keyboard, buds], CultureInfo.InvariantCulture);
+
+        Assert.Equal([HeadphonesIcon + "1 80%", KeyboardIcon + " 90%", HeadphonesIcon + "2 60%"], labels);
+    }
+
+    [Fact]
+    public void Batteries_can_go_on_the_second_line()
+    {
+        var stats = new SystemStats { CpuPercent = 10, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones] };
+        var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Network | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
+
+        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine);
+
+        Assert.Equal("CPU 10%", line1);
+        Assert.Equal("▲ –  ▼ –  •  Mouse 70%  •  " + HeadphonesIcon + " 80%", line2);
+    }
+
+    [Fact]
+    public void Short_of_space_the_least_important_figures_go_first()
+    {
+        var stats = new SystemStats { CpuPercent = 10, RamPercent = 50, GpuTemperatureC = 60, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones] };
+        var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Ram | SystemStatsKinds.GpuTemperature | SystemStatsKinds.Disk
+            | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
+
+        var variants = StatsFormatter.FormatVariants(stats, kinds, CultureInfo.InvariantCulture);
+        var counts = variants.Select(v => (v.Line1 + (v.Line2.Length > 0 ? "  •  " + v.Line2 : string.Empty)).Split("  •  ").Length).ToList();
+
+        Assert.Equal(6, variants.Count);
+        Assert.Equal([6, 5, 4, 3, 2, 1], counts);
+        Assert.DoesNotContain("°C", variants[1].Line1);
+        Assert.Equal(string.Empty, variants[2].Line2);
+        Assert.Equal(("CPU 10%  •  Mouse 70%  •  " + HeadphonesIcon + " 80%", string.Empty), variants[3]);
+        Assert.Equal(("CPU 10%", string.Empty), variants[^1]);
+    }
+
+    [Fact]
+    public void A_single_figure_has_a_single_variant()
+    {
+        Assert.Single(StatsFormatter.FormatVariants(new SystemStats { CpuPercent = 5 }, SystemStatsKinds.Cpu, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Fits_try_both_layouts_before_dropping_a_figure()
+    {
+        var order = NxtHUD.Core.Flyouts.TaskbarStatsFit.InOrder(2).ToList();
+
+        Assert.Equal(
+            [
+                new(0, NxtHUD.Core.Flyouts.TaskbarStatsLayout.TwoLines),
+                new(0, NxtHUD.Core.Flyouts.TaskbarStatsLayout.OneLine),
+                new(1, NxtHUD.Core.Flyouts.TaskbarStatsLayout.TwoLines),
+                new NxtHUD.Core.Flyouts.TaskbarStatsFit(1, NxtHUD.Core.Flyouts.TaskbarStatsLayout.OneLine),
+            ],
+            order);
+    }
+
+    [Fact]
+    public void The_fullest_fit_that_fits_is_chosen()
+    {
+        var widths = new Dictionary<int, double> { [0] = 300, [1] = 220, [2] = 120 };
+
+        Assert.Equal(1, NxtHUD.Core.Flyouts.TaskbarWidgetFit.ChooseFirst([0, 1, 2], 250, i => widths[i]));
+        Assert.Null(NxtHUD.Core.Flyouts.TaskbarWidgetFit.ChooseFirst([0, 1, 2], 100, i => widths[i]));
+    }
+
+    [Fact]
+    public void The_battery_line_setting_is_kept_valid()
+    {
+        var settings = new AppSettings { StatsBatteryLine = (StatsBatteryLine)42 };
+
+        settings.Normalize();
+
+        Assert.Equal(StatsBatteryLine.FirstLine, settings.StatsBatteryLine);
     }
 
     [Fact]

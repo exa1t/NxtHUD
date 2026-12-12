@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.1
+
+- **Bluetooth batteries as icons.** On the taskbar each Bluetooth device now shows as an icon for
+  its kind (headphones, speaker, mouse, keyboard, gamepad, phone) and its level, so long names
+  like "soundcore R60i NC" no longer crowd the panel out. Two of a kind get a number; hover the
+  panel for the full names.
+- **Batteries on line 1 or 2.** A new *Batteries on* choice under the taskbar stats puts the mouse
+  and Bluetooth batteries with the CPU figures or with network and disk.
+- **The stats panel no longer disappears when space is short.** It drops the second line, then
+  the least important figures one at a time (GPU temperature first, CPU last), and only hides
+  when not even one figure fits.
+
 ## 1.7.0
 
 - **Bluetooth batteries.** NxtHUD now shows the battery of every connected Bluetooth device that

@@ -7,7 +7,8 @@ namespace NxtHUD.Core.Stats;
 /// <summary>Turns a <see cref="SystemStats"/> reading into the taskbar panel's two lines of text.</summary>
 /// <remarks>
 /// Line 1 holds the load figures (CPU, RAM, GPU, VRAM, GPU temperature); line 2 the transfer
-/// rates (network, disk). A figure that is switched on but could not be read shows as a dash,
+/// rates (network, disk). Batteries go on whichever line the user picked; Bluetooth devices show
+/// as an icon and their level. A figure that is switched on but could not be read shows as a dash,
 /// except VRAM, GPU temperature and the mouse and Bluetooth batteries, which are left out when missing because many
 /// PCs never report them (and a mouse can be switched off).
 /// </remarks>
@@ -34,43 +35,99 @@ public static class StatsFormatter
         return kinds;
     }
 
-    public static (string Line1, string Line2) Format(SystemStats stats, SystemStatsKinds kinds, CultureInfo? culture = null)
+    public static (string Line1, string Line2) Format(
+        SystemStats stats,
+        SystemStatsKinds kinds,
+        CultureInfo? culture = null,
+        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine) =>
+        FormatVariants(stats, kinds, culture, batteryLine)[0];
+
+    /// <summary>
+    /// The panel's text from fullest to sparest: first everything, then with one figure fewer
+    /// each step, the least important first, down to a single figure. When space is short the
+    /// panel steps down this list instead of disappearing.
+    /// </summary>
+    /// <remarks>
+    /// Figures go roughly from nice-to-know to essential: GPU temperature, VRAM, disk, GPU,
+    /// network, RAM, Bluetooth batteries, the mouse battery, CPU.
+    /// </remarks>
+    public static IReadOnlyList<(string Line1, string Line2)> FormatVariants(
+        SystemStats stats,
+        SystemStatsKinds kinds,
+        CultureInfo? culture = null,
+        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine)
     {
         ArgumentNullException.ThrowIfNull(stats);
         culture ??= CultureInfo.CurrentCulture;
 
-        var load = new List<string>();
-        if (kinds.HasFlag(SystemStatsKinds.Cpu)) load.Add("CPU " + Percent(stats.CpuPercent, culture));
-        if (kinds.HasFlag(SystemStatsKinds.Ram)) load.Add("RAM " + Percent(stats.RamPercent, culture));
-        if (kinds.HasFlag(SystemStatsKinds.Gpu)) load.Add("GPU " + Percent(stats.GpuPercent, culture));
-        if (kinds.HasFlag(SystemStatsKinds.Vram) && stats.VramBytes is { } vram) load.Add("VRAM " + Size(vram, culture));
+        var load = new List<Entry>();
+        var transfer = new List<Entry>();
+        var batteries = batteryLine == StatsBatteryLine.SecondLine ? transfer : load;
+
+        if (kinds.HasFlag(SystemStatsKinds.Cpu)) load.Add(new("CPU " + Percent(stats.CpuPercent, culture), 9));
+        if (kinds.HasFlag(SystemStatsKinds.Ram)) load.Add(new("RAM " + Percent(stats.RamPercent, culture), 6));
+        if (kinds.HasFlag(SystemStatsKinds.Gpu)) load.Add(new("GPU " + Percent(stats.GpuPercent, culture), 4));
+        if (kinds.HasFlag(SystemStatsKinds.Vram) && stats.VramBytes is { } vram) load.Add(new("VRAM " + Size(vram, culture), 2));
         if (kinds.HasFlag(SystemStatsKinds.GpuTemperature) && stats.GpuTemperatureC is { } temperature)
         {
-            load.Add(string.Format(culture, "{0:0}°C", temperature));
+            load.Add(new(string.Format(culture, "{0:0}°C", temperature), 1));
         }
 
-        if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
-        {
-            load.Add("Mouse " + Percent(mouse, culture));
-        }
-
-        if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { } devices)
-        {
-            load.AddRange(devices.Select(device => BluetoothBattery.Label(device, culture)));
-        }
-
-        var transfer = new List<string>();
         if (kinds.HasFlag(SystemStatsKinds.Network))
         {
-            transfer.Add("▲ " + Rate(stats.NetworkUpBytesPerSecond, culture) + "  ▼ " + Rate(stats.NetworkDownBytesPerSecond, culture));
+            transfer.Add(new("▲ " + Rate(stats.NetworkUpBytesPerSecond, culture) + "  ▼ " + Rate(stats.NetworkDownBytesPerSecond, culture), 5));
         }
 
         if (kinds.HasFlag(SystemStatsKinds.Disk))
         {
-            transfer.Add("Disk R " + Rate(stats.DiskReadBytesPerSecond, culture) + "  W " + Rate(stats.DiskWriteBytesPerSecond, culture));
+            transfer.Add(new("Disk R " + Rate(stats.DiskReadBytesPerSecond, culture) + "  W " + Rate(stats.DiskWriteBytesPerSecond, culture), 3));
         }
 
-        return (string.Join(Separator, load), string.Join(Separator, transfer));
+        if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
+        {
+            batteries.Add(new("Mouse " + Percent(mouse, culture), 8));
+        }
+
+        if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { Count: > 0 } devices)
+        {
+            batteries.AddRange(BluetoothBattery.Labels(devices, culture).Select(label => new Entry(label, 7)));
+        }
+
+        var variants = new List<(string, string)> { Join(load, transfer, null) };
+
+        // Least important first; among equals, the last one shown goes first.
+        var all = load.Concat(transfer).ToList();
+        var dropOrder = all
+            .Select((entry, index) => (entry, index))
+            .OrderBy(item => item.entry.Priority)
+            .ThenByDescending(item => item.index)
+            .Select(item => item.entry)
+            .Take(Math.Max(0, all.Count - 1));
+
+        var dropped = new HashSet<Entry>(ReferenceEqualityComparer.Instance);
+        foreach (var entry in dropOrder)
+        {
+            dropped.Add(entry);
+            variants.Add(Join(load, transfer, dropped));
+        }
+
+        return variants;
+    }
+
+    private static (string, string) Join(List<Entry> load, List<Entry> transfer, HashSet<Entry>? dropped)
+    {
+        string Line(List<Entry> entries) =>
+            string.Join(Separator, entries.Where(entry => dropped is null || !dropped.Contains(entry)).Select(entry => entry.Text));
+
+        return (Line(load), Line(transfer));
+    }
+
+    /// <summary>One figure on the panel; the higher <see cref="Priority"/>, the longer it stays when space is short.</summary>
+    private sealed class Entry(string text, int priority)
+    {
+        public string Text { get; } = text;
+
+        public int Priority { get; } = priority;
     }
 
     /// <summary>A whole percentage, such as "13%".</summary>

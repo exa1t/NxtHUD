@@ -385,6 +385,17 @@
                         <CheckBox Content="{loc:Loc Stats_MouseBattery}" IsChecked="{Binding StatsShowMouseBattery, Mode=TwoWay}" />
                         <CheckBox Content="{loc:Loc Stats_BluetoothBattery}" IsChecked="{Binding StatsShowBluetoothBattery, Mode=TwoWay}" />
                     </WrapPanel>
+                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            Text="{loc:Loc Flyouts_StatsBatteryLine_Label}" />
+                        <ComboBox
+                            MinWidth="170"
+                            ItemTemplate="{StaticResource OptionItemTemplate}"
+                            ItemsSource="{Binding StatsBatteryLines, Mode=OneTime}"
+                            SelectedItem="{Binding StatsBatteryLine, Mode=TwoWay}" />
+                    </StackPanel>
                 </StackPanel>
             </ui:CardControl.Header>
         </ui:CardControl>

@@ -17,7 +17,7 @@ namespace NxtHUD.Views;
 public partial class TaskbarStatsWindow : Window
 {
     private readonly TaskbarStatsViewModel _viewModel;
-    private TaskbarStatsLayout _layout = TaskbarStatsLayout.TwoLines;
+    private TaskbarStatsFit _fit = new(0, TaskbarStatsLayout.TwoLines);
 
     public TaskbarStatsWindow(TaskbarStatsViewModel viewModel)
     {
@@ -27,6 +27,7 @@ public partial class TaskbarStatsWindow : Window
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Closed += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         ShowLines();
+        ShowBatteryDetails();
     }
 
     /// <summary>Raised when the text changed, which can change how wide the panel needs to be.</summary>
@@ -42,30 +43,30 @@ public partial class TaskbarStatsWindow : Window
         }
     }
 
-    /// <summary>The width, in device-independent pixels, each layout needs for the current text.</summary>
-    public Func<TaskbarStatsLayout, double> MeasureLayouts()
+    /// <summary>Every way to show the current text, fullest first, with the width each needs in device-independent pixels.</summary>
+    public IReadOnlyList<(TaskbarStatsFit Fit, double Width)> MeasureFits()
     {
-        var widths = new Dictionary<TaskbarStatsLayout, double>();
-        var current = _layout;
+        var widths = new List<(TaskbarStatsFit, double)>();
+        var current = _fit;
         var available = new Size(double.PositiveInfinity, double.IsNaN(Height) ? double.PositiveInfinity : Height);
-        foreach (var layout in Enum.GetValues<TaskbarStatsLayout>())
+        foreach (var fit in TaskbarStatsFit.InOrder(_viewModel.Variants.Count))
         {
-            _layout = layout;
+            _fit = fit;
             ShowLines();
             LayoutRoot.Measure(available);
-            widths[layout] = LayoutRoot.DesiredSize.Width;
+            widths.Add((fit, LayoutRoot.DesiredSize.Width));
         }
 
-        _layout = current;
+        _fit = current;
         ShowLines();
-        return layout => widths[layout];
+        return widths;
     }
 
-    public void ApplyLayout(TaskbarStatsLayout layout)
+    public void ApplyFit(TaskbarStatsFit fit)
     {
-        if (layout != _layout)
+        if (fit != _fit)
         {
-            _layout = layout;
+            _fit = fit;
             ShowLines();
         }
     }
@@ -86,10 +87,10 @@ public partial class TaskbarStatsWindow : Window
     /// </summary>
     private void ShowLines()
     {
-        var first = _viewModel.Line1;
-        var second = _viewModel.Line2;
+        var variants = _viewModel.Variants;
+        var (first, second) = variants[Math.Clamp(_fit.Variant, 0, variants.Count - 1)];
 
-        if (_layout == TaskbarStatsLayout.OneLine || string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second))
+        if (_fit.Layout == TaskbarStatsLayout.OneLine || string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second))
         {
             SetText(FirstLine, string.IsNullOrEmpty(first) ? second : first);
             SetText(SecondLine, string.Empty);
@@ -111,9 +112,22 @@ public partial class TaskbarStatsWindow : Window
         }
     }
 
+    private void ShowBatteryDetails()
+    {
+        var details = _viewModel.BatteryDetails;
+        BatteryDetails.Text = details;
+        BatteryDetails.Visibility = string.IsNullOrEmpty(details) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TaskbarStatsViewModel.Line1) or nameof(TaskbarStatsViewModel.Line2))
+        if (e.PropertyName is nameof(TaskbarStatsViewModel.BatteryDetails))
+        {
+            ShowBatteryDetails();
+            return;
+        }
+
+        if (e.PropertyName is nameof(TaskbarStatsViewModel.Variants))
         {
             ShowLines();
             TextChanged?.Invoke(this, EventArgs.Empty);
