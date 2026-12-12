@@ -82,12 +82,15 @@ internal sealed class AppHost : IDisposable
             isFullscreen);
 
         MouseBattery = new MouseBatterySource(dispatcher, () => Settings.Current.MouseBrand);
+        BluetoothBattery = new BluetoothBatterySource(dispatcher);
+        SettingsViewModel.AttachBluetooth(BluetoothBattery);
         MouseBatteryFlyout = new MouseBatteryFlyoutViewModel(
             MouseBattery,
             Settings,
             new DispatcherDelayTimer(dispatcher),
             Localizer.Instance,
-            isFullscreen);
+            isFullscreen,
+            BluetoothBattery);
 
         _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout);
         _presenters = new[]
@@ -105,7 +108,7 @@ internal sealed class AppHost : IDisposable
         TaskbarWidgetHost = new TaskbarWidgetService(TaskbarWidget, Settings, TaskbarTracker);
 
         Stats = new SystemStatsSource(dispatcher);
-        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, MouseBattery);
+        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, MouseBattery, BluetoothBattery);
         TaskbarStatsHost = new TaskbarStatsService(TaskbarStats, TaskbarTracker, TaskbarWidgetHost, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
@@ -136,6 +139,9 @@ internal sealed class AppHost : IDisposable
 
     /// <summary>Battery of a supported wireless mouse, for the stats panel and the low battery warning.</summary>
     internal MouseBatterySource MouseBattery { get; }
+
+    /// <summary>Battery levels of connected Bluetooth devices, for the stats panel, the warning and settings.</summary>
+    internal BluetoothBatterySource BluetoothBattery { get; }
 
     public MouseBatteryFlyoutViewModel MouseBatteryFlyout { get; }
 
@@ -188,6 +194,7 @@ internal sealed class AppHost : IDisposable
         TaskbarWidgetHost.Start();
         TaskbarStatsHost.Start();
         UpdateMouseBattery();
+        UpdateBluetoothBattery();
         DisplayWake.RebuildRequested += OnRebuildTaskbarWindows;
         DisplayWake.Start();
 
@@ -224,6 +231,9 @@ internal sealed class AppHost : IDisposable
             Theme.ApplyTo(_settingsWindow);
             _settingsWindow.Show();
             Theme.ApplyTo(_settingsWindow);
+
+            UpdateBluetoothBattery();
+            BluetoothBattery.ReadSoon();
         }
 
         if (_settingsWindow.WindowState == WindowState.Minimized)
@@ -297,6 +307,7 @@ internal sealed class AppHost : IDisposable
         TaskbarStats.Dispose();
         Stats.Dispose();
         MouseBattery.Dispose();
+        BluetoothBattery.Dispose();
         TaskbarWidgetHost.Dispose();
         TaskbarWidget.Dispose();
         TaskbarTracker.Dispose();
@@ -528,6 +539,19 @@ internal sealed class AppHost : IDisposable
             settings.MouseLowBatteryAlert || (settings.TaskbarStatsEnabled && settings.StatsShowMouseBattery));
     }
 
+    /// <summary>
+    /// Reads Bluetooth battery levels only while the stats panel shows them, the warning is on, or
+    /// the settings window is open (to list the devices).
+    /// </summary>
+    private void UpdateBluetoothBattery()
+    {
+        var settings = Settings.Current;
+        BluetoothBattery.SetActive(
+            settings.BluetoothLowBatteryAlert
+            || (settings.TaskbarStatsEnabled && settings.StatsShowBluetoothBattery)
+            || _settingsWindow is not null);
+    }
+
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {
         if (!_app.Dispatcher.CheckAccess())
@@ -540,6 +564,7 @@ internal sealed class AppHost : IDisposable
         var current = e.Current;
 
         UpdateMouseBattery();
+        UpdateBluetoothBattery();
         if (previous.MouseBrand != current.MouseBrand)
         {
             MouseBattery.ReadSoon();
@@ -674,6 +699,7 @@ internal sealed class AppHost : IDisposable
 
             _settingsWindow.Closed -= OnSettingsWindowClosed;
             _settingsWindow = null;
+            UpdateBluetoothBattery();
         }
 
         TryFlushSettings();

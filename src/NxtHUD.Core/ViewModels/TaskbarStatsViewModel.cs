@@ -19,6 +19,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settings;
     private readonly ISystemStatsSource _source;
     private readonly IMouseBatterySource? _mouseBattery;
+    private readonly IBluetoothBatterySource? _bluetoothBattery;
 
     private SystemStatsKinds _kinds;
     private int _intervalMs;
@@ -31,7 +32,13 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     /// <param name="source">Where the figures come from.</param>
     /// <param name="openDetails">Called when the panel is clicked (the app opens Task Manager).</param>
     /// <param name="mouseBattery">Battery of a supported wireless mouse; null when there is none to ask.</param>
-    public TaskbarStatsViewModel(ISettingsService settings, ISystemStatsSource source, Action openDetails, IMouseBatterySource? mouseBattery = null)
+    /// <param name="bluetoothBattery">Battery levels of connected Bluetooth devices; null when there is none to ask.</param>
+    public TaskbarStatsViewModel(
+        ISettingsService settings,
+        ISystemStatsSource source,
+        Action openDetails,
+        IMouseBatterySource? mouseBattery = null,
+        IBluetoothBatterySource? bluetoothBattery = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(source);
@@ -40,6 +47,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         _settings = settings;
         _source = source;
         _mouseBattery = mouseBattery;
+        _bluetoothBattery = bluetoothBattery;
         OpenDetailsCommand = new RelayCommand(openDetails);
 
         _source.Updated += OnUpdated;
@@ -86,7 +94,10 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        (Line1, Line2) = StatsFormatter.Format(stats with { MouseBatteryPercent = _mouseBattery?.Percent }, _kinds);
+        var bluetooth = _bluetoothBattery is null
+            ? null
+            : BluetoothBattery.Visible(_bluetoothBattery.Devices, _settings.Current.HiddenBluetoothDevices);
+        (Line1, Line2) = StatsFormatter.Format(stats with { MouseBatteryPercent = _mouseBattery?.Percent, BluetoothBatteries = bluetooth }, _kinds);
     }
 
     private void Refresh()

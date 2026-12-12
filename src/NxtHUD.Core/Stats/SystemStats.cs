@@ -15,6 +15,9 @@ public enum SystemStatsKinds
 
     /// <summary>Battery of a supported wireless mouse (read by its own source, not measured here).</summary>
     MouseBattery = 128,
+
+    /// <summary>Battery levels of connected Bluetooth devices (read by their own source).</summary>
+    BluetoothBattery = 256,
 }
 
 /// <summary>
@@ -48,6 +51,9 @@ public sealed record SystemStats
 
     /// <summary>Battery of a supported wireless mouse, 1 to 100.</summary>
     public int? MouseBatteryPercent { get; init; }
+
+    /// <summary>Connected Bluetooth devices with a battery level, already without the hidden ones.</summary>
+    public IReadOnlyList<Devices.BluetoothBatteryDevice>? BluetoothBatteries { get; init; }
 }
 
 /// <summary>Measures the system's load at a steady pace while something shows it.</summary>

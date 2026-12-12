@@ -477,4 +477,22 @@
   <data name="Enum_MouseBrand_Razer" xml:space="preserve">
     <value>Razer</value>
   </data>
+  <data name="Stats_BluetoothBattery" xml:space="preserve">
+    <value>Pin Bluetooth</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Title" xml:space="preserve">
+    <value>Pin thiết bị Bluetooth</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Description" xml:space="preserve">
+    <value>Cảnh báo một lần khi thiết bị Bluetooth đang kết nối xuống dưới mức này. Bỏ chọn một thiết bị để không cảnh báo và không hiện nó trên thanh tác vụ.</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_None" xml:space="preserve">
+    <value>Hiện không có thiết bị Bluetooth nào đang kết nối báo pin.</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Device_Tooltip" xml:space="preserve">
+    <value>Hiện thiết bị này trên thanh tác vụ và cảnh báo khi pin yếu</value>
+  </data>
+  <data name="BluetoothBattery_Low" xml:space="preserve">
+    <value>Pin {0} yếu: {1}%</value>
+  </data>
 </root>

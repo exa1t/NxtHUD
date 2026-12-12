@@ -42,12 +42,12 @@ public partial class LockKeysFlyoutWindow : FlyoutWindowBase
 }
 
 /// <summary>
-/// The low mouse battery warning. It has no position setting of its own and appears where the
-/// lock keys flyout does.
+/// The low battery warning for the mouse and Bluetooth devices. It has no position setting of its
+/// own and appears where the lock keys flyout does.
 /// </summary>
 public partial class MouseBatteryFlyoutWindow : FlyoutWindowBase
 {
-    private const double CardWidth = 260;
+    private const double CardWidth = 320;
 
     public MouseBatteryFlyoutWindow(MouseBatteryFlyoutViewModel viewModel, FlyoutWindowContext context)
     {

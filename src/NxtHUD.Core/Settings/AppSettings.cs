@@ -161,6 +161,23 @@ public sealed record AppSettings
     /// <summary>Which kind of mouse to read the battery from.</summary>
     public MouseBrand MouseBrand { get; set; } = MouseBrand.Automatic;
 
+    // ----- Bluetooth battery -----
+
+    /// <summary>Battery levels of connected Bluetooth devices.</summary>
+    public bool StatsShowBluetoothBattery { get; set; }
+
+    /// <summary>Warn once when a connected Bluetooth device runs low.</summary>
+    public bool BluetoothLowBatteryAlert { get; set; } = true;
+
+    /// <summary>Level, in percent, below which <see cref="BluetoothLowBatteryAlert"/> warns.</summary>
+    public int BluetoothLowBatteryPercent { get; set; } = DefaultMouseLowBatteryPercent;
+
+    /// <summary>
+    /// Bluetooth addresses (12 hex digits, comma-separated, sorted) of devices left out of the
+    /// stats panel and the warning. A string rather than a list so settings compare by value.
+    /// </summary>
+    public string HiddenBluetoothDevices { get; set; } = string.Empty;
+
     /// <summary>How often the figures refresh, in milliseconds.</summary>
     public int StatsIntervalMs { get; set; } = DefaultStatsIntervalMs;
 
@@ -248,6 +265,8 @@ public sealed record AppSettings
         }
 
         MouseLowBatteryPercent = Math.Clamp(MouseLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
+        BluetoothLowBatteryPercent = Math.Clamp(BluetoothLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
+        HiddenBluetoothDevices ??= string.Empty;
 
         if (!Enum.IsDefined(VisualizerColorMode))
         {
