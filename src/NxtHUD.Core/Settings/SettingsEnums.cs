@@ -94,6 +94,16 @@ public enum VisualizerAlignment
     Top,
 }
 
+/// <summary>Which line of the taskbar stats the mouse and Bluetooth batteries go on.</summary>
+public enum StatsBatteryLine
+{
+    /// <summary>With the load figures (CPU, RAM, GPU...).</summary>
+    FirstLine,
+
+    /// <summary>With the transfer rates (network, disk).</summary>
+    SecondLine,
+}
+
 /// <summary>Which kind of wireless mouse to read the battery from.</summary>
 public enum MouseBrand
 {

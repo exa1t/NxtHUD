@@ -197,16 +197,18 @@ internal sealed class TaskbarStatsService : IDisposable
         }
 
         var room = span.Value.Width / scale;
-        var widthOf = _window.MeasureLayouts();
-        var layout = TaskbarWidgetFit.ChooseLayout<TaskbarStatsLayout>(room, widthOf);
-        if (layout is null)
+        // The fullest text that fits: drop the second line, then figures one by one, before giving up.
+        var fits = _window.MeasureFits();
+        var widths = fits.ToDictionary(item => item.Fit, item => item.Width);
+        var fit = TaskbarWidgetFit.ChooseFirst(fits.Select(item => item.Fit), room, f => widths[f]);
+        if (fit is null)
         {
             HideWindow();
             return;
         }
 
-        _window.ApplyLayout(layout.Value);
-        var width = Math.Min(widthOf(layout.Value), room);
+        _window.ApplyFit(fit.Value);
+        var width = Math.Min(widths[fit.Value], room);
         if (Math.Abs(_window.MaxWidth - room) > 0.5)
         {
             _window.MaxWidth = room;

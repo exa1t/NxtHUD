@@ -17,6 +17,7 @@ namespace NxtHUD.Services;
 internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposable
 {
     private const string ContainerIdProperty = "System.Devices.Aep.ContainerId";
+    private const string CategoryProperty = "System.Devices.Aep.Category";
     private const string InstanceIdProperty = "System.Devices.DeviceInstanceId";
 
     private static readonly TimeSpan FirstRead = TimeSpan.FromSeconds(3);
@@ -130,7 +131,7 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
         var found = new Dictionary<string, BluetoothBatteryDevice>(StringComparer.Ordinal);
         foreach (var selector in Selectors)
         {
-            var endpoints = Wait(DeviceInformation.FindAllAsync(selector, [ContainerIdProperty]));
+            var endpoints = Wait(DeviceInformation.FindAllAsync(selector, [ContainerIdProperty, CategoryProperty]));
             foreach (var endpoint in endpoints)
             {
                 var address = BluetoothBattery.AddressFromEndpointId(endpoint.Id);
@@ -143,7 +144,8 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
                 if (ReadBattery(containerId) is { } percent)
                 {
                     var name = string.IsNullOrWhiteSpace(endpoint.Name) ? address : endpoint.Name.Trim();
-                    found[address] = new BluetoothBatteryDevice(address, name, percent);
+                    var categories = endpoint.Properties.TryGetValue(CategoryProperty, out var category) ? category as string[] : null;
+                    found[address] = new BluetoothBatteryDevice(address, name, percent, BluetoothBattery.KindFromCategory(categories));
                 }
             }
         }

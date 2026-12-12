@@ -497,4 +497,13 @@
   <data name="BluetoothBattery_Low" xml:space="preserve">
     <value>{0} battery low: {1}%</value>
   </data>
+  <data name="Flyouts_StatsBatteryLine_Label" xml:space="preserve">
+    <value>Batteries on</value>
+  </data>
+  <data name="Enum_StatsBatteryLine_FirstLine" xml:space="preserve">
+    <value>Line 1 (with CPU)</value>
+  </data>
+  <data name="Enum_StatsBatteryLine_SecondLine" xml:space="preserve">
+    <value>Line 2 (with network)</value>
+  </data>
 </root>
