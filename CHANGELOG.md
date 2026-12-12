@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1
+
+- **Razer mice (experimental).** The mouse battery now also reads Razer wireless mice, through
+  their dongle or dock. It is new and only lightly tested; if your Razer shows nothing, please
+  open an issue with your log file (`%AppData%\NxtHUD\logs\nxthud.log`).
+- *Mouse for battery* in Settings → Flyouts gains a Razer choice.
+
 ## 1.6.0
 
 - **ATK mice.** The mouse battery now also works with ATK mice and dongles on ATK's BitMouse

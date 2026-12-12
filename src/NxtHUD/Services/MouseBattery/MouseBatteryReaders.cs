@@ -34,7 +34,7 @@ internal sealed class YichipBatteryReader : IMouseBatteryReader
             return null;
         }
 
-        using var handle = Hid.Open(receiver.Path);
+        using var handle = Hid.OpenForFeatures(receiver.Path);
         if (handle.IsInvalid)
         {
             return new MouseReading("a Yichip receiver", null);
@@ -99,6 +99,115 @@ internal sealed class MouseTrace
 
     public static string Describe(HidInterface device) =>
         $"{device.VendorId:X4}:{device.ProductId:X4} mi={device.InterfaceNumber} usage={device.UsagePage:X4}/{device.Usage:X4} in={device.InputLength} out={device.OutputLength} feature={device.FeatureLength}";
+}
+
+/// <summary>Razer wireless mice; see <see cref="RazerProtocol"/>.</summary>
+internal sealed class RazerBatteryReader : IMouseBatteryReader
+{
+    private const int FeatureLength = RazerProtocol.ReportLength + 1;
+    private static readonly TimeSpan PollDelay = TimeSpan.FromMilliseconds(40);
+    private const int MaxPolls = 6;
+
+    private readonly MouseTrace _trace = new("Razer");
+    private (string Path, byte TransactionId)? _found;
+
+    public MouseBrand Brand => MouseBrand.Razer;
+
+    public MouseReading? Read()
+    {
+        var devices = Hid.Enumerate(RazerProtocol.VendorId);
+        if (devices.Count == 0)
+        {
+            _found = null;
+            return null;
+        }
+
+        _trace.Begin();
+        try
+        {
+            foreach (var device in devices)
+            {
+                _trace.Add("collection " + MouseTrace.Describe(device));
+            }
+
+            // Only devices that are mice: a Razer keyboard or headset has the same control report.
+            var mice = Hid.MouseProductIds(RazerProtocol.VendorId);
+            var candidates = devices
+                .Where(device => mice.Contains(device.ProductId) && device.FeatureLength == FeatureLength)
+                .OrderByDescending(device => device.Path == _found?.Path)
+                .ToList();
+            if (candidates.Count == 0)
+            {
+                _trace.Add(mice.Count == 0 ? "no Razer mouse collection" : "no 91-byte feature collection on the mouse");
+                _found = null;
+                return null;
+            }
+
+            foreach (var device in candidates)
+            {
+                using var handle = Hid.OpenForFeatures(device.Path);
+                if (handle.IsInvalid)
+                {
+                    _trace.Add($"{device.ProductId:X4} mi={device.InterfaceNumber}: could not open (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+                    continue;
+                }
+
+                var transactionIds = RazerProtocol.TransactionIds
+                    .OrderByDescending(id => _found is { } found && found.Path == device.Path && found.TransactionId == id);
+                foreach (var transactionId in transactionIds)
+                {
+                    if (TryRead(handle, device, transactionId, out var percent))
+                    {
+                        _found = (device.Path, transactionId);
+                        return new MouseReading($"a Razer mouse ({device.ProductId:X4})", percent);
+                    }
+                }
+            }
+
+            return new MouseReading("a Razer mouse", null);
+        }
+        finally
+        {
+            _trace.End();
+        }
+    }
+
+    private bool TryRead(Microsoft.Win32.SafeHandles.SafeFileHandle handle, HidInterface device, byte transactionId, out int? percent)
+    {
+        percent = null;
+        var where = $"{device.ProductId:X4} mi={device.InterfaceNumber} tid={transactionId:X2}";
+        var request = new byte[FeatureLength];
+        RazerProtocol.BuildGetBattery(transactionId).CopyTo(request, 1);
+        if (!Hid.SetFeature(handle, request))
+        {
+            _trace.Add($"{where}: send failed (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+            return false;
+        }
+
+        for (var poll = 0; poll < MaxPolls; poll++)
+        {
+            Thread.Sleep(PollDelay);
+
+            var reply = new byte[FeatureLength];
+            if (!Hid.GetFeature(handle, reply))
+            {
+                _trace.Add($"{where}: read failed (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()})");
+                return false;
+            }
+
+            var kind = RazerProtocol.ParseBattery(reply.AsSpan(1), transactionId, out percent);
+            _trace.Add($"{where}: reply {MouseTrace.Hex(reply.AsSpan(1), 12)} -> {kind}{(percent is { } p ? " " + p + "%" : string.Empty)}");
+            switch (kind)
+            {
+                case RazerProtocol.ReplyKind.Battery:
+                    return true;
+                case RazerProtocol.ReplyKind.Failed:
+                    return false;
+            }
+        }
+
+        return false;
+    }
 }
 
 /// <summary>ATK mice and dongles on ATK's "BitMouse" protocol; see <see cref="AtkBitMouse"/>.</summary>

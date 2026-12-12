@@ -23,6 +23,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
     [
         new YichipBatteryReader(),
         new AtkBatteryReader(),
+        new RazerBatteryReader(),
     ];
 
     private readonly object _gate = new();

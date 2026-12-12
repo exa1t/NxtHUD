@@ -105,4 +105,7 @@ public enum MouseBrand
 
     /// <summary>An ATK mouse or dongle on ATK's BitMouse protocol (ATK Zero and others).</summary>
     Atk,
+
+    /// <summary>A Razer wireless mouse.</summary>
+    Razer,
 }

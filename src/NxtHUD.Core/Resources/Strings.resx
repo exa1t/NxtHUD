@@ -476,4 +476,7 @@
   <data name="Enum_MouseBrand_Atk" xml:space="preserve">
     <value>ATK</value>
   </data>
+  <data name="Enum_MouseBrand_Razer" xml:space="preserve">
+    <value>Razer</value>
+  </data>
 </root>

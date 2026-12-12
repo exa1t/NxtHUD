@@ -115,6 +115,23 @@ internal static class Hid
         return result;
     }
 
+    /// <summary>
+    /// Opens a collection for feature reports only. Windows keeps a mouse's or keyboard's own
+    /// collection locked against reading and writing (error 5), but feature reports still work on
+    /// a handle opened without read or write access, so that is the fallback.
+    /// </summary>
+    public static SafeFileHandle OpenForFeatures(string path)
+    {
+        var handle = Open(path);
+        if (!handle.IsInvalid)
+        {
+            return handle;
+        }
+
+        handle.Dispose();
+        return CreateFileW(path, 0, FileShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+    }
+
     /// <summary>Opens a collection for reports; overlapped when it will be read with a timeout.</summary>
     public static SafeFileHandle Open(string path, bool overlapped = false) =>
         CreateFileW(path, GenericRead | GenericWrite, FileShareReadWrite, IntPtr.Zero, OpenExisting, overlapped ? FileFlagOverlapped : 0, IntPtr.Zero);
