@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+- **Bluetooth batteries.** NxtHUD now shows the battery of every connected Bluetooth device that
+  reports one (headphones, earbuds, mice, keyboards...), as Windows sees it. Tick *Bluetooth
+  batteries* under the taskbar stats to show each one there, such as "soundcore R60… 80%".
+- **Low battery warning for Bluetooth devices.** A new *Bluetooth batteries* card in Settings →
+  Flyouts warns once when a connected device drops below the level you pick, naming the device.
+  It lists the devices connected right now; untick one to leave it out of the warning and the
+  taskbar stats.
+- The low battery flyout is a little wider, to fit device names.
+
 ## 1.6.1
 
 - **Razer mice (experimental).** The mouse battery now also reads Razer wireless mice, through

@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NxtHUD.Core.Devices;
 using NxtHUD.Core.Localization;
 using NxtHUD.Core.Services;
 using NxtHUD.Core.Settings;
@@ -20,6 +22,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly UpdateChecker? _updates;
 
     private bool _applyingOwnChange;
+    private IBluetoothBatterySource? _bluetooth;
     private string? _errorMessage;
 
     public SettingsViewModel(
@@ -426,6 +429,11 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        if (_bluetooth is not null)
+        {
+            _bluetooth.Changed -= OnBluetoothChanged;
+        }
+
         _settings.Changed -= OnSettingsChanged;
         Localizer.Instance.PropertyChanged -= OnLanguageChanged;
         if (_updates is not null)
@@ -527,6 +535,81 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.StatsShowMouseBattery = value);
     }
 
+    public bool StatsShowBluetoothBattery
+    {
+        get => _settings.Current.StatsShowBluetoothBattery;
+        set => Apply(s => s.StatsShowBluetoothBattery = value);
+    }
+
+    // ----- Bluetooth battery -----
+
+    public bool BluetoothLowBatteryAlert
+    {
+        get => _settings.Current.BluetoothLowBatteryAlert;
+        set => Apply(s => s.BluetoothLowBatteryAlert = value);
+    }
+
+    /// <summary>Level below which the low Bluetooth battery warning appears; a slider supplies it in steps of 5.</summary>
+    public double BluetoothLowBatteryPercent
+    {
+        get => _settings.Current.BluetoothLowBatteryPercent;
+        set
+        {
+            if (double.IsNaN(value) || double.IsInfinity(value))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
+            var percent = (int)Math.Round(
+                Math.Clamp(value, AppSettings.MinMouseLowBatteryPercent, AppSettings.MaxMouseLowBatteryPercent),
+                MidpointRounding.AwayFromZero);
+            Apply(s => s.BluetoothLowBatteryPercent = percent);
+        }
+    }
+
+    /// <summary>Connected Bluetooth devices that report a battery, each with a box to show or hide it.</summary>
+    public ObservableCollection<BluetoothDeviceOption> BluetoothDevices { get; } = new();
+
+    /// <summary>True while at least one connected Bluetooth device reports a battery.</summary>
+    public bool HasBluetoothDevices => BluetoothDevices.Count > 0;
+
+    /// <summary>True while none does, to show a hint instead of an empty list.</summary>
+    public bool HasNoBluetoothDevices => BluetoothDevices.Count == 0;
+
+    /// <summary>Lists the devices <paramref name="source"/> reports, and keeps the list current.</summary>
+    public void AttachBluetooth(IBluetoothBatterySource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (_bluetooth is not null)
+        {
+            _bluetooth.Changed -= OnBluetoothChanged;
+        }
+
+        _bluetooth = source;
+        _bluetooth.Changed += OnBluetoothChanged;
+        RebuildBluetoothDevices();
+    }
+
+    private void OnBluetoothChanged(object? sender, EventArgs e) => RebuildBluetoothDevices();
+
+    private void RebuildBluetoothDevices()
+    {
+        var hidden = BluetoothBattery.ParseIds(_settings.Current.HiddenBluetoothDevices);
+        var devices = _bluetooth?.Devices ?? [];
+        BluetoothDevices.Clear();
+        foreach (var device in devices)
+        {
+            BluetoothDevices.Add(new BluetoothDeviceOption(device, !hidden.Contains(device.Id), SetBluetoothDeviceShown));
+        }
+
+        OnPropertyChanged(nameof(HasBluetoothDevices));
+        OnPropertyChanged(nameof(HasNoBluetoothDevices));
+    }
+
+    private void SetBluetoothDeviceShown(string id, bool shown) =>
+        Apply(s => s.HiddenBluetoothDevices = BluetoothBattery.SetHidden(s.HiddenBluetoothDevices, id, !shown), nameof(BluetoothDevices));
+
     // ----- Mouse battery -----
 
     public bool MouseLowBatteryAlert
@@ -597,6 +680,10 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
         // An empty property name tells bindings that every property may have changed.
         OnPropertyChanged(string.Empty);
+        if (e.Previous.HiddenBluetoothDevices != e.Current.HiddenBluetoothDevices)
+        {
+            RebuildBluetoothDevices();
+        }
     }
 
     private static bool IsExpectedStartupFailure(Exception ex)

@@ -1,4 +1,5 @@
 using System.Globalization;
+using NxtHUD.Core.Devices;
 using NxtHUD.Core.Settings;
 
 namespace NxtHUD.Core.Stats;
@@ -7,7 +8,7 @@ namespace NxtHUD.Core.Stats;
 /// <remarks>
 /// Line 1 holds the load figures (CPU, RAM, GPU, VRAM, GPU temperature); line 2 the transfer
 /// rates (network, disk). A figure that is switched on but could not be read shows as a dash,
-/// except VRAM, GPU temperature and mouse battery, which are left out when missing because many
+/// except VRAM, GPU temperature and the mouse and Bluetooth batteries, which are left out when missing because many
 /// PCs never report them (and a mouse can be switched off).
 /// </remarks>
 public static class StatsFormatter
@@ -29,6 +30,7 @@ public static class StatsFormatter
         if (settings.StatsShowNetwork) kinds |= SystemStatsKinds.Network;
         if (settings.StatsShowDisk) kinds |= SystemStatsKinds.Disk;
         if (settings.StatsShowMouseBattery) kinds |= SystemStatsKinds.MouseBattery;
+        if (settings.StatsShowBluetoothBattery) kinds |= SystemStatsKinds.BluetoothBattery;
         return kinds;
     }
 
@@ -50,6 +52,11 @@ public static class StatsFormatter
         if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
         {
             load.Add("Mouse " + Percent(mouse, culture));
+        }
+
+        if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { } devices)
+        {
+            load.AddRange(devices.Select(device => BluetoothBattery.Label(device, culture)));
         }
 
         var transfer = new List<string>();

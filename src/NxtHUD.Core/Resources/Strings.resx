@@ -479,4 +479,22 @@
   <data name="Enum_MouseBrand_Razer" xml:space="preserve">
     <value>Razer</value>
   </data>
+  <data name="Stats_BluetoothBattery" xml:space="preserve">
+    <value>Bluetooth batteries</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Title" xml:space="preserve">
+    <value>Bluetooth batteries</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Description" xml:space="preserve">
+    <value>Warn once when a connected Bluetooth device drops below this level. Untick a device to leave it out of the warning and the taskbar stats.</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_None" xml:space="preserve">
+    <value>No connected Bluetooth device reports a battery right now.</value>
+  </data>
+  <data name="Flyouts_BluetoothBattery_Device_Tooltip" xml:space="preserve">
+    <value>Show this device in the taskbar stats and warn when it runs low</value>
+  </data>
+  <data name="BluetoothBattery_Low" xml:space="preserve">
+    <value>{0} battery low: {1}%</value>
+  </data>
 </root>
