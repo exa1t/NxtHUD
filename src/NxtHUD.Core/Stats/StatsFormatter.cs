@@ -7,7 +7,7 @@ namespace NxtHUD.Core.Stats;
 /// <summary>Turns a <see cref="SystemStats"/> reading into the taskbar panel's two lines of text.</summary>
 /// <remarks>
 /// Line 1 holds the load figures (CPU, RAM, GPU, VRAM, GPU temperature); line 2 the transfer
-/// rates (network, disk). Batteries go on whichever line the user picked; Bluetooth devices show
+/// rates (network, disk). Each battery goes on the line the user picked for it (or the default line); Bluetooth devices show
 /// as an icon and their level. A figure that is switched on but could not be read shows as a dash,
 /// except VRAM, GPU temperature and the mouse and Bluetooth batteries, which are left out when missing because many
 /// PCs never report them (and a mouse can be switched off).
@@ -39,8 +39,9 @@ public static class StatsFormatter
         SystemStats stats,
         SystemStatsKinds kinds,
         CultureInfo? culture = null,
-        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine) =>
-        FormatVariants(stats, kinds, culture, batteryLine)[0];
+        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine,
+        string? batteryLines = null) =>
+        FormatVariants(stats, kinds, culture, batteryLine, batteryLines)[0];
 
     /// <summary>
     /// The panel's text from fullest to sparest: first everything, then with one figure fewer
@@ -55,14 +56,17 @@ public static class StatsFormatter
         SystemStats stats,
         SystemStatsKinds kinds,
         CultureInfo? culture = null,
-        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine)
+        StatsBatteryLine batteryLine = StatsBatteryLine.FirstLine,
+        string? batteryLines = null)
     {
         ArgumentNullException.ThrowIfNull(stats);
         culture ??= CultureInfo.CurrentCulture;
 
         var load = new List<Entry>();
         var transfer = new List<Entry>();
-        var batteries = batteryLine == StatsBatteryLine.SecondLine ? transfer : load;
+        var placement = BatteryPlacement.Parse(batteryLines);
+        List<Entry> LineOf(string key) =>
+            BatteryPlacement.LineFor(placement, key, batteryLine) == StatsBatteryLine.SecondLine ? transfer : load;
 
         if (kinds.HasFlag(SystemStatsKinds.Cpu)) load.Add(new("CPU " + Percent(stats.CpuPercent, culture), 9));
         if (kinds.HasFlag(SystemStatsKinds.Ram)) load.Add(new("RAM " + Percent(stats.RamPercent, culture), 6));
@@ -85,12 +89,16 @@ public static class StatsFormatter
 
         if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
         {
-            batteries.Add(new("Mouse " + Percent(mouse, culture), 8));
+            LineOf(BatteryPlacement.MouseKey).Add(new("Mouse " + Percent(mouse, culture), 8));
         }
 
         if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { Count: > 0 } devices)
         {
-            batteries.AddRange(BluetoothBattery.Labels(devices, culture).Select(label => new Entry(label, 7)));
+            var labels = BluetoothBattery.Labels(devices, culture);
+            for (var i = 0; i < devices.Count; i++)
+            {
+                LineOf(devices[i].Id).Add(new Entry(labels[i], 7));
+            }
         }
 
         var variants = new List<(string, string)> { Join(load, transfer, null) };

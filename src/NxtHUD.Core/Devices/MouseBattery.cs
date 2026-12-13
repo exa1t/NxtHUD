@@ -100,3 +100,64 @@ public sealed class LowBatteryAlert
         return false;
     }
 }
+
+/// <summary>
+/// The 2.4 GHz mouse battery, hidden while a Bluetooth mouse is connected: a mouse with both
+/// modes keeps its receiver answering with the last level it heard after switching to
+/// Bluetooth, and the Bluetooth list already shows that mouse.
+/// </summary>
+public sealed class ReceiverMouseBatterySource : IMouseBatterySource, IDisposable
+{
+    private readonly IMouseBatterySource _receiver;
+    private readonly IBluetoothBatterySource? _bluetooth;
+    private int? _percent;
+
+    /// <param name="receiver">The battery read through the 2.4 GHz receiver.</param>
+    /// <param name="bluetooth">Connected Bluetooth devices; null to never hide the receiver's level.</param>
+    public ReceiverMouseBatterySource(IMouseBatterySource receiver, IBluetoothBatterySource? bluetooth)
+    {
+        ArgumentNullException.ThrowIfNull(receiver);
+
+        _receiver = receiver;
+        _bluetooth = bluetooth;
+        _percent = Current();
+        _receiver.Changed += OnChanged;
+        if (_bluetooth is not null)
+        {
+            _bluetooth.Changed += OnChanged;
+        }
+    }
+
+    public event EventHandler? Changed;
+
+    public int? Percent => _percent;
+
+    /// <summary>True while a Bluetooth mouse is connected.</summary>
+    public bool BluetoothMouseConnected =>
+        _bluetooth?.Devices.Any(device => device.Kind == BluetoothDeviceKind.Mouse) == true;
+
+    public void SetActive(bool active) => _receiver.SetActive(active);
+
+    public void Dispose()
+    {
+        _receiver.Changed -= OnChanged;
+        if (_bluetooth is not null)
+        {
+            _bluetooth.Changed -= OnChanged;
+        }
+    }
+
+    private int? Current() => BluetoothMouseConnected ? null : _receiver.Percent;
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        var percent = Current();
+        if (percent == _percent)
+        {
+            return;
+        }
+
+        _percent = percent;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+}

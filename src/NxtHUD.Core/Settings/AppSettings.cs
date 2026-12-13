@@ -166,8 +166,11 @@ public sealed record AppSettings
     /// <summary>Battery levels of connected Bluetooth devices.</summary>
     public bool StatsShowBluetoothBattery { get; set; }
 
-    /// <summary>Which line of the stats panel the mouse and Bluetooth batteries go on.</summary>
+    /// <summary>Which line of the stats panel batteries go on unless <see cref="StatsBatteryLines"/> says otherwise.</summary>
     public StatsBatteryLine StatsBatteryLine { get; set; } = StatsBatteryLine.FirstLine;
+
+    /// <summary>The line picked for single batteries, such as "A4C139DF8C50=2,MOUSE=1" (see <see cref="Stats.BatteryPlacement"/>).</summary>
+    public string StatsBatteryLines { get; set; } = string.Empty;
 
     /// <summary>Warn once when a connected Bluetooth device runs low.</summary>
     public bool BluetoothLowBatteryAlert { get; set; } = true;
@@ -270,6 +273,7 @@ public sealed record AppSettings
         MouseLowBatteryPercent = Math.Clamp(MouseLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         BluetoothLowBatteryPercent = Math.Clamp(BluetoothLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         HiddenBluetoothDevices ??= string.Empty;
+        StatsBatteryLines ??= string.Empty;
         if (!Enum.IsDefined(StatsBatteryLine))
         {
             StatsBatteryLine = StatsBatteryLine.FirstLine;

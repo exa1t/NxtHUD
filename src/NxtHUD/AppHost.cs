@@ -83,9 +83,10 @@ internal sealed class AppHost : IDisposable
 
         MouseBattery = new MouseBatterySource(dispatcher, () => Settings.Current.MouseBrand);
         BluetoothBattery = new BluetoothBatterySource(dispatcher);
+        ReceiverMouseBattery = new NxtHUD.Core.Devices.ReceiverMouseBatterySource(MouseBattery, BluetoothBattery);
         SettingsViewModel.AttachBluetooth(BluetoothBattery);
         MouseBatteryFlyout = new MouseBatteryFlyoutViewModel(
-            MouseBattery,
+            ReceiverMouseBattery,
             Settings,
             new DispatcherDelayTimer(dispatcher),
             Localizer.Instance,
@@ -108,7 +109,7 @@ internal sealed class AppHost : IDisposable
         TaskbarWidgetHost = new TaskbarWidgetService(TaskbarWidget, Settings, TaskbarTracker);
 
         Stats = new SystemStatsSource(dispatcher);
-        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, MouseBattery, BluetoothBattery);
+        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, ReceiverMouseBattery, BluetoothBattery);
         TaskbarStatsHost = new TaskbarStatsService(TaskbarStats, TaskbarTracker, TaskbarWidgetHost, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
@@ -139,6 +140,9 @@ internal sealed class AppHost : IDisposable
 
     /// <summary>Battery of a supported wireless mouse, for the stats panel and the low battery warning.</summary>
     internal MouseBatterySource MouseBattery { get; }
+
+    /// <summary>The receiver's mouse battery as shown: hidden while a Bluetooth mouse is connected.</summary>
+    internal NxtHUD.Core.Devices.ReceiverMouseBatterySource ReceiverMouseBattery { get; }
 
     /// <summary>Battery levels of connected Bluetooth devices, for the stats panel, the warning and settings.</summary>
     internal BluetoothBatterySource BluetoothBattery { get; }
@@ -306,6 +310,7 @@ internal sealed class AppHost : IDisposable
         TaskbarStatsHost.Dispose();
         TaskbarStats.Dispose();
         Stats.Dispose();
+        ReceiverMouseBattery.Dispose();
         MouseBattery.Dispose();
         BluetoothBattery.Dispose();
         TaskbarWidgetHost.Dispose();

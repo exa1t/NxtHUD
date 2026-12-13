@@ -6,6 +6,7 @@ using NxtHUD.Core.Devices;
 using NxtHUD.Core.Localization;
 using NxtHUD.Core.Services;
 using NxtHUD.Core.Settings;
+using NxtHUD.Core.Stats;
 using NxtHUD.Core.Updates;
 
 namespace NxtHUD.Core.ViewModels;
@@ -543,11 +544,31 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.StatsShowBluetoothBattery = value);
     }
 
-    /// <summary>Which line of the stats panel the mouse and Bluetooth batteries go on.</summary>
+    /// <summary>Which line of the stats panel batteries go on, unless one has its own line.</summary>
     public StatsBatteryLine StatsBatteryLine
     {
         get => _settings.Current.StatsBatteryLine;
-        set => Apply(s => s.StatsBatteryLine = value);
+        set
+        {
+            // A single change of line for every battery: forget the ones picked one by one.
+            Apply(s =>
+            {
+                s.StatsBatteryLine = value;
+                s.StatsBatteryLines = string.Empty;
+            });
+            OnPropertyChanged(nameof(MouseBatteryLine));
+            RebuildBluetoothDevices();
+        }
+    }
+
+    /// <summary>The stats line the wireless mouse battery goes on.</summary>
+    public StatsBatteryLine MouseBatteryLine
+    {
+        get => BatteryPlacement.LineFor(
+            BatteryPlacement.Parse(_settings.Current.StatsBatteryLines),
+            BatteryPlacement.MouseKey,
+            _settings.Current.StatsBatteryLine);
+        set => Apply(s => s.StatsBatteryLines = BatteryPlacement.Set(s.StatsBatteryLines, BatteryPlacement.MouseKey, value));
     }
 
     // ----- Bluetooth battery -----
@@ -605,16 +626,25 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private void RebuildBluetoothDevices()
     {
         var hidden = BluetoothBattery.ParseIds(_settings.Current.HiddenBluetoothDevices);
+        var lines = BatteryPlacement.Parse(_settings.Current.StatsBatteryLines);
         var devices = _bluetooth?.Devices ?? [];
         BluetoothDevices.Clear();
         foreach (var device in devices)
         {
-            BluetoothDevices.Add(new BluetoothDeviceOption(device, !hidden.Contains(device.Id), SetBluetoothDeviceShown));
+            BluetoothDevices.Add(new BluetoothDeviceOption(
+                device,
+                !hidden.Contains(device.Id),
+                SetBluetoothDeviceShown,
+                BatteryPlacement.LineFor(lines, device.Id, _settings.Current.StatsBatteryLine),
+                SetBluetoothDeviceLine));
         }
 
         OnPropertyChanged(nameof(HasBluetoothDevices));
         OnPropertyChanged(nameof(HasNoBluetoothDevices));
     }
+
+    private void SetBluetoothDeviceLine(string id, StatsBatteryLine line) =>
+        Apply(s => s.StatsBatteryLines = BatteryPlacement.Set(s.StatsBatteryLines, id, line), nameof(BluetoothDevices));
 
     private void SetBluetoothDeviceShown(string id, bool shown) =>
         Apply(s => s.HiddenBluetoothDevices = BluetoothBattery.SetHidden(s.HiddenBluetoothDevices, id, !shown), nameof(BluetoothDevices));
@@ -689,7 +719,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
         // An empty property name tells bindings that every property may have changed.
         OnPropertyChanged(string.Empty);
-        if (e.Previous.HiddenBluetoothDevices != e.Current.HiddenBluetoothDevices)
+        if (e.Previous.HiddenBluetoothDevices != e.Current.HiddenBluetoothDevices
+            || e.Previous.StatsBatteryLines != e.Current.StatsBatteryLines
+            || e.Previous.StatsBatteryLine != e.Current.StatsBatteryLine)
         {
             RebuildBluetoothDevices();
         }

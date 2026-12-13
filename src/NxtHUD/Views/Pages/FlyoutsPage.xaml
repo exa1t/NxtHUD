@@ -396,6 +396,49 @@
                             ItemsSource="{Binding StatsBatteryLines, Mode=OneTime}"
                             SelectedItem="{Binding StatsBatteryLine, Mode=TwoWay}" />
                     </StackPanel>
+                    <!-- With Bluetooth devices around, each battery can go on its own line -->
+                    <StackPanel Margin="0,8,0,0" Visibility="{Binding HasBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_StatsBatteryEach_Description}" />
+                        <Grid Margin="0,6,0,0" Visibility="{Binding StatsShowMouseBattery, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{loc:Loc Stats_MouseBattery}"
+                                TextTrimming="CharacterEllipsis" />
+                            <ComboBox
+                                Grid.Column="1"
+                                MinWidth="170"
+                                ItemTemplate="{StaticResource OptionItemTemplate}"
+                                ItemsSource="{Binding StatsBatteryLines, Mode=OneTime}"
+                                SelectedItem="{Binding MouseBatteryLine, Mode=TwoWay}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding BluetoothDevices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="200" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Text="{Binding Name, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip="{Binding Name, Mode=OneWay}" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            MinWidth="170"
+                                            ItemTemplate="{StaticResource OptionItemTemplate}"
+                                            ItemsSource="{Binding DataContext.StatsBatteryLines, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneTime}"
+                                            SelectedItem="{Binding Line, Mode=TwoWay}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
                 </StackPanel>
             </ui:CardControl.Header>
         </ui:CardControl>

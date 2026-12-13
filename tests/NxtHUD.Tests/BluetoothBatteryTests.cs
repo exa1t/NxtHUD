@@ -167,6 +167,34 @@ public class BluetoothBatteryTests
     }
 
     [Fact]
+    public void Each_battery_can_have_its_own_line()
+    {
+        var stats = new SystemStats { CpuPercent = 10, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones, Keyboard] };
+        var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Network | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
+        var lines = BatteryPlacement.Set(BatteryPlacement.Set(string.Empty, Headphones.Id, StatsBatteryLine.SecondLine), BatteryPlacement.MouseKey, StatsBatteryLine.FirstLine);
+
+        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine, lines);
+
+        // The mouse is picked for line 1, the headphones for line 2, the keyboard follows the default (line 2).
+        Assert.Equal("CPU 10%  •  Mouse 70%", line1);
+        Assert.Equal("▲ –  ▼ –  •  " + HeadphonesIcon + " 80%  •  " + KeyboardIcon + " 90%", line2);
+    }
+
+    [Fact]
+    public void Battery_lines_are_stored_sorted_and_bad_entries_are_ignored()
+    {
+        var list = BatteryPlacement.Set("e5190ccdf16d=2", "mouse", StatsBatteryLine.FirstLine);
+        list = BatteryPlacement.Set(list, "A4C139DF8C50", StatsBatteryLine.SecondLine);
+
+        Assert.Equal("A4C139DF8C50=2,E5190CCDF16D=2,MOUSE=1", list);
+
+        var parsed = BatteryPlacement.Parse("MOUSE=3,=1,junk,A4C139DF8C50=1");
+        Assert.Equal(StatsBatteryLine.FirstLine, parsed["a4c139df8c50"]);
+        Assert.False(parsed.ContainsKey("MOUSE"));
+        Assert.Equal(StatsBatteryLine.SecondLine, BatteryPlacement.LineFor(parsed, "MOUSE", StatsBatteryLine.SecondLine));
+    }
+
+    [Fact]
     public void Short_of_space_the_least_important_figures_go_first()
     {
         var stats = new SystemStats { CpuPercent = 10, RamPercent = 50, GpuTemperatureC = 60, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones] };
@@ -325,5 +353,68 @@ public class BluetoothBatteryFlyoutTests
         viewModel.BluetoothDevices[1].IsShown = false;
 
         Assert.Equal("E5190CCDF16D", _settings.Current.HiddenBluetoothDevices);
+    }
+
+    [Fact]
+    public void Settings_pick_a_line_for_each_battery()
+    {
+        using var viewModel = new SettingsViewModel(_settings, new FakeStartupService());
+        viewModel.AttachBluetooth(_bluetooth);
+        _bluetooth.Report(new BluetoothBatteryDevice("A4C139DF8C50", "Headphones", 80), new BluetoothBatteryDevice("E5190CCDF16D", "Keyboard", 90));
+
+        viewModel.MouseBatteryLine = StatsBatteryLine.FirstLine;
+        viewModel.BluetoothDevices[0].Line = StatsBatteryLine.SecondLine;
+
+        Assert.Equal("A4C139DF8C50=2,MOUSE=1", _settings.Current.StatsBatteryLines);
+        Assert.Equal(StatsBatteryLine.FirstLine, viewModel.BluetoothDevices[1].Line);
+
+        // One line for every battery clears the single choices.
+        viewModel.StatsBatteryLine = StatsBatteryLine.SecondLine;
+
+        Assert.Equal(string.Empty, _settings.Current.StatsBatteryLines);
+        Assert.Equal(StatsBatteryLine.SecondLine, viewModel.MouseBatteryLine);
+        Assert.All(viewModel.BluetoothDevices, d => Assert.Equal(StatsBatteryLine.SecondLine, d.Line));
+    }
+}
+
+public class ReceiverMouseBatteryTests
+{
+    private sealed class FakeMouse : IMouseBatterySource
+    {
+        public int? Percent { get; set; }
+
+        public event EventHandler? Changed;
+
+        public void SetActive(bool active)
+        {
+        }
+
+        public void Report(int? percent)
+        {
+            Percent = percent;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    [Fact]
+    public void The_receiver_level_hides_while_a_bluetooth_mouse_is_connected()
+    {
+        var receiver = new FakeMouse { Percent = 65 };
+        var bluetooth = new FakeBluetoothBatterySource();
+        using var source = new ReceiverMouseBatterySource(receiver, bluetooth);
+        var changes = 0;
+        source.Changed += (_, _) => changes++;
+
+        Assert.Equal(65, source.Percent);
+
+        bluetooth.Report(new BluetoothBatteryDevice("A4C139DF8C50", "Headphones", 80, BluetoothDeviceKind.Headphones));
+        Assert.Equal(65, source.Percent);
+
+        bluetooth.Report(new BluetoothBatteryDevice("F4EE254D1C97", "AJ159 PRO", 65, BluetoothDeviceKind.Mouse));
+        Assert.Null(source.Percent);
+
+        bluetooth.Report();
+        Assert.Equal(65, source.Percent);
+        Assert.Equal(2, changes);
     }
 }
