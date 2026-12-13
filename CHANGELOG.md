@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.2
+
+- **A line for each battery.** When Bluetooth devices are connected, the taskbar stats settings
+  list the mouse and each device with its own *Line 1 / Line 2* choice, so you can keep the mouse
+  on top and your headphones at the bottom, or any mix. *Batteries on* still moves them all at
+  once.
+- **Bluetooth devices come and go right away.** A device now leaves the taskbar about a second
+  after it disconnects (and shows up as fast when it connects), instead of up to a minute later.
+- **No more stale mouse level from the receiver.** Mice with both a 2.4 GHz receiver and
+  Bluetooth keep the receiver answering with the last level after switching to Bluetooth; the
+  receiver's figure is now hidden while a Bluetooth mouse is connected, which already shows it.
+
 ## 1.7.1
 
 - **Bluetooth batteries as icons.** On the taskbar each Bluetooth device now shows as an icon for
