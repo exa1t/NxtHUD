@@ -16,7 +16,7 @@
 
 <p align="center">
   A lightweight tray app that brings <b>Fluent-style flyouts</b> to your media keys, volume and lock keys,<br>
-  plus a <b>now-playing widget</b> with a live visualizer right on the taskbar.
+  plus a <b>now-playing widget</b>, <b>PC stats</b> and your <b>mouse and Bluetooth battery levels</b> right on the taskbar.
 </p>
 
 <p align="center">
@@ -44,6 +44,31 @@
 <p align="center">
   <img src="docs/promo/settings.png" alt="Appearance settings: theme, backdrop material, opacity, flyout position, display, compact layout and animation speed" width="98%">
 </p>
+
+## 🔋 Battery levels on the taskbar
+
+<p align="center">
+  <img src="docs/promo/battery.png" alt="Battery levels on the taskbar: headphones at 100% over Bluetooth and a wireless mouse at 56%, next to CPU, RAM, GPU and disk" width="80%">
+</p>
+
+See how much charge your wireless mouse, headphones and keyboard have left without opening
+each maker's software. NxtHUD shows the levels next to the clock and warns you once when a
+device runs low.
+
+| Device | How it connects | Status |
+| --- | --- | --- |
+| **AJAZZ AJ159 Pro** | 2.4 GHz receiver (Yichip) | Tested |
+| **ATK Zero** | 2.4 GHz receiver | Tested |
+| Other mice on the same Yichip receiver, such as the **Attack Shark R2** | 2.4 GHz receiver | Should work, not tested |
+| Other **ATK** mice that use the same protocol as the Zero | 2.4 GHz receiver | Should work, not tested |
+| **Razer** wireless mice | Receiver or dock | Experimental |
+| **Any Bluetooth device** whose battery Windows can read: headphones, earbuds, mice, keyboards, gamepads | Bluetooth | Works |
+
+To turn it on, open **Settings → Flyouts → Taskbar stats**, switch the stats on and tick
+**Mouse battery** and **Bluetooth batteries**. Each battery can go on the top or bottom line.
+
+Mouse not listed, or not showing up? [Open an issue](https://github.com/exa1t/NxtHUD/issues) with
+its model and your log file (`%AppData%\NxtHUD\logs\nxthud.log`).
 
 ## 📥 Download and install
 
@@ -90,6 +115,9 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   in the free space next to the notification icons, refreshed every second (or at your pace).
   GPU memory and GPU temperature can be added when the graphics driver reports them. Click the
   figures to open Task Manager. No administrator rights or drivers needed.
+- **Battery levels** (optional) – the charge of your wireless mouse and connected Bluetooth
+  devices in the taskbar stats, with a one-time warning when one runs low. See
+  [which devices work](#-battery-levels-on-the-taskbar).
 - **Per-flyout position** – each flyout has its own on/off switch and screen position.
 - **Mica / Acrylic** – flyouts and the settings window use the Windows 11 materials (or a solid
   themed card when you choose "None" or run an older Windows).
@@ -274,6 +302,9 @@ The language picker then offers it, and switching applies without a restart.
   temperature needs a recent graphics driver (WDDM 2.5 or later); CPU and disk temperatures
   are not shown, because reading them needs administrator rights or a kernel driver. Network
   figures count physical adapters only, so VPN traffic is not counted twice.
+- **Battery levels.** A 2.4 GHz mouse or headset can only be read if NxtHUD knows its receiver.
+  Headsets on a 2.4 GHz receiver are not supported, only over Bluetooth. Some mice go to sleep or
+  disconnect when idle, so their level can disappear until you move them.
 - **Backdrop.** Mica/Acrylic flyouts need Windows 11 22H2+, and Windows turns them off in energy
   saver (use Translucent there: see-through, but without blur). On older versions flyouts use the
   solid card. With a system backdrop, the content fades but the material itself appears and
