@@ -16,7 +16,7 @@
 
 <p align="center">
   Ứng dụng khay hệ thống nhẹ, mang <b>flyout phong cách Fluent</b> đến phím media, âm lượng và các phím khóa,<br>
-  kèm <b>widget đang phát</b> với hiệu ứng sóng nhạc trực tiếp ngay trên thanh tác vụ.
+  kèm <b>widget đang phát</b>, <b>thông số máy</b> và <b>mức pin chuột, thiết bị Bluetooth</b> ngay trên thanh tác vụ.
 </p>
 
 <p align="center">
@@ -44,6 +44,31 @@
 <p align="center">
   <img src="docs/promo/settings.png" alt="Cài đặt giao diện: chủ đề, chất liệu nền, độ trong suốt, vị trí flyout, màn hình, bố cục gọn và tốc độ hiệu ứng" width="98%">
 </p>
+
+## 🔋 Mức pin trên thanh tác vụ
+
+<p align="center">
+  <img src="docs/promo/battery.png" alt="Mức pin trên thanh tác vụ: tai nghe Bluetooth 100% và chuột không dây 56%, cạnh CPU, RAM, GPU và ổ đĩa" width="80%">
+</p>
+
+Xem chuột không dây, tai nghe và bàn phím còn bao nhiêu pin mà không cần mở phần mềm của từng
+hãng. NxtHUD hiện mức pin cạnh đồng hồ và báo một lần khi có thiết bị sắp hết pin.
+
+| Thiết bị | Cách kết nối | Trạng thái |
+| --- | --- | --- |
+| **AJAZZ AJ159 Pro** | Đầu thu 2.4 GHz (Yichip) | Đã thử |
+| **ATK Zero** | Đầu thu 2.4 GHz | Đã thử |
+| Chuột khác dùng cùng đầu thu Yichip, như **Attack Shark R2** | Đầu thu 2.4 GHz | Có thể dùng được, chưa thử |
+| Chuột **ATK** khác dùng cùng giao thức với ATK Zero | Đầu thu 2.4 GHz | Có thể dùng được, chưa thử |
+| Chuột không dây **Razer** | Đầu thu hoặc đế sạc | Thử nghiệm |
+| **Mọi thiết bị Bluetooth** mà Windows đọc được pin: tai nghe, chuột, bàn phím, tay cầm | Bluetooth | Dùng được |
+
+Để bật, mở **Cài đặt → Widget → Thông số trên taskbar**, bật thông số rồi chọn **Pin chuột** và
+**Pin Bluetooth**. Mỗi mức pin có thể đặt ở dòng trên hoặc dòng dưới.
+
+Chuột của bạn không có trong danh sách hoặc không hiện pin?
+[Mở một issue](https://github.com/exa1t/NxtHUD/issues), ghi tên chuột và gửi kèm tệp log
+(`%AppData%\NxtHUD\logs\nxthud.log`).
 
 ## 📥 Tải về và cài đặt
 
@@ -89,6 +114,9 @@ rồi chạy `NxtHUD.exe`.
   ổ đĩa, đặt trong khoảng trống cạnh các biểu tượng thông báo, cập nhật mỗi giây (hoặc theo nhịp bạn
   chọn). Có thể thêm bộ nhớ GPU và nhiệt độ GPU nếu driver đồ họa hỗ trợ. Bấm vào các con số để mở
   Task Manager. Không cần quyền quản trị hay driver riêng.
+- **Mức pin** (tùy chọn) – pin của chuột không dây và các thiết bị Bluetooth đang kết nối, hiện cùng
+  thông số trên thanh tác vụ, kèm cảnh báo một lần khi pin yếu. Xem
+  [thiết bị nào dùng được](#-mức-pin-trên-thanh-tác-vụ).
 - **Vị trí riêng cho từng flyout** – mỗi flyout có công tắc bật/tắt và vị trí trên màn hình riêng.
 - **Mica / Acrylic** – flyout và cửa sổ cài đặt dùng chất liệu của Windows 11 (hoặc một thẻ nền đặc
   theo chủ đề khi bạn chọn "None" hoặc dùng Windows cũ hơn).
@@ -275,6 +303,9 @@ lại.
   đồ họa mới (WDDM 2.5 trở lên); nhiệt độ CPU và ổ đĩa không được hiển thị vì việc đọc chúng cần quyền
   quản trị hoặc driver nhân hệ thống. Số liệu mạng chỉ tính card mạng vật lý, để lưu lượng VPN không bị
   tính hai lần.
+- **Mức pin.** Chuột hoặc tai nghe 2.4 GHz chỉ đọc được pin nếu NxtHUD hỗ trợ đầu thu của nó. Tai
+  nghe dùng đầu thu 2.4 GHz chưa được hỗ trợ, chỉ đọc được qua Bluetooth. Một số chuột tự ngủ hoặc
+  ngắt kết nối khi để yên, nên mức pin có thể biến mất cho tới khi bạn di chuột.
 - **Nền.** Flyout Mica/Acrylic cần Windows 11 22H2 trở lên, và Windows tắt chúng khi bật tiết kiệm
   năng lượng (khi đó hãy dùng Translucent: nhìn xuyên được nhưng không làm mờ). Trên phiên bản cũ hơn,
   flyout dùng thẻ nền đặc. Khi dùng nền của hệ thống, nội dung có hiệu ứng mờ dần nhưng bản thân chất
