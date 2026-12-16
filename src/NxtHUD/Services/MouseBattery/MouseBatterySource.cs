@@ -5,17 +5,18 @@ using NxtHUD.Core.Settings;
 namespace NxtHUD.Services.MouseBattery;
 
 /// <summary>
-/// Reads the battery of a supported wireless mouse about once a minute, on a worker thread, while
+/// Reads the battery of a supported wireless mouse every 20 seconds, on a worker thread, while
 /// something wants it: the brand chosen in settings, or on Automatic the first brand that answers.
 /// </summary>
 /// <remarks>
 /// Each reader only sends the read-only battery request the maker's own software also sends.
-/// Without any supported receiver this costs one HID device lookup per brand a minute.
+/// Often enough that plugging in the charger shows soon; without any supported receiver it costs
+/// one HID device lookup per brand each time.
 /// </remarks>
 internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 {
     private static readonly TimeSpan FirstRead = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(20);
 
     private readonly Dispatcher _dispatcher;
     private readonly Func<MouseBrand> _brand;
@@ -28,9 +29,11 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
     private readonly object _gate = new();
     private readonly HashSet<MouseBrand> _loggedFailure = new();
+    private readonly SleepingMouseLevel _atkLevel = new();
     private Timer? _timer;
     private bool _reading;
     private int? _percent;
+    private bool _isCharging;
     private string? _loggedDevice;
 
     /// <param name="dispatcher">UI thread dispatcher; <see cref="Changed"/> is raised there.</param>
@@ -44,6 +47,8 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
     public event EventHandler? Changed;
 
     public int? Percent => _percent;
+
+    public bool IsCharging => _isCharging;
 
     public void SetActive(bool active)
     {
@@ -62,9 +67,10 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
             _timer?.Dispose();
             _timer = null;
+            _atkLevel.Clear();
         }
 
-        Publish(null);
+        Publish(null, false);
     }
 
     /// <summary>Reads again soon, for example after the brand setting changed.</summary>
@@ -91,6 +97,8 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
         }
 
         int? percent = null;
+        var charging = false;
+        int? asleep = null;
         try
         {
             var brand = _brand();
@@ -102,6 +110,20 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
                 }
 
                 var reading = TryRead(reader);
+                if (reader.Brand == MouseBrand.Atk)
+                {
+                    lock (_gate)
+                    {
+                        asleep = _atkLevel.Update(reading is not null, reading?.Percent, TimeSpan.FromMilliseconds(Environment.TickCount64));
+                    }
+
+                    if (reading is { Percent: null } && asleep is not null)
+                    {
+                        // Asleep: keep its level unless another mouse answers, and keep quiet in the log.
+                        continue;
+                    }
+                }
+
                 if (reading is null)
                 {
                     continue;
@@ -111,6 +133,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
                 if (reading.Percent is not null)
                 {
                     percent = reading.Percent;
+                    charging = reading.IsCharging;
                     break;
                 }
             }
@@ -127,7 +150,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
         {
             if (_timer is not null)
             {
-                Publish(percent);
+                Publish(percent ?? asleep, charging);
             }
         });
     }
@@ -149,10 +172,10 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
         }
     }
 
-    /// <summary>Logs a device when it is first found and when it starts or stops answering, not every reading.</summary>
+    /// <summary>Logs a device when it is first found and when it starts or stops answering or charging, not every reading.</summary>
     private void LogDevice(MouseReading reading)
     {
-        var key = reading.Device + (reading.Percent is null ? ":silent" : ":answering");
+        var key = reading.Device + (reading.Percent is null ? ":silent" : reading.IsCharging ? ":charging" : ":answering");
         if (key == _loggedDevice)
         {
             return;
@@ -160,18 +183,19 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
         _loggedDevice = key;
         Log.Info(reading.Percent is { } percent
-            ? $"Mouse battery: reading {reading.Device}; battery {percent}%."
+            ? $"Mouse battery: reading {reading.Device}; battery {percent}%{(reading.IsCharging ? ", charging" : string.Empty)}."
             : $"Mouse battery: found {reading.Device}, but the mouse does not report a battery level (off, asleep or not supported).");
     }
 
-    private void Publish(int? percent)
+    private void Publish(int? percent, bool isCharging)
     {
-        if (_percent == percent)
+        if (_percent == percent && _isCharging == isCharging)
         {
             return;
         }
 
         _percent = percent;
+        _isCharging = isCharging;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

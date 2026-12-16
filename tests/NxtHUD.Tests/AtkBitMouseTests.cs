@@ -51,6 +51,18 @@ public class AtkBitMouseTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void Only_status_1_means_charging(byte status, bool expected)
+    {
+        byte[] reply = [0x08, 0x72, 0x00, 0x3A, 0x00, 0x0F, 0x01, status, 0x01, 0x00];
+
+        Assert.Equal(AtkBitMouse.ReplyKind.Answer, AtkBitMouse.Match(reply, AtkBitMouse.GetChargingStatus, out var value));
+        Assert.Equal(expected, AtkBitMouse.IsCharging(value));
+    }
+
+    [Theory]
     [InlineData(0, null)]
     [InlineData(1, 1)]
     [InlineData(100, 100)]

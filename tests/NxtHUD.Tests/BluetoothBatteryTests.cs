@@ -383,17 +383,38 @@ public class ReceiverMouseBatteryTests
     {
         public int? Percent { get; set; }
 
+        public bool IsCharging { get; private set; }
+
         public event EventHandler? Changed;
 
         public void SetActive(bool active)
         {
         }
 
-        public void Report(int? percent)
+        public void Report(int? percent, bool charging = false)
         {
             Percent = percent;
+            IsCharging = charging;
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    [Fact]
+    public void Plugging_in_the_charger_is_a_change_of_its_own()
+    {
+        var receiver = new FakeMouse { Percent = 65 };
+        var bluetooth = new FakeBluetoothBatterySource();
+        using var source = new ReceiverMouseBatterySource(receiver, bluetooth);
+        var changes = 0;
+        source.Changed += (_, _) => changes++;
+
+        receiver.Report(65, charging: true);
+        Assert.True(source.IsCharging);
+        Assert.Equal(1, changes);
+
+        bluetooth.Report(new BluetoothBatteryDevice("F4EE254D1C97", "AJ159 PRO", 65, BluetoothDeviceKind.Mouse));
+        Assert.Null(source.Percent);
+        Assert.False(source.IsCharging);
     }
 
     [Fact]

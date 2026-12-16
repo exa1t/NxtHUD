@@ -72,7 +72,8 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
 
     private void OnBatteryChanged(object? sender, EventArgs e)
     {
-        var percent = _source.Percent;
+        // A mouse on its charger needs no warning; if it is unplugged while still low, it warns then.
+        var percent = _source.IsCharging ? null : _source.Percent;
         if (!_alert.Update(percent, Settings.Current.MouseLowBatteryPercent) || !Settings.Current.MouseLowBatteryAlert)
         {
             return;

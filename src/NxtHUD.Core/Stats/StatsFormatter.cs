@@ -17,6 +17,9 @@ public static class StatsFormatter
     private const string Separator = "  •  ";
     private const string Missing = "–";
 
+    /// <summary>LightningBolt in Segoe Fluent Icons / Segoe MDL2 Assets, before the level of a charging mouse.</summary>
+    public const string ChargingGlyph = "\uE945";
+
     /// <summary>What to measure for the figures switched on in <paramref name="settings"/>.</summary>
     public static SystemStatsKinds KindsFor(AppSettings settings)
     {
@@ -89,7 +92,7 @@ public static class StatsFormatter
 
         if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
         {
-            LineOf(BatteryPlacement.MouseKey).Add(new("Mouse " + Percent(mouse, culture), 8));
+            LineOf(BatteryPlacement.MouseKey).Add(new("Mouse " + (stats.MouseBatteryCharging ? ChargingGlyph + " " : string.Empty) + Percent(mouse, culture), 8));
         }
 
         if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { Count: > 0 } devices)

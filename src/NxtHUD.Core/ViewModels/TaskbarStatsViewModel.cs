@@ -119,7 +119,13 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
             ? null
             : BluetoothBattery.Visible(_bluetoothBattery.Devices, _settings.Current.HiddenBluetoothDevices);
         BatteryDetails = bluetooth is null ? string.Empty : BluetoothBattery.Details(bluetooth, System.Globalization.CultureInfo.CurrentCulture);
-        Show(StatsFormatter.FormatVariants(stats with { MouseBatteryPercent = _mouseBattery?.Percent, BluetoothBatteries = bluetooth }, _kinds, null, _batteryLine, _batteryLines));
+        var shown = stats with
+        {
+            MouseBatteryPercent = _mouseBattery?.Percent,
+            MouseBatteryCharging = _mouseBattery?.IsCharging == true,
+            BluetoothBatteries = bluetooth,
+        };
+        Show(StatsFormatter.FormatVariants(shown, _kinds, null, _batteryLine, _batteryLines));
     }
 
     private void Show(IReadOnlyList<(string Line1, string Line2)> variants)
