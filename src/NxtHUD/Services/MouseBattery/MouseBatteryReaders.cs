@@ -3,8 +3,8 @@ using NxtHUD.Core.Settings;
 
 namespace NxtHUD.Services.MouseBattery;
 
-/// <summary>What one reader found: which device, and its battery if it answered.</summary>
-internal sealed record MouseReading(string Device, int? Percent);
+/// <summary>What one reader found: which device, its battery if it answered, and whether it is charging (false when unknown).</summary>
+internal sealed record MouseReading(string Device, int? Percent, bool IsCharging = false);
 
 /// <summary>Reads the battery of one kind of wireless mouse. Called on a worker thread, one call at a time.</summary>
 internal interface IMouseBatteryReader
@@ -268,10 +268,15 @@ internal sealed class AtkBatteryReader : IMouseBatteryReader
                     : [AtkBitMouse.TargetBehindDongle, AtkBitMouse.TargetCabled];
                 foreach (var target in targets)
                 {
-                    if (Ask(channel, device, target, AtkBitMouse.GetBatteryLevel) is { } level)
+                    // An empty level comes from a dongle whose mouse is off, asleep or on its cable:
+                    // keep looking, the cabled mouse answers on its own.
+                    if (Ask(channel, device, target, AtkBitMouse.GetBatteryLevel) is { } level
+                        && AtkBitMouse.ToPercent(level) is { } percent)
                     {
                         _found = (device.Path, target);
-                        return new MouseReading($"an ATK mouse ({device.ProductId:X4})", AtkBitMouse.ToPercent(level));
+                        var charging = Ask(channel, device, target, AtkBitMouse.GetChargingStatus) is { } status
+                            && AtkBitMouse.IsCharging(status);
+                        return new MouseReading($"an ATK mouse ({device.ProductId:X4})", percent, charging);
                     }
                 }
             }

@@ -11,7 +11,7 @@ namespace NxtHUD.Core.Devices;
 /// number, target (1 = the mouse behind a dongle, 0 = a mouse on its cable), command, command
 /// length, parameters. The answer has the same layout without the checksum byte: 0x72, status
 /// (0xFF on error), sequence, target, command, length, then the value.</para>
-/// <para>Command 0x07 reads the battery level in percent; 0x0F the charging state.</para>
+/// <para>Command 0x07 reads the battery level in percent; 0x0F the charging state (1 = charging).</para>
 /// </remarks>
 public static class AtkBitMouse
 {
@@ -81,4 +81,7 @@ public static class AtkBitMouse
 
     /// <summary>A battery level answer as a percentage, or null when it is empty (mouse off or asleep).</summary>
     public static int? ToPercent(byte level) => level == 0 ? null : Math.Min((int)level, 100);
+
+    /// <summary>Whether a charging state answer says the mouse is charging; ATK's hub treats only 1 as charging.</summary>
+    public static bool IsCharging(byte status) => status == 1;
 }

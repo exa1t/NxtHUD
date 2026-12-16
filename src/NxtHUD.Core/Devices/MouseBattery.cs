@@ -6,7 +6,10 @@ public interface IMouseBatterySource
     /// <summary>Last level read, 1 to 100, or <see langword="null"/> while no supported mouse answers.</summary>
     int? Percent { get; }
 
-    /// <summary>Raised on the UI thread when <see cref="Percent"/> changes.</summary>
+    /// <summary>True while the mouse says it is charging. False when it is not, or cannot tell.</summary>
+    bool IsCharging { get; }
+
+    /// <summary>Raised on the UI thread when <see cref="Percent"/> or <see cref="IsCharging"/> changes.</summary>
     event EventHandler? Changed;
 
     /// <summary>Starts or stops asking the mouse. Stopping clears <see cref="Percent"/>.</summary>
@@ -102,6 +105,40 @@ public sealed class LowBatteryAlert
 }
 
 /// <summary>
+/// Remembers the last level of a mouse that stops answering when it falls asleep, so the level
+/// does not come and go with every pause. ATK dongles answer alike for a sleeping mouse and one
+/// that is switched off, so the level is dropped after <see cref="Duration"/>.
+/// </summary>
+public sealed class SleepingMouseLevel
+{
+    public static readonly TimeSpan Duration = TimeSpan.FromMinutes(10);
+
+    private int? _level;
+    private TimeSpan _heardAt;
+
+    /// <summary>Feeds a new reading and returns the level to show.</summary>
+    /// <param name="connected">False when neither the mouse nor its dongle is plugged in.</param>
+    /// <param name="percent">The level read, or null when the mouse did not answer.</param>
+    /// <param name="now">A steady clock, such as the time since the system started.</param>
+    public int? Update(bool connected, int? percent, TimeSpan now)
+    {
+        if (percent is not null)
+        {
+            _level = percent;
+            _heardAt = now;
+        }
+        else if (!connected || now - _heardAt >= Duration)
+        {
+            _level = null;
+        }
+
+        return _level;
+    }
+
+    public void Clear() => _level = null;
+}
+
+/// <summary>
 /// The 2.4 GHz mouse battery, hidden while a Bluetooth mouse is connected: a mouse with both
 /// modes keeps its receiver answering with the last level it heard after switching to
 /// Bluetooth, and the Bluetooth list already shows that mouse.
@@ -111,6 +148,7 @@ public sealed class ReceiverMouseBatterySource : IMouseBatterySource, IDisposabl
     private readonly IMouseBatterySource _receiver;
     private readonly IBluetoothBatterySource? _bluetooth;
     private int? _percent;
+    private bool _isCharging;
 
     /// <param name="receiver">The battery read through the 2.4 GHz receiver.</param>
     /// <param name="bluetooth">Connected Bluetooth devices; null to never hide the receiver's level.</param>
@@ -120,7 +158,7 @@ public sealed class ReceiverMouseBatterySource : IMouseBatterySource, IDisposabl
 
         _receiver = receiver;
         _bluetooth = bluetooth;
-        _percent = Current();
+        (_percent, _isCharging) = Current();
         _receiver.Changed += OnChanged;
         if (_bluetooth is not null)
         {
@@ -131,6 +169,8 @@ public sealed class ReceiverMouseBatterySource : IMouseBatterySource, IDisposabl
     public event EventHandler? Changed;
 
     public int? Percent => _percent;
+
+    public bool IsCharging => _isCharging;
 
     /// <summary>True while a Bluetooth mouse is connected.</summary>
     public bool BluetoothMouseConnected =>
@@ -147,17 +187,18 @@ public sealed class ReceiverMouseBatterySource : IMouseBatterySource, IDisposabl
         }
     }
 
-    private int? Current() => BluetoothMouseConnected ? null : _receiver.Percent;
+    private (int? Percent, bool IsCharging) Current() =>
+        BluetoothMouseConnected ? (null, false) : (_receiver.Percent, _receiver.IsCharging);
 
     private void OnChanged(object? sender, EventArgs e)
     {
-        var percent = Current();
-        if (percent == _percent)
+        var current = Current();
+        if (current == (_percent, _isCharging))
         {
             return;
         }
 
-        _percent = percent;
+        (_percent, _isCharging) = current;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

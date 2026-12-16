@@ -12,15 +12,18 @@ internal sealed class FakeMouseBatterySource : IMouseBatterySource
 {
     public int? Percent { get; private set; }
 
+    public bool IsCharging { get; private set; }
+
     public bool Active { get; private set; }
 
     public event EventHandler? Changed;
 
     public void SetActive(bool active) => Active = active;
 
-    public void Report(int? percent)
+    public void Report(int? percent, bool charging = false)
     {
         Percent = percent;
+        IsCharging = charging;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
@@ -100,6 +103,48 @@ public class LowBatteryAlertTests
     }
 }
 
+public class SleepingMouseLevelTests
+{
+    private static readonly TimeSpan Start = TimeSpan.FromHours(5);
+
+    [Fact]
+    public void A_silent_mouse_keeps_its_level_for_a_while()
+    {
+        var level = new SleepingMouseLevel();
+        Assert.Equal(98, level.Update(true, 98, Start));
+
+        Assert.Equal(98, level.Update(true, null, Start + TimeSpan.FromMinutes(1)));
+        Assert.Equal(98, level.Update(true, null, Start + SleepingMouseLevel.Duration - TimeSpan.FromSeconds(1)));
+        Assert.Null(level.Update(true, null, Start + SleepingMouseLevel.Duration));
+    }
+
+    [Fact]
+    public void Waking_up_starts_the_wait_again()
+    {
+        var level = new SleepingMouseLevel();
+        level.Update(true, 98, Start);
+        Assert.Equal(97, level.Update(true, 97, Start + TimeSpan.FromMinutes(9)));
+
+        Assert.Equal(97, level.Update(true, null, Start + TimeSpan.FromMinutes(18)));
+    }
+
+    [Fact]
+    public void Unplugging_the_dongle_drops_the_level_for_good()
+    {
+        var level = new SleepingMouseLevel();
+        level.Update(true, 98, Start);
+
+        Assert.Null(level.Update(false, null, Start + TimeSpan.FromSeconds(20)));
+        Assert.Null(level.Update(true, null, Start + TimeSpan.FromSeconds(40)));
+    }
+
+    [Fact]
+    public void A_mouse_that_never_answered_has_no_level()
+    {
+        Assert.Null(new SleepingMouseLevel().Update(true, null, TimeSpan.FromSeconds(30)));
+    }
+}
+
 public class MouseBatteryFlyoutViewModelTests
 {
     private readonly FakeMouseBatterySource _source = new();
@@ -125,6 +170,18 @@ public class MouseBatteryFlyoutViewModelTests
         _source.Report(15);
         Assert.True(flyout.IsVisible);
         Assert.Equal("Mouse battery low: 15%", flyout.Text);
+    }
+
+    [Fact]
+    public void A_charging_mouse_warns_only_once_it_is_unplugged()
+    {
+        using var flyout = Create();
+
+        _source.Report(10, charging: true);
+        Assert.False(flyout.IsVisible);
+
+        _source.Report(12);
+        Assert.True(flyout.IsVisible);
     }
 
     [Fact]
@@ -160,6 +217,16 @@ public class MouseBatteryStatsTests
         var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
 
         Assert.Equal("CPU 13%  •  Mouse 76%", line1);
+    }
+
+    [Fact]
+    public void A_charging_mouse_gets_a_bolt()
+    {
+        var stats = new SystemStats { CpuPercent = 13, MouseBatteryPercent = 76, MouseBatteryCharging = true };
+
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
+
+        Assert.Equal("CPU 13%  •  Mouse " + StatsFormatter.ChargingGlyph + " 76%", line1);
     }
 
     [Fact]
@@ -204,6 +271,11 @@ public class MouseBatteryStatsTests
 
         Assert.True(panel.IsVisible);
         Assert.Contains("Mouse 76%", panel.Line1);
+
+        mouse.Report(76, charging: true);
+        source.Emit(new SystemStats());
+
+        Assert.Contains("Mouse " + StatsFormatter.ChargingGlyph + " 76%", panel.Line1);
     }
 
     [Fact]

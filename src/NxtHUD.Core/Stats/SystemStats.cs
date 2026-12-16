@@ -52,6 +52,9 @@ public sealed record SystemStats
     /// <summary>Battery of a supported wireless mouse, 1 to 100.</summary>
     public int? MouseBatteryPercent { get; init; }
 
+    /// <summary>Whether that mouse is charging.</summary>
+    public bool MouseBatteryCharging { get; init; }
+
     /// <summary>Connected Bluetooth devices with a battery level, already without the hidden ones.</summary>
     public IReadOnlyList<Devices.BluetoothBatteryDevice>? BluetoothBatteries { get; init; }
 }
