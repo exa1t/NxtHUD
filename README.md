@@ -303,8 +303,9 @@ The language picker then offers it, and switching applies without a restart.
   are not shown, because reading them needs administrator rights or a kernel driver. Network
   figures count physical adapters only, so VPN traffic is not counted twice.
 - **Battery levels.** A 2.4 GHz mouse or headset can only be read if NxtHUD knows its receiver.
-  Headsets on a 2.4 GHz receiver are not supported, only over Bluetooth. Some mice go to sleep or
-  disconnect when idle, so their level can disappear until you move them.
+  Headsets on a 2.4 GHz receiver are not supported, only over Bluetooth. A mouse that has been
+  asleep or switched off for 10 minutes leaves the taskbar until you move it again, because its
+  receiver can't tell the two apart. Charging shows for ATK mice only.
 - **Backdrop.** Mica/Acrylic flyouts need Windows 11 22H2+, and Windows turns them off in energy
   saver (use Translucent there: see-through, but without blur). On older versions flyouts use the
   solid card. With a system backdrop, the content fades but the material itself appears and

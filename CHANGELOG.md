@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.8.0
+
+- **Charging bolt for ATK mice.** While an ATK mouse charges, its level shows a lightning bolt,
+  and the low battery warning waits until it is unplugged. An ATK mouse on its cable is now read
+  through the cable instead of dropping off the taskbar. (AJAZZ / Yichip receivers don't report
+  charging, so those mice get no bolt.)
+- **A switched-off mouse leaves the taskbar.** AJAZZ and ATK receivers keep answering with the
+  last level after the mouse is switched off. NxtHUD now notices when the mouse is away and hides
+  its level after 10 minutes, so short pauses no longer make it flicker and a mouse that is off
+  no longer stays forever. Moving it brings the level back.
+- **Mouse icon.** The receiver's mouse now shows as a mouse icon and its level, like a Bluetooth
+  mouse, instead of the word "Mouse".
+- **Mouse battery every 20 seconds** instead of every minute, so charging and waking show sooner.
+- **No more stale Bluetooth headphones.** After standby Windows could keep switched-off headphones
+  on its connected list for hours; NxtHUD now checks that the device is really there. Headphones
+  that Windows keeps listing also leave the taskbar within seconds of switching off.
+
 ## 1.7.2
 
 - **A line for each battery.** When Bluetooth devices are connected, the taskbar stats settings

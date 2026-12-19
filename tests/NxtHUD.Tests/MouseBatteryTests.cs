@@ -107,6 +107,43 @@ public class SleepingMouseLevelTests
 {
     private static readonly TimeSpan Start = TimeSpan.FromHours(5);
 
+    [Theory]
+    [InlineData(0x00, false)]
+    [InlineData(0x01, true)]
+    public void The_yichip_reply_says_when_the_mouse_is_away(byte flag, bool away)
+    {
+        // As answered for an AJAZZ AJ159 Pro at 91%, moving and then asleep or off.
+        byte[] reply = [0x00, 0x00, 0x5B, 0x01, flag, 0x01, 0x02, 0x00];
+
+        Assert.Equal(91, YichipMouseBattery.ParseStatusReply(reply));
+        Assert.Equal(away, YichipMouseBattery.IsMouseAway(reply));
+    }
+
+    [Fact]
+    public void A_receiver_repeating_its_last_level_keeps_it_for_a_while()
+    {
+        var level = new SleepingMouseLevel();
+        level.Update(true, 91, Start);
+
+        // Asleep, the receiver keeps saying 91% (or a stale 93%): the wait runs from the last awake reading.
+        Assert.Equal(91, level.Update(true, 93, Start + TimeSpan.FromMinutes(5), away: true));
+        Assert.Null(level.Update(true, 93, Start + SleepingMouseLevel.Duration, away: true));
+        Assert.Null(level.Update(true, 93, Start + SleepingMouseLevel.Duration + TimeSpan.FromMinutes(1), away: true));
+
+        // Moved again: back at once.
+        Assert.Equal(90, level.Update(true, 90, Start + TimeSpan.FromMinutes(12)));
+    }
+
+    [Fact]
+    public void A_mouse_already_asleep_at_start_shows_its_last_level()
+    {
+        var level = new SleepingMouseLevel();
+
+        Assert.Equal(91, level.Update(true, 91, Start, away: true));
+        Assert.Equal(91, level.Update(true, 91, Start + TimeSpan.FromMinutes(9), away: true));
+        Assert.Null(level.Update(true, 91, Start + SleepingMouseLevel.Duration, away: true));
+    }
+
     [Fact]
     public void A_silent_mouse_keeps_its_level_for_a_while()
     {
@@ -216,7 +253,7 @@ public class MouseBatteryStatsTests
 
         var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
 
-        Assert.Equal("CPU 13%  •  Mouse 76%", line1);
+        Assert.Equal("CPU 13%  •  \uE962 76%", line1);
     }
 
     [Fact]
@@ -226,7 +263,7 @@ public class MouseBatteryStatsTests
 
         var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
 
-        Assert.Equal("CPU 13%  •  Mouse " + StatsFormatter.ChargingGlyph + " 76%", line1);
+        Assert.Equal("CPU 13%  •  \uE962 " + StatsFormatter.ChargingGlyph + " 76%", line1);
     }
 
     [Fact]
@@ -270,12 +307,12 @@ public class MouseBatteryStatsTests
         source.Emit(new SystemStats());
 
         Assert.True(panel.IsVisible);
-        Assert.Contains("Mouse 76%", panel.Line1);
+        Assert.Contains("\uE962 76%", panel.Line1);
 
         mouse.Report(76, charging: true);
         source.Emit(new SystemStats());
 
-        Assert.Contains("Mouse " + StatsFormatter.ChargingGlyph + " 76%", panel.Line1);
+        Assert.Contains("\uE962 " + StatsFormatter.ChargingGlyph + " 76%", panel.Line1);
     }
 
     [Fact]

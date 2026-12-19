@@ -304,8 +304,9 @@ lại.
   quản trị hoặc driver nhân hệ thống. Số liệu mạng chỉ tính card mạng vật lý, để lưu lượng VPN không bị
   tính hai lần.
 - **Mức pin.** Chuột hoặc tai nghe 2.4 GHz chỉ đọc được pin nếu NxtHUD hỗ trợ đầu thu của nó. Tai
-  nghe dùng đầu thu 2.4 GHz chưa được hỗ trợ, chỉ đọc được qua Bluetooth. Một số chuột tự ngủ hoặc
-  ngắt kết nối khi để yên, nên mức pin có thể biến mất cho tới khi bạn di chuột.
+  nghe dùng đầu thu 2.4 GHz chưa được hỗ trợ, chỉ đọc được qua Bluetooth. Chuột ngủ hoặc tắt
+  quá 10 phút sẽ ẩn khỏi thanh tác vụ cho tới khi bạn di chuột lại, vì đầu thu không phân biệt được
+  hai trường hợp này. Biểu tượng đang sạc chỉ có với chuột ATK.
 - **Nền.** Flyout Mica/Acrylic cần Windows 11 22H2 trở lên, và Windows tắt chúng khi bật tiết kiệm
   năng lượng (khi đó hãy dùng Translucent: nhìn xuyên được nhưng không làm mờ). Trên phiên bản cũ hơn,
   flyout dùng thẻ nền đặc. Khi dùng nền của hệ thống, nội dung có hiệu ứng mờ dần nhưng bản thân chất

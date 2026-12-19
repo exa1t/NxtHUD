@@ -3,8 +3,12 @@ using NxtHUD.Core.Settings;
 
 namespace NxtHUD.Services.MouseBattery;
 
-/// <summary>What one reader found: which device, its battery if it answered, and whether it is charging (false when unknown).</summary>
-internal sealed record MouseReading(string Device, int? Percent, bool IsCharging = false);
+/// <summary>
+/// What one reader found: which device, its battery if it answered, whether it is charging (false
+/// when unknown), and whether the receiver says the mouse is away (asleep or off), in which case
+/// <see cref="Percent"/> is the last level the receiver heard.
+/// </summary>
+internal sealed record MouseReading(string Device, int? Percent, bool IsCharging = false, bool Away = false);
 
 /// <summary>Reads the battery of one kind of wireless mouse. Called on a worker thread, one call at a time.</summary>
 internal interface IMouseBatteryReader
@@ -20,6 +24,12 @@ internal sealed class YichipBatteryReader : IMouseBatteryReader
 {
     /// <summary>Time the receiver needs to fill in its reply.</summary>
     private static readonly TimeSpan ReplyDelay = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>
+    /// Set once the receiver has said the mouse is here; until then its away flag is not trusted,
+    /// in case a mouse on the same receiver never clears it.
+    /// </summary>
+    private bool _seenAwake;
 
     public MouseBrand Brand => MouseBrand.Yichip;
 
@@ -51,8 +61,15 @@ internal sealed class YichipBatteryReader : IMouseBatteryReader
         Thread.Sleep(ReplyDelay);
 
         var reply = new byte[YichipMouseBattery.ReportLength + 1];
-        var percent = Hid.GetFeature(handle, reply) ? YichipMouseBattery.ParseStatusReply(reply.AsSpan(1)) : null;
-        return new MouseReading("a Yichip receiver", percent);
+        if (!Hid.GetFeature(handle, reply))
+        {
+            return new MouseReading("a Yichip receiver", null);
+        }
+
+        var percent = YichipMouseBattery.ParseStatusReply(reply.AsSpan(1));
+        var away = YichipMouseBattery.IsMouseAway(reply.AsSpan(1));
+        _seenAwake |= percent is not null && !away;
+        return new MouseReading("a Yichip receiver", percent, Away: away && _seenAwake);
     }
 }
 

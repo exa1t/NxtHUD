@@ -63,6 +63,14 @@ public static class YichipMouseBattery
         var percent = reply[2];
         return percent is >= 1 and <= 100 ? percent : null;
     }
+
+    /// <summary>
+    /// Byte 4 of a status reply: 0 while the mouse is awake and linked to the receiver, 1 when it
+    /// is asleep, switched off or in Bluetooth mode. The receiver keeps repeating the last level
+    /// it heard meanwhile. Seen on an AJAZZ AJ159 Pro, which falls asleep about 30 s after it
+    /// stops moving.
+    /// </summary>
+    public static bool IsMouseAway(ReadOnlySpan<byte> reply) => reply.Length >= 5 && reply[4] == 1;
 }
 
 /// <summary>
@@ -105,9 +113,9 @@ public sealed class LowBatteryAlert
 }
 
 /// <summary>
-/// Remembers the last level of a mouse that stops answering when it falls asleep, so the level
-/// does not come and go with every pause. ATK dongles answer alike for a sleeping mouse and one
-/// that is switched off, so the level is dropped after <see cref="Duration"/>.
+/// Remembers the last level of a mouse that falls asleep, so the level does not come and go with
+/// every pause. Receivers tell a sleeping mouse from a switched-off one no better than "not
+/// here", so the level is dropped once the mouse has been away for <see cref="Duration"/>.
 /// </summary>
 public sealed class SleepingMouseLevel
 {
@@ -116,18 +124,31 @@ public sealed class SleepingMouseLevel
     private int? _level;
     private TimeSpan _heardAt;
 
+    /// <summary>True once a level was shown since the receiver was plugged in, even if it has run out since.</summary>
+    private bool _started;
+
     /// <summary>Feeds a new reading and returns the level to show.</summary>
     /// <param name="connected">False when neither the mouse nor its dongle is plugged in.</param>
     /// <param name="percent">The level read, or null when the mouse did not answer.</param>
     /// <param name="now">A steady clock, such as the time since the system started.</param>
-    public int? Update(bool connected, int? percent, TimeSpan now)
+    /// <param name="away">
+    /// True when the receiver answered with a level but says the mouse is not there: that level
+    /// is the last one it heard. Seen first, it counts as heard now.
+    /// </param>
+    public int? Update(bool connected, int? percent, TimeSpan now, bool away = false)
     {
-        if (percent is not null)
+        if (!connected)
+        {
+            _started = false;
+            _level = null;
+        }
+        else if (percent is not null && (!away || !_started))
         {
             _level = percent;
             _heardAt = now;
+            _started = true;
         }
-        else if (!connected || now - _heardAt >= Duration)
+        else if (now - _heardAt >= Duration)
         {
             _level = null;
         }
@@ -135,7 +156,11 @@ public sealed class SleepingMouseLevel
         return _level;
     }
 
-    public void Clear() => _level = null;
+    public void Clear()
+    {
+        _level = null;
+        _started = false;
+    }
 }
 
 /// <summary>
