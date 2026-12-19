@@ -163,7 +163,7 @@ public class BluetoothBatteryTests
         var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine);
 
         Assert.Equal("CPU 10%", line1);
-        Assert.Equal("▲ –  ▼ –  •  Mouse 70%  •  " + HeadphonesIcon + " 80%", line2);
+        Assert.Equal("▲ –  ▼ –  •  \uE962 70%  •  " + HeadphonesIcon + " 80%", line2);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public class BluetoothBatteryTests
         var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine, lines);
 
         // The mouse is picked for line 1, the headphones for line 2, the keyboard follows the default (line 2).
-        Assert.Equal("CPU 10%  •  Mouse 70%", line1);
+        Assert.Equal("CPU 10%  •  \uE962 70%", line1);
         Assert.Equal("▲ –  ▼ –  •  " + HeadphonesIcon + " 80%  •  " + KeyboardIcon + " 90%", line2);
     }
 
@@ -208,7 +208,7 @@ public class BluetoothBatteryTests
         Assert.Equal([6, 5, 4, 3, 2, 1], counts);
         Assert.DoesNotContain("°C", variants[1].Line1);
         Assert.Equal(string.Empty, variants[2].Line2);
-        Assert.Equal(("CPU 10%  •  Mouse 70%  •  " + HeadphonesIcon + " 80%", string.Empty), variants[3]);
+        Assert.Equal(("CPU 10%  •  \uE962 70%  •  " + HeadphonesIcon + " 80%", string.Empty), variants[3]);
         Assert.Equal(("CPU 10%", string.Empty), variants[^1]);
     }
 

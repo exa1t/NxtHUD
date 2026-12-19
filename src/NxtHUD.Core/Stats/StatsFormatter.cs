@@ -92,7 +92,9 @@ public static class StatsFormatter
 
         if (kinds.HasFlag(SystemStatsKinds.MouseBattery) && stats.MouseBatteryPercent is { } mouse)
         {
-            LineOf(BatteryPlacement.MouseKey).Add(new("Mouse " + (stats.MouseBatteryCharging ? ChargingGlyph + " " : string.Empty) + Percent(mouse, culture), 8));
+            // The same mouse icon as a Bluetooth mouse, so both kinds of mouse look alike.
+            var charging = stats.MouseBatteryCharging ? ChargingGlyph + " " : string.Empty;
+            LineOf(BatteryPlacement.MouseKey).Add(new(BluetoothBattery.Glyph(BluetoothDeviceKind.Mouse) + " " + charging + Percent(mouse, culture), 8));
         }
 
         if (kinds.HasFlag(SystemStatsKinds.BluetoothBattery) && stats.BluetoothBatteries is { Count: > 0 } devices)

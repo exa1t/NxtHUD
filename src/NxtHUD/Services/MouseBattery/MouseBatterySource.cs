@@ -29,7 +29,11 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
     private readonly object _gate = new();
     private readonly HashSet<MouseBrand> _loggedFailure = new();
-    private readonly SleepingMouseLevel _atkLevel = new();
+    private readonly Dictionary<MouseBrand, SleepingMouseLevel> _sleeping = new()
+    {
+        [MouseBrand.Atk] = new(),
+        [MouseBrand.Yichip] = new(),
+    };
     private Timer? _timer;
     private bool _reading;
     private int? _percent;
@@ -67,7 +71,10 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
             _timer?.Dispose();
             _timer = null;
-            _atkLevel.Clear();
+            foreach (var level in _sleeping.Values)
+            {
+                level.Clear();
+            }
         }
 
         Publish(null, false);
@@ -110,16 +117,24 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
                 }
 
                 var reading = TryRead(reader);
-                if (reader.Brand == MouseBrand.Atk)
+                if (_sleeping.TryGetValue(reader.Brand, out var sleeping))
                 {
+                    int? held;
                     lock (_gate)
                     {
-                        asleep = _atkLevel.Update(reading is not null, reading?.Percent, TimeSpan.FromMilliseconds(Environment.TickCount64));
+                        held = sleeping.Update(reading is not null, reading?.Percent, TimeSpan.FromMilliseconds(Environment.TickCount64), reading?.Away == true);
                     }
 
-                    if (reading is { Percent: null } && asleep is not null)
+                    if (reading is { Percent: null } or { Away: true })
                     {
-                        // Asleep: keep its level unless another mouse answers, and keep quiet in the log.
+                        // Asleep or off: keep its level for a while unless another mouse answers,
+                        // and log only once it is gone.
+                        asleep ??= held;
+                        if (held is null)
+                        {
+                            LogDevice(reading with { Percent = null });
+                        }
+
                         continue;
                     }
                 }
