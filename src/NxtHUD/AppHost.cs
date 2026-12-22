@@ -37,10 +37,21 @@ internal sealed class AppHost : IDisposable
     /// <summary>The first update check waits until start-up (and sign-in) has settled.</summary>
     private static readonly TimeSpan FirstUpdateCheckDelay = TimeSpan.FromSeconds(30);
 
-    private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromHours(24);
+    /// <summary>How often to look for a playback device while the volume keys are left to Windows for lack of one.</summary>
+    private static readonly TimeSpan VolumeRetryInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>Longest wait before taking the volume keys back after changing the volume failed.</summary>
+    private static readonly TimeSpan LongestVolumeRetry = TimeSpan.FromMinutes(5);
+
+    /// <summary>How often to try a settings file again that could not be read at start-up.</summary>
+    private static readonly TimeSpan SettingsRetryInterval = TimeSpan.FromSeconds(5);
 
     private readonly GitHubReleaseSource _releaseSource;
+    private readonly UpdateSchedule _updateSchedule = new();
     private readonly DispatcherTimer _updateTimer;
+    private readonly DispatcherTimer _volumeRetryTimer;
+    private readonly DispatcherTimer _settingsRetryTimer;
+    private TimeSpan _nextVolumeRetry = VolumeRetryInterval;
     private SettingsWindow? _settingsWindow;
     private bool _disposed;
 
@@ -58,6 +69,10 @@ internal sealed class AppHost : IDisposable
         _releaseSource = new GitHubReleaseSource();
         Updates = new UpdateChecker(_releaseSource, AppInfo.Version);
         _updateTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = FirstUpdateCheckDelay };
+        _volumeRetryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher);
+        _volumeRetryTimer.Tick += OnVolumeRetryTimerTick;
+        _settingsRetryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = SettingsRetryInterval };
+        _settingsRetryTimer.Tick += OnSettingsRetryTimerTick;
         SettingsViewModel = new SettingsViewModel(Settings, Startup, AppInfo.Version, AppInfo.SettingsPath, Updates, OpenReleasePage);
 
         Media = new SmtcMediaService(dispatcher);
@@ -91,7 +106,8 @@ internal sealed class AppHost : IDisposable
             new DispatcherDelayTimer(dispatcher),
             Localizer.Instance,
             isFullscreen,
-            BluetoothBattery);
+            BluetoothBattery,
+            new DispatcherDelayTimer(dispatcher));
 
         _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout);
         _presenters = new[]
@@ -209,6 +225,12 @@ internal sealed class AppHost : IDisposable
 
         _ = StartMediaAsync();
 
+        if (loadResult == SettingsLoadResult.Unreadable)
+        {
+            Log.Error("The settings file could not be read; using defaults until it can be.");
+            _settingsRetryTimer.Start();
+        }
+
         if (loadResult == SettingsLoadResult.CreatedDefaults)
         {
             // First run: write the defaults so the file exists, and show the user where the app lives.
@@ -258,6 +280,7 @@ internal sealed class AppHost : IDisposable
     {
         try
         {
+            Settings.RetryLoad();
             Settings.Flush();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -299,6 +322,10 @@ internal sealed class AppHost : IDisposable
         // Unhook first: the volume keys must work normally again the moment the app stops handling them.
         KeyboardHook.Dispose();
 
+        _volumeRetryTimer.Stop();
+        _volumeRetryTimer.Tick -= OnVolumeRetryTimerTick;
+        _settingsRetryTimer.Stop();
+        _settingsRetryTimer.Tick -= OnSettingsRetryTimerTick;
         _updateTimer.Stop();
         _updateTimer.Tick -= OnUpdateTimerTick;
         Updates.PropertyChanged -= OnUpdateStatusChanged;
@@ -450,9 +477,16 @@ internal sealed class AppHost : IDisposable
         var needed = settings.MediaFlyoutEnabled || settings.VolumeFlyoutEnabled || settings.LockKeysFlyoutEnabled;
 
         // Only take the volume keys away from Windows if the app can actually change the volume.
-        KeyboardHook.SuppressVolumeKeys = settings.VolumeFlyoutEnabled
-            && settings.ReplaceNativeVolumeOverlay
-            && Volume.GetState() is not null;
+        var wanted = settings.VolumeFlyoutEnabled && settings.ReplaceNativeVolumeOverlay;
+        KeyboardHook.SuppressVolumeKeys = wanted && Volume.GetState() is not null;
+        if (wanted && !KeyboardHook.SuppressVolumeKeys)
+        {
+            RetryVolumeKeysIn(VolumeRetryInterval);
+        }
+        else
+        {
+            _volumeRetryTimer.Stop();
+        }
 
         try
         {
@@ -468,6 +502,23 @@ internal sealed class AppHost : IDisposable
         catch (Win32Exception ex)
         {
             Log.Error("Installing the keyboard hook failed.", ex);
+        }
+    }
+
+    private void RetryVolumeKeysIn(TimeSpan delay)
+    {
+        _volumeRetryTimer.Stop();
+        _volumeRetryTimer.Interval = delay;
+        _volumeRetryTimer.Start();
+    }
+
+    /// <summary>Takes the volume keys over again once there is a playback device whose volume can be read.</summary>
+    private void OnVolumeRetryTimerTick(object? sender, EventArgs e)
+    {
+        UpdateKeyboardHook();
+        if (KeyboardHook.SuppressVolumeKeys)
+        {
+            Log.Info("The volume can be changed again; took the volume keys back from Windows.");
         }
     }
 
@@ -487,11 +538,19 @@ internal sealed class AppHost : IDisposable
                     _ => Volume.ToggleMute(),
                 };
 
-                if (!applied)
+                if (applied)
+                {
+                    _nextVolumeRetry = VolumeRetryInterval;
+                }
+                else
                 {
                     // Never leave the user with dead volume keys: hand them back to Windows.
                     KeyboardHook.SuppressVolumeKeys = false;
-                    Log.Error("Changing the volume failed; the volume keys were handed back to Windows.");
+                    Log.Error("Changing the volume failed; the volume keys were handed back to Windows for now.");
+
+                    // Wait longer each time, or a device that never works would eat a key press every few seconds.
+                    RetryVolumeKeysIn(_nextVolumeRetry);
+                    _nextVolumeRetry = _nextVolumeRetry * 2 < LongestVolumeRetry ? _nextVolumeRetry * 2 : LongestVolumeRetry;
                 }
             }
             else
@@ -612,7 +671,7 @@ internal sealed class AppHost : IDisposable
 
     private void OnUpdateTimerTick(object? sender, EventArgs e)
     {
-        _updateTimer.Interval = UpdateCheckInterval;
+        _updateTimer.Interval = UpdateSchedule.CheckInterval;
         if (Settings.Current.CheckForUpdates)
         {
             _ = Updates.CheckAsync();
@@ -624,6 +683,12 @@ internal sealed class AppHost : IDisposable
         if (e.PropertyName != nameof(UpdateChecker.Status))
         {
             return;
+        }
+
+        if (Updates.Status is UpdateStatus.Failed or UpdateStatus.UpToDate or UpdateStatus.Available)
+        {
+            // A failed check (often: no network yet after sign-in) is tried again much sooner.
+            _updateTimer.Interval = _updateSchedule.NextAfter(Updates.Status);
         }
 
         switch (Updates.Status)
@@ -663,6 +728,15 @@ internal sealed class AppHost : IDisposable
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
             Log.Error("Opening the release page failed.", ex);
+        }
+    }
+
+    private void OnSettingsRetryTimerTick(object? sender, EventArgs e)
+    {
+        if (Settings.RetryLoad())
+        {
+            _settingsRetryTimer.Stop();
+            Log.Info("The settings file could be read after all; your settings are back.");
         }
     }
 

@@ -113,19 +113,16 @@ public sealed class LowBatteryAlert
 }
 
 /// <summary>
-/// Remembers the last level of a mouse that falls asleep, so the level does not come and go with
-/// every pause. Receivers tell a sleeping mouse from a switched-off one no better than "not
-/// here", so the level is dropped once the mouse has been away for <see cref="Duration"/>.
+/// Drops the level of a mouse soon after it is switched off or falls asleep; receivers tell the
+/// two apart no better than "not here". The level stays for <see cref="Duration"/>, just long
+/// enough that one missed answer does not make it blink.
 /// </summary>
 public sealed class SleepingMouseLevel
 {
-    public static readonly TimeSpan Duration = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan Duration = TimeSpan.FromSeconds(5);
 
     private int? _level;
     private TimeSpan _heardAt;
-
-    /// <summary>True once a level was shown since the receiver was plugged in, even if it has run out since.</summary>
-    private bool _started;
 
     /// <summary>Feeds a new reading and returns the level to show.</summary>
     /// <param name="connected">False when neither the mouse nor its dongle is plugged in.</param>
@@ -133,20 +130,18 @@ public sealed class SleepingMouseLevel
     /// <param name="now">A steady clock, such as the time since the system started.</param>
     /// <param name="away">
     /// True when the receiver answered with a level but says the mouse is not there: that level
-    /// is the last one it heard. Seen first, it counts as heard now.
+    /// is only the last one it heard.
     /// </param>
     public int? Update(bool connected, int? percent, TimeSpan now, bool away = false)
     {
         if (!connected)
         {
-            _started = false;
             _level = null;
         }
-        else if (percent is not null && (!away || !_started))
+        else if (percent is not null && !away)
         {
             _level = percent;
             _heardAt = now;
-            _started = true;
         }
         else if (now - _heardAt >= Duration)
         {
@@ -156,11 +151,7 @@ public sealed class SleepingMouseLevel
         return _level;
     }
 
-    public void Clear()
-    {
-        _level = null;
-        _started = false;
-    }
+    public void Clear() => _level = null;
 }
 
 /// <summary>

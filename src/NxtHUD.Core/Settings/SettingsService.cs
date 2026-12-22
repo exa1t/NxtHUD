@@ -11,6 +11,9 @@ namespace NxtHUD.Core.Settings;
 /// <see cref="Dispose"/> write anything still pending.</para>
 /// <para>Writes go to a temporary file that then replaces the real one, so a crash or
 /// power loss mid-write cannot leave a half-written settings file behind.</para>
+/// <para>A file that exists but cannot be read (another program has it locked) is never
+/// overwritten: changes wait in memory until <see cref="RetryLoad"/> or the next change can read
+/// it, and are then applied on top of what was in it.</para>
 /// </remarks>
 public sealed class SettingsService : ISettingsService, IDisposable
 {
@@ -24,6 +27,15 @@ public sealed class SettingsService : ISettingsService, IDisposable
     private readonly Timer _saveTimer;
 
     private AppSettings _current = new();
+    /// <summary>Waits between tries when the file is locked, for example by a virus scan at sign-in.</summary>
+    private static readonly int[] ReadRetryDelaysMs = { 50, 100, 200, 400 };
+
+    /// <summary>True while the file on disk exists but has not been read.</summary>
+    private bool _unread;
+
+    /// <summary>Changes made while <see cref="_unread"/>, to repeat once the file can be read.</summary>
+    private readonly List<Func<AppSettings, AppSettings>> _changesWhileUnread = new();
+
     private bool _dirty;
     private bool _disposed;
 
@@ -88,7 +100,15 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
             previous = _current;
             (loaded, result) = ReadFromDisk();
+            for (var i = 0; result == SettingsLoadResult.Unreadable && i < ReadRetryDelaysMs.Length; i++)
+            {
+                Thread.Sleep(ReadRetryDelaysMs[i]);
+                (loaded, result) = ReadFromDisk();
+            }
+
             loaded.Normalize();
+            _unread = result == SettingsLoadResult.Unreadable;
+            _changesWhileUnread.Clear();
 
             _current = loaded;
             _dirty = false;
@@ -101,6 +121,60 @@ public sealed class SettingsService : ISettingsService, IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Tries again to read a file that <see cref="Load"/> found unreadable, and applies the
+    /// changes made since on top of it. Returns true when there is nothing left to retry.
+    /// </summary>
+    public bool RetryLoad()
+    {
+        AppSettings previous;
+        AppSettings next;
+
+        lock (_gate)
+        {
+            if (!_unread || _disposed)
+            {
+                return true;
+            }
+
+            var (loaded, result) = ReadFromDisk();
+            if (result == SettingsLoadResult.Unreadable)
+            {
+                return false;
+            }
+
+            loaded.Normalize();
+            previous = _current;
+            next = loaded;
+            foreach (var change in _changesWhileUnread)
+            {
+                next = change(next);
+                next.Normalize();
+            }
+
+            _unread = false;
+            _changesWhileUnread.Clear();
+            _current = next;
+            _dirty = next != loaded;
+            if (_dirty && _saveDelay > TimeSpan.Zero)
+            {
+                _saveTimer.Change(_saveDelay, Timeout.InfiniteTimeSpan);
+            }
+        }
+
+        if (_saveDelay == TimeSpan.Zero)
+        {
+            FlushAndReportFailure();
+        }
+
+        if (next != previous)
+        {
+            Changed?.Invoke(this, new SettingsChangedEventArgs(previous, next));
+        }
+
+        return true;
     }
 
     public void Update(Action<AppSettings> mutate)
@@ -173,9 +247,16 @@ public sealed class SettingsService : ISettingsService, IDisposable
         AppSettings next;
         var saveNow = false;
 
+        RetryLoad();
+
         lock (_gate)
         {
             ThrowIfDisposed();
+
+            if (_unread)
+            {
+                _changesWhileUnread.Add(produce);
+            }
 
             previous = _current;
             next = produce(previous);
@@ -265,6 +346,11 @@ public sealed class SettingsService : ISettingsService, IDisposable
 
     private void WriteToDisk(AppSettings snapshot)
     {
+        if (_unread)
+        {
+            throw new IOException("The settings file could not be read, so it is not overwritten.");
+        }
+
         var directory = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrEmpty(directory))
         {

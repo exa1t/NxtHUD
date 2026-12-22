@@ -67,6 +67,10 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
     public void Hide()
     {
         _hideTimer.Stop();
+
+        // A window that goes away under the pointer does not always report the pointer leaving;
+        // a leftover "hovered" would keep the next show on screen for good.
+        _pointerOver = false;
         IsVisible = false;
     }
 

@@ -20,6 +20,11 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
 
     private MediaSnapshot? _snapshot;
 
+    // Where the track was, and when: the player's last report, or our own estimate at the moment
+    // it paused, resumed or changed speed without reporting a new position.
+    private TimeSpan _anchorPosition;
+    private DateTimeOffset _anchorTime;
+
     private bool _isCompact;
     private bool _hasMedia;
     private string _title = string.Empty;
@@ -241,11 +246,18 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
             return;
         }
 
-        var position = snapshot.Position;
+        var position = EstimatePosition(snapshot);
+        PositionSeconds = position.TotalSeconds;
+        PositionText = MediaFormat.FormatTime(position);
+    }
 
-        if (snapshot.PlaybackState == MediaPlaybackState.Playing && snapshot.PositionUpdatedAt != default)
+    private TimeSpan EstimatePosition(MediaSnapshot snapshot)
+    {
+        var position = _anchorPosition;
+
+        if (snapshot.PlaybackState == MediaPlaybackState.Playing && _anchorTime != default)
         {
-            var elapsed = _clock() - snapshot.PositionUpdatedAt;
+            var elapsed = _clock() - _anchorTime;
             if (elapsed > TimeSpan.Zero)
             {
                 position += elapsed * snapshot.PlaybackRate;
@@ -254,15 +266,39 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
 
         if (position < TimeSpan.Zero)
         {
-            position = TimeSpan.Zero;
-        }
-        else if (position > snapshot.Duration)
-        {
-            position = snapshot.Duration;
+            return TimeSpan.Zero;
         }
 
-        PositionSeconds = position.TotalSeconds;
-        PositionText = MediaFormat.FormatTime(position);
+        return position > snapshot.Duration ? snapshot.Duration : position;
+    }
+
+    /// <summary>
+    /// Decides where to count the position from. Some players do not report a position when they
+    /// pause or resume; counting on from the old report would then include the pause.
+    /// </summary>
+    private void UpdateAnchor(MediaSnapshot? previous, MediaSnapshot? next)
+    {
+        if (next is null)
+        {
+            return;
+        }
+
+        var sameReport = previous is not null
+            && previous.SourceAppId == next.SourceAppId
+            && previous.Position == next.Position
+            && previous.PositionUpdatedAt == next.PositionUpdatedAt
+            && previous.Duration == next.Duration;
+        if (!sameReport)
+        {
+            _anchorPosition = next.Position;
+            _anchorTime = next.PositionUpdatedAt;
+        }
+        else if (_anchorTime != default
+            && (previous!.PlaybackState != next.PlaybackState || previous.PlaybackRate != next.PlaybackRate))
+        {
+            _anchorPosition = EstimatePosition(previous);
+            _anchorTime = _clock();
+        }
     }
 
     protected override bool HasContent => HasMedia;
@@ -284,6 +320,7 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     private void ApplySnapshot()
     {
         var snapshot = _media.Current;
+        UpdateAnchor(_snapshot, snapshot);
         _snapshot = snapshot;
 
         if (snapshot is null || snapshot.PlaybackState == MediaPlaybackState.Closed)

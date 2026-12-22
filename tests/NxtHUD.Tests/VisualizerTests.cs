@@ -207,6 +207,20 @@ public class TaskbarWidgetVisualizerTests
     }
 
     [Fact]
+    public void OffScreen_NoAudioIsAnalysed()
+    {
+        using var viewModel = CreateViewModel();
+        Play();
+        Assert.True(_spectrum.Active);
+
+        viewModel.IsVisualizerOnScreen = false;
+        Assert.False(_spectrum.Active);
+
+        viewModel.IsVisualizerOnScreen = true;
+        Assert.True(_spectrum.Active);
+    }
+
+    [Fact]
     public void Dispose_ReleasesTheSource()
     {
         var viewModel = CreateViewModel();

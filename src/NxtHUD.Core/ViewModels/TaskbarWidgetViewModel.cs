@@ -31,6 +31,7 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
     private VisualizerAlignment _visualizerAlignment = VisualizerAlignment.Center;
     private float[] _visualizerLevels = Array.Empty<float>();
     private bool _spectrumActive;
+    private bool _isVisualizerOnScreen = true;
 
     /// <param name="media">Source of the current media session.</param>
     /// <param name="settings">App settings.</param>
@@ -128,6 +129,23 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
     {
         get => _showVisualizer;
         private set => SetProperty(ref _showVisualizer, value);
+    }
+
+    /// <summary>
+    /// Whether the bars can be seen right now. The view sets it to false while the widget is out
+    /// of sight (a fullscreen game covers the taskbar) or too narrow for bars, so that no audio
+    /// is analysed for nothing.
+    /// </summary>
+    public bool IsVisualizerOnScreen
+    {
+        get => _isVisualizerOnScreen;
+        set
+        {
+            if (SetProperty(ref _isVisualizerOnScreen, value))
+            {
+                UpdateSpectrumActivity();
+            }
+        }
     }
 
     public int VisualizerBarCount
@@ -237,7 +255,7 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var wanted = IsVisible && ShowVisualizer && IsPlaying;
+        var wanted = IsVisible && ShowVisualizer && IsVisualizerOnScreen && IsPlaying;
 
         if (wanted)
         {

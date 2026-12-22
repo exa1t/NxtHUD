@@ -23,6 +23,19 @@ public class AtkBitMouseTests
     }
 
     [Fact]
+    public void The_dongle_is_asked_itself_whether_its_mouse_is_there()
+    {
+        var request = AtkBitMouse.BuildRequest(AtkBitMouse.GetDongleConnectStatus, AtkBitMouse.TargetCabled);
+
+        Assert.Equal(new byte[] { 0x08, 0xF7, 0x72, 0x03, 0x00, 0x00, 0x81, 0x01 }, request[..8]);
+
+        // As answered by an ATK Zero dongle with its mouse in use.
+        byte[] reply = [0x08, 0x72, 0x00, 0x3A, 0x00, 0x81, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00];
+        Assert.Equal(AtkBitMouse.ReplyKind.Answer, AtkBitMouse.Match(reply, AtkBitMouse.GetDongleConnectStatus, out var connected));
+        Assert.Equal(1, connected);
+    }
+
+    [Fact]
     public void The_battery_answer_carries_the_level()
     {
         // As answered by an ATK Zero at 96%.

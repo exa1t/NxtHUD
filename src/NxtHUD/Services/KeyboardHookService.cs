@@ -32,6 +32,12 @@ internal sealed class KeyboardHookService : IDisposable
     /// <summary>Lock keys currently held down, so auto-repeat does not announce the key again.</summary>
     private readonly HashSet<int> _heldLockKeys = new();
 
+    /// <summary>A mute press this long after the last one is a new press, even if its release was never seen.</summary>
+    private const long MuteRepeatMs = 1500;
+
+    private bool _muteHeld;
+    private long _lastMuteDown;
+
     private IntPtr _hook;
 
     public KeyboardHookService(Dispatcher dispatcher)
@@ -43,7 +49,7 @@ internal sealed class KeyboardHookService : IDisposable
     /// <summary>Raised on the UI thread, shortly after a media key goes down.</summary>
     public event EventHandler<MediaKey>? MediaKeyPressed;
 
-    /// <summary>Raised on the UI thread for every volume key press, including auto-repeat.</summary>
+    /// <summary>Raised on the UI thread for every volume key press, including auto-repeat except for mute.</summary>
     public event EventHandler<VolumeKey>? VolumeKeyPressed;
 
     /// <summary>Raised on the UI thread once per physical press of a lock key.</summary>
@@ -88,6 +94,7 @@ internal sealed class KeyboardHookService : IDisposable
         NativeMethods.UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
         _heldLockKeys.Clear();
+        _muteHeld = false;
     }
 
     public void Dispose() => Stop();
@@ -100,6 +107,24 @@ internal sealed class KeyboardHookService : IDisposable
         }
 
         return NativeMethods.CallNextHookEx(_hook, nCode, wParam, lParam);
+    }
+
+    /// <summary>
+    /// Whether this is auto-repeat of a mute key that is held down. Volume up and down should
+    /// repeat, but mute would flip on and off.
+    /// </summary>
+    private bool IsMuteRepeat(VolumeKey key, bool isDown)
+    {
+        if (key != VolumeKey.Mute)
+        {
+            return false;
+        }
+
+        var now = Environment.TickCount64;
+        var isRepeat = isDown && _muteHeld && now - _lastMuteDown < MuteRepeatMs;
+        _muteHeld = isDown;
+        _lastMuteDown = now;
+        return isRepeat;
     }
 
     /// <summary>Returns true when the key must not be passed on.</summary>
@@ -117,7 +142,7 @@ internal sealed class KeyboardHookService : IDisposable
 
         if (SystemKeyMap.VolumeFromVirtualKey(virtualKey) is VolumeKey volumeKey)
         {
-            if (isDown)
+            if (!IsMuteRepeat(volumeKey, isDown) && isDown)
             {
                 _dispatcher.InvokeAsync(() => VolumeKeyPressed?.Invoke(this, volumeKey));
             }
