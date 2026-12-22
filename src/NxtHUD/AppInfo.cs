@@ -20,6 +20,9 @@ internal static class AppInfo
     /// <summary>Passed on the command line when Windows starts the app at sign-in.</summary>
     public const string AutostartArgument = "--autostart";
 
+    /// <summary>Passed when the app starts itself again: wait for the old copy to be gone.</summary>
+    public const string RestartedArgument = "--restarted";
+
     public static string Version { get; } = ReadVersion();
 
     /// <summary>Redirects to the newest release's page; the update check reads the tag from it.</summary>

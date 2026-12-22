@@ -8,10 +8,13 @@ namespace NxtHUD.Core.Devices;
 /// <para>Commands go out as output report 0x08 on the vendor collection (usage page 0xFF05) and
 /// the answer comes back as input report 0x08 on the same collection. The 63-byte packet after
 /// the report id is: checksum (sum of the other 62 bytes), 0x72, parameter length, sequence
-/// number, target (1 = the mouse behind a dongle, 0 = a mouse on its cable), command, command
+/// number, target (1 = the mouse behind a dongle, 0 = the device on USB itself: a mouse on its
+/// cable, or the dongle), command, command
 /// length, parameters. The answer has the same layout without the checksum byte: 0x72, status
 /// (0xFF on error), sequence, target, command, length, then the value.</para>
-/// <para>Command 0x07 reads the battery level in percent; 0x0F the charging state (1 = charging).</para>
+/// <para>Command 0x07 reads the battery level in percent; 0x0F the charging state (1 = charging).
+/// 0x81 asks the dongle itself (target 0) whether the mouse is connected right now; the mouse is
+/// not contacted for that, so it can be asked often without keeping the mouse awake.</para>
 /// </remarks>
 public static class AtkBitMouse
 {
@@ -27,6 +30,7 @@ public static class AtkBitMouse
     public const byte CommandCode = 0x72;
     public const byte GetBatteryLevel = 0x07;
     public const byte GetChargingStatus = 0x0F;
+    public const byte GetDongleConnectStatus = 0x81;
 
     public const byte TargetCabled = 0;
     public const byte TargetBehindDongle = 1;
@@ -37,7 +41,7 @@ public static class AtkBitMouse
         var report = new byte[ReportLength];
         report[0] = ReportId;
         report[2] = CommandCode;
-        report[3] = 2; // parameter length
+        report[3] = command == GetDongleConnectStatus ? (byte)3 : (byte)2; // parameter length, as ATK's hub sends it
         report[5] = target;
         report[6] = command;
         report[7] = 1; // command length

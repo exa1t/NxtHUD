@@ -201,6 +201,55 @@ public class MediaFlyoutViewModelTests
         Assert.Equal(50, viewModel.PositionSeconds);
     }
 
+    /// <summary>Some players send no new position when they pause and resume.</summary>
+    [Fact]
+    public void Position_AfterAPauseWithoutANewReport_DoesNotCountThePause()
+    {
+        _media.Set(Song());
+        var viewModel = CreateViewModel();
+
+        _now += TimeSpan.FromSeconds(10);
+        _media.Set(Song() with { PlaybackState = MediaPlaybackState.Paused });
+        Assert.Equal("0:40", viewModel.PositionText);
+
+        _now += TimeSpan.FromMinutes(2);
+        _media.Set(Song());
+        Assert.Equal("0:40", viewModel.PositionText);
+
+        _now += TimeSpan.FromSeconds(5);
+        viewModel.RefreshPosition();
+        Assert.Equal("0:45", viewModel.PositionText);
+    }
+
+    [Fact]
+    public void Position_AfterAPauseWithANewReport_FollowsTheReport()
+    {
+        _media.Set(Song());
+        var viewModel = CreateViewModel();
+        _now += TimeSpan.FromSeconds(10);
+        _media.Set(Song() with { PlaybackState = MediaPlaybackState.Paused });
+
+        _now += TimeSpan.FromMinutes(2);
+        _media.Set(Song() with { Position = TimeSpan.FromSeconds(90), PositionUpdatedAt = _now });
+
+        Assert.Equal("1:30", viewModel.PositionText);
+    }
+
+    [Fact]
+    public void AFlyoutHiddenWhileHovered_HidesByItselfTheNextTime()
+    {
+        _media.Set(Song());
+        var viewModel = CreateViewModel();
+        viewModel.Show();
+        viewModel.OnPointerEntered();
+        viewModel.Hide();
+
+        viewModel.Show();
+        _timer.Fire();
+
+        Assert.False(viewModel.IsVisible);
+    }
+
     [Fact]
     public void RefreshPosition_WhilePaused_StaysPut()
     {

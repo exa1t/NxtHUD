@@ -6,15 +6,29 @@ namespace NxtHUD.Services;
 /// </summary>
 internal sealed class SingleInstance : IDisposable
 {
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(200);
+
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _activateEvent;
     private RegisteredWaitHandle? _registration;
     private bool _disposed;
 
-    public SingleInstance(string id)
+    /// <param name="id">Identifies the app.</param>
+    /// <param name="wait">How long to wait for a copy that is on its way out.</param>
+    public SingleInstance(string id, TimeSpan wait = default)
     {
         // "Local\" scopes the names to the current session, so each signed-in user gets their own instance.
-        _mutex = new Mutex(initiallyOwned: false, $@"Local\{id}.Mutex", out var createdNew);
+        var name = $@"Local\{id}.Mutex";
+        var giveUpAt = Environment.TickCount64 + (long)wait.TotalMilliseconds;
+        _mutex = new Mutex(initiallyOwned: false, name, out var createdNew);
+        while (!createdNew && Environment.TickCount64 < giveUpAt)
+        {
+            // Let go while waiting: the name lives for as long as anyone holds it.
+            _mutex.Dispose();
+            Thread.Sleep(RetryDelay);
+            _mutex = new Mutex(initiallyOwned: false, name, out createdNew);
+        }
+
         IsFirstInstance = createdNew;
         _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{id}.Activate");
     }

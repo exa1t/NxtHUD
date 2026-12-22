@@ -5,18 +5,23 @@ using NxtHUD.Core.Settings;
 namespace NxtHUD.Services.MouseBattery;
 
 /// <summary>
-/// Reads the battery of a supported wireless mouse every 20 seconds, on a worker thread, while
-/// something wants it: the brand chosen in settings, or on Automatic the first brand that answers.
+/// Watches the battery of a supported wireless mouse on a worker thread while something wants it:
+/// the brand chosen in settings, or on Automatic the first brand that answers. Looks every few
+/// seconds, so a mouse that is switched off leaves soon.
 /// </summary>
 /// <remarks>
 /// Each reader only sends the read-only battery request the maker's own software also sends.
-/// Often enough that plugging in the charger shows soon; without any supported receiver it costs
-/// one HID device lookup per brand each time.
+/// Only receivers are asked at every look; the readers ask the mouse itself no more often than
+/// <see cref="LevelInterval"/>, to spare its battery. Without any supported receiver a look costs
+/// one HID device lookup per brand.
 /// </remarks>
 internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 {
     private static readonly TimeSpan FirstRead = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(3);
+
+    /// <summary>How often a mouse that has to answer over the air is asked for its level.</summary>
+    internal static readonly TimeSpan LevelInterval = TimeSpan.FromSeconds(20);
 
     private readonly Dispatcher _dispatcher;
     private readonly Func<MouseBrand> _brand;
@@ -127,7 +132,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
                     if (reading is { Percent: null } or { Away: true })
                     {
-                        // Asleep or off: keep its level for a while unless another mouse answers,
+                        // Asleep or off: keep its level for a moment unless another mouse answers,
                         // and log only once it is gone.
                         asleep ??= held;
                         if (held is null)

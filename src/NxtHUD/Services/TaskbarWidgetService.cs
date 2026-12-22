@@ -40,6 +40,7 @@ internal sealed class TaskbarWidgetService : IDisposable
     private IntPtr _ownerTaskbar;
     private bool _started;
     private TaskbarSpan? _occupiedSpan;
+    private bool _layoutHasVisualizer;
     private readonly TaskbarOwnerKeeper _ownerKeeper = new("taskbar widget");
 
     public TaskbarWidgetService(TaskbarWidgetViewModel viewModel, ISettingsService settings, TaskbarTracker tracker)
@@ -156,6 +157,9 @@ internal sealed class TaskbarWidgetService : IDisposable
             Log.Error("Placing the taskbar widget failed.", ex);
             CloseWindow();
         }
+
+        // No need to listen to the audio for bars nobody can see.
+        _viewModel.IsVisualizerOnScreen = _layoutHasVisualizer && _window is { IsVisible: true };
     }
 
     private void Place()
@@ -241,6 +245,7 @@ internal sealed class TaskbarWidgetService : IDisposable
         }
 
         _window.ApplyLayout(layout.Value);
+        _layoutHasVisualizer = layout.Value is TaskbarWidgetLayout.Full or TaskbarWidgetLayout.NarrowText;
 
         // A hard limit as well, so a longer title arriving between two checks cannot spill over.
         if (Math.Abs(_window.MaxWidth - room) > 0.5)

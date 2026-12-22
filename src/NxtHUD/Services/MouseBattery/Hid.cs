@@ -337,6 +337,13 @@ internal sealed class HidChannel : IDisposable
     /// <summary>The next input report, or null when none arrives within <paramref name="timeout"/>.</summary>
     public byte[]? Read(TimeSpan timeout)
     {
+        // The caller's deadline can pass just before this call. A negative timeout would throw, or
+        // at -1 ms mean "wait forever".
+        if (timeout <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
         var buffer = new byte[_inputLength];
         using var cancel = new CancellationTokenSource(timeout);
         try

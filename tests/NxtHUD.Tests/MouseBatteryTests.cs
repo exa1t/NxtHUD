@@ -120,49 +120,50 @@ public class SleepingMouseLevelTests
     }
 
     [Fact]
-    public void A_receiver_repeating_its_last_level_keeps_it_for_a_while()
+    public void A_receiver_repeating_its_last_level_does_not_keep_a_mouse_that_is_gone()
     {
         var level = new SleepingMouseLevel();
         level.Update(true, 91, Start);
 
         // Asleep, the receiver keeps saying 91% (or a stale 93%): the wait runs from the last awake reading.
-        Assert.Equal(91, level.Update(true, 93, Start + TimeSpan.FromMinutes(5), away: true));
-        Assert.Null(level.Update(true, 93, Start + SleepingMouseLevel.Duration, away: true));
-        Assert.Null(level.Update(true, 93, Start + SleepingMouseLevel.Duration + TimeSpan.FromMinutes(1), away: true));
+        Assert.Equal(91, level.Update(true, 93, Start + TimeSpan.FromSeconds(3), away: true));
+        Assert.Null(level.Update(true, 93, Start + TimeSpan.FromSeconds(6), away: true));
+        Assert.Null(level.Update(true, 93, Start + TimeSpan.FromMinutes(1), away: true));
 
         // Moved again: back at once.
-        Assert.Equal(90, level.Update(true, 90, Start + TimeSpan.FromMinutes(12)));
+        Assert.Equal(90, level.Update(true, 90, Start + TimeSpan.FromMinutes(2)));
     }
 
     [Fact]
-    public void A_mouse_already_asleep_at_start_shows_its_last_level()
+    public void A_mouse_already_gone_at_start_is_not_shown()
     {
         var level = new SleepingMouseLevel();
 
-        Assert.Equal(91, level.Update(true, 91, Start, away: true));
-        Assert.Equal(91, level.Update(true, 91, Start + TimeSpan.FromMinutes(9), away: true));
-        Assert.Null(level.Update(true, 91, Start + SleepingMouseLevel.Duration, away: true));
+        Assert.Null(level.Update(true, 91, Start, away: true));
+        Assert.Equal(91, level.Update(true, 91, Start + TimeSpan.FromSeconds(3)));
     }
 
     [Fact]
-    public void A_silent_mouse_keeps_its_level_for_a_while()
+    public void A_mouse_switched_off_leaves_within_ten_seconds()
     {
         var level = new SleepingMouseLevel();
         Assert.Equal(98, level.Update(true, 98, Start));
 
-        Assert.Equal(98, level.Update(true, null, Start + TimeSpan.FromMinutes(1)));
-        Assert.Equal(98, level.Update(true, null, Start + SleepingMouseLevel.Duration - TimeSpan.FromSeconds(1)));
-        Assert.Null(level.Update(true, null, Start + SleepingMouseLevel.Duration));
+        // One missed answer is not enough, so it does not blink.
+        Assert.Equal(98, level.Update(true, null, Start + TimeSpan.FromSeconds(3)));
+        Assert.Null(level.Update(true, null, Start + TimeSpan.FromSeconds(6)));
+        Assert.True(SleepingMouseLevel.Duration < TimeSpan.FromSeconds(10));
     }
 
     [Fact]
-    public void Waking_up_starts_the_wait_again()
+    public void Answering_again_starts_the_wait_again()
     {
         var level = new SleepingMouseLevel();
         level.Update(true, 98, Start);
-        Assert.Equal(97, level.Update(true, 97, Start + TimeSpan.FromMinutes(9)));
+        level.Update(true, null, Start + TimeSpan.FromSeconds(3));
+        Assert.Equal(97, level.Update(true, 97, Start + TimeSpan.FromSeconds(6)));
 
-        Assert.Equal(97, level.Update(true, null, Start + TimeSpan.FromMinutes(18)));
+        Assert.Equal(97, level.Update(true, null, Start + TimeSpan.FromSeconds(9)));
     }
 
     [Fact]

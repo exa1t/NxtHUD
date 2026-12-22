@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.8.1
+
+- **A switched-off mouse leaves the taskbar right away.** Its battery now goes within about 10
+  seconds instead of 10 minutes, and is back a few seconds after you switch it on. A mouse that
+  falls asleep looks the same to its receiver, so it leaves too until you move it.
+- **Low battery warnings survive a game.** A warning that came up during a fullscreen game was
+  never shown at all. It now appears once the game ends. Several devices running low together are
+  all named instead of only the last one.
+- **Recovers when Windows' graphics fail.** If drawing keeps failing, NxtHUD restarts itself
+  instead of sitting in the tray broken, and no longer floods its log.
+- **Update checks that fail are retried.** The first check often ran before the network was up
+  after signing in, and the next came a day later. It now tries again after a few minutes.
+- **The volume keys come back to NxtHUD.** With no playback device at sign-in, or after one
+  failure, the Windows volume overlay returned until a restart. NxtHUD now takes over again once
+  the volume can be changed.
+- **Settings are safe when their file is locked.** If another program had the settings file open
+  at start-up, defaults could be saved over it. NxtHUD now waits for the file and never replaces
+  one it could not read.
+- **Holding the mute key** mutes once instead of flipping on and off.
+- **Song position after a pause** no longer jumps ahead with players that don't report it.
+- **A flyout closed under the pointer** no longer leaves the next one stuck on screen.
+- **The visualizer rests** while a fullscreen app covers the taskbar or there is no room for it.
+- Fixed a rare timing slip that could stall the battery reading of ATK mice.
+
 ## 1.8.0
 
 - **Charging bolt for ATK mice.** While an ATK mouse charges, its level shows a lightning bolt,

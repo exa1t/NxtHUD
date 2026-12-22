@@ -127,6 +127,9 @@ internal sealed class RazerBatteryReader : IMouseBatteryReader
 
     private readonly MouseTrace _trace = new("Razer");
     private (string Path, byte TransactionId)? _found;
+    private MouseReading? _last;
+    private string? _lastDevices;
+    private TimeSpan _askedAt;
 
     public MouseBrand Brand => MouseBrand.Razer;
 
@@ -136,9 +139,26 @@ internal sealed class RazerBatteryReader : IMouseBatteryReader
         if (devices.Count == 0)
         {
             _found = null;
+            _lastDevices = null;
             return null;
         }
 
+        // The question goes over the air to the mouse, so between questions its last answer stands.
+        var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        var present = string.Join('|', devices.Select(device => device.Path));
+        if (present == _lastDevices && now - _askedAt < MouseBatterySource.LevelInterval)
+        {
+            return _last;
+        }
+
+        _last = Ask(devices);
+        _lastDevices = present;
+        _askedAt = now;
+        return _last;
+    }
+
+    private MouseReading? Ask(IReadOnlyList<HidInterface> devices)
+    {
         _trace.Begin();
         try
         {
@@ -234,6 +254,7 @@ internal sealed class AtkBatteryReader : IMouseBatteryReader
 
     private readonly MouseTrace _trace = new("ATK");
     private (string Path, byte Target)? _found;
+    private (int Percent, bool IsCharging, TimeSpan AskedAt)? _level;
 
     public MouseBrand Brand => MouseBrand.Atk;
 
@@ -242,7 +263,7 @@ internal sealed class AtkBatteryReader : IMouseBatteryReader
         var devices = Hid.Enumerate(AtkBitMouse.VendorId);
         if (devices.Count == 0)
         {
-            _found = null;
+            Forget();
             return null;
         }
 
@@ -266,7 +287,7 @@ internal sealed class AtkBatteryReader : IMouseBatteryReader
             if (candidates.Count == 0)
             {
                 _trace.Add(mice.Count == 0 ? "no ATK mouse" : "no FF05 collection with 64-byte reports on the mouse");
-                _found = null;
+                Forget();
                 return null;
             }
 
@@ -283,27 +304,57 @@ internal sealed class AtkBatteryReader : IMouseBatteryReader
                 byte[] targets = _found is { } found && found.Path == device.Path
                     ? [found.Target, (byte)(1 - found.Target)]
                     : [AtkBitMouse.TargetBehindDongle, AtkBitMouse.TargetCabled];
+
+                // The dongle knows at once when its mouse has gone; no need to wait for the mouse.
+                // A mouse on its cable has no such answer, so this only rules out the dongle's.
+                var mouseGone = (_found is null || _found.Value.Path != device.Path || _found.Value.Target == AtkBitMouse.TargetBehindDongle)
+                    && Ask(channel, device, AtkBitMouse.TargetCabled, AtkBitMouse.GetDongleConnectStatus) == 0;
                 foreach (var target in targets)
                 {
+                    if (mouseGone && target == AtkBitMouse.TargetBehindDongle)
+                    {
+                        continue;
+                    }
+
+                    var now = TimeSpan.FromMilliseconds(Environment.TickCount64);
+                    var known = _found == (device.Path, target) ? _level : null;
+                    if (known is { } recent && now - recent.AskedAt < MouseBatterySource.LevelInterval)
+                    {
+                        return new MouseReading(Name(device), recent.Percent, recent.IsCharging);
+                    }
+
                     // An empty level comes from a dongle whose mouse is off, asleep or on its cable:
                     // keep looking, the cabled mouse answers on its own.
                     if (Ask(channel, device, target, AtkBitMouse.GetBatteryLevel) is { } level
                         && AtkBitMouse.ToPercent(level) is { } percent)
                     {
-                        _found = (device.Path, target);
+                        // The odd answer goes missing while ATK's hub talks to the mouse too.
                         var charging = Ask(channel, device, target, AtkBitMouse.GetChargingStatus) is { } status
-                            && AtkBitMouse.IsCharging(status);
-                        return new MouseReading($"an ATK mouse ({device.ProductId:X4})", percent, charging);
+                            ? AtkBitMouse.IsCharging(status)
+                            : known?.IsCharging == true;
+                        _found = (device.Path, target);
+                        _level = (percent, charging, now);
+                        return new MouseReading(Name(device), percent, charging);
                     }
                 }
             }
 
+            // Ask the mouse again as soon as it is back.
+            _level = null;
             return new MouseReading("an ATK mouse", null);
         }
         finally
         {
             _trace.End();
         }
+    }
+
+    private static string Name(HidInterface device) => $"an ATK mouse ({device.ProductId:X4})";
+
+    private void Forget()
+    {
+        _found = null;
+        _level = null;
     }
 
     /// <summary>Sends a read command and returns its value, or null on an error or no answer.</summary>
