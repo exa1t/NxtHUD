@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.2
+
+- **The installer closes NxtHUD for you.** Upgrading asked you to exit NxtHUD first, and a silent
+  upgrade (winget or a script) gave up while it was running. Setup now closes the running copy
+  itself; a silent one starts it again afterwards.
+
 ## 1.8.1
 
 - **A switched-off mouse leaves the taskbar right away.** Its battery now goes within about 10

@@ -11,9 +11,9 @@ internal static class AppInfo
     /// <summary>Identifies this app for the single-instance check.</summary>
     /// <remarks>
     /// LEGACY INTERNAL ID: it still says "NxtFlyout", the app's old name, and must never change.
-    /// The installer's AppMutex (installer\NxtHUD.iss) uses the same value so setup can close a
-    /// running copy before upgrading, including a copy of the old NxtFlyout, and a running
-    /// NxtFlyout and a new NxtHUD see each other as the same app instead of running side by side.
+    /// The uninstaller (RunningMutex in installer\NxtHUD.iss) uses the same value to see whether
+    /// the app is still running, and a running NxtFlyout and a new NxtHUD see each other as the
+    /// same app instead of running side by side.
     /// </remarks>
     public const string InstanceId = "NxtFlyout-6f0e2c1a-9b7d-4c35-8e21-3d5a7b9c0f42";
 

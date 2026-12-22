@@ -25,6 +25,10 @@
 ; The app's name before 1.3.0: its program files, shortcuts and Run value are cleaned up on upgrade.
 #define LegacyName "NxtFlyout"
 
+; The name of the app's single-instance mutex (see AppInfo.InstanceId and SingleInstance.cs).
+; LEGACY INTERNAL ID: it still says "NxtFlyout" and must never change.
+#define RunningMutex "NxtFlyout-6f0e2c1a-9b7d-4c35-8e21-3d5a7b9c0f42.Mutex"
+
 [Setup]
 ; AppId identifies the app to Windows for upgrades and uninstall. Never change it: it is what
 ; makes this installer upgrade an existing NxtFlyout install instead of adding a second app.
@@ -61,11 +65,10 @@ DisableWelcomePage=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableReadyPage=yes
-; The name of the app's single-instance mutex (see AppInfo.InstanceId and SingleInstance.cs).
-; Lets setup and uninstall ask for a running copy to be closed first, so upgrades just work.
-; LEGACY INTERNAL ID: it still says "NxtFlyout" and must never change, because it is also what
-; lets this installer close a running copy of the old NxtFlyout before upgrading it.
-AppMutex=NxtFlyout-6f0e2c1a-9b7d-4c35-8e21-3d5a7b9c0f42.Mutex
+; Setup closes a running copy itself: Windows finds it by the files it has open and asks it to
+; exit, and the app saves its settings and leaves. A silent install does so without a question.
+; Don't add AppMutex here: its "please close it" prompt comes first, and a silent install
+; (winget, scripts) answers that with Cancel and stops. Uninstall checks in [Code] below.
 CloseApplications=yes
 RestartApplications=no
 
@@ -121,6 +124,16 @@ var
   LegacyAutostart: Boolean;
   HasLegacyApproval: Boolean;
   LegacyApproval: AnsiString;
+
+{ Uninstall can't close the app by itself, so it asks. A silent uninstall stops here instead. }
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while Result and CheckForMutexes('{#RunningMutex}') do
+    Result := SuppressibleMsgBox(
+      '{#AppName} is running. Exit it from its icon in the notification area, then click OK to continue.',
+      mbError, MB_OKCANCEL, IDCANCEL) = IDOK;
+end;
 
 { Moves an NxtFlyout start-with-Windows entry to the new name. [Registry] deletes the old Run
   value during installation, so it is read first, at ssInstall, and acted on at ssPostInstall:
