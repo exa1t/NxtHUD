@@ -157,6 +157,91 @@
                 </Setter>
             </Style>
 
+            <!-- Shuffle and repeat: quiet when off, accent-coloured with a dot when on (Tag is True). -->
+            <Style x:Key="MediaToggleButtonStyle" TargetType="Button">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="Width" Value="28" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border
+                                    x:Name="Highlight"
+                                    Background="{DynamicResource TextFillColorPrimaryBrush}"
+                                    CornerRadius="6"
+                                    Opacity="0" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Ellipse
+                                    x:Name="Dot"
+                                    Width="3"
+                                    Height="3"
+                                    Margin="0,0,0,2"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Bottom"
+                                    Fill="{TemplateBinding Foreground}"
+                                    Visibility="Collapsed" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Highlight" Property="Opacity" Value="0.09" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Highlight" Property="Opacity" Value="0.05" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- One player to follow; the picked one (Tag is True) has an accent outline. -->
+            <Style x:Key="PlayerChipStyle" TargetType="Button">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Border
+                                    x:Name="Fill"
+                                    Background="{DynamicResource TextFillColorPrimaryBrush}"
+                                    CornerRadius="13"
+                                    Opacity="0.06" />
+                                <Border
+                                    x:Name="Outline"
+                                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="13"
+                                    Visibility="Collapsed" />
+                                <ContentPresenter Margin="10,0,10,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter TargetName="Outline" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Fill" Property="Opacity" Value="0.12" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Fill" Property="Opacity" Value="0.04" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- A thin rounded track with an accent fill, used for the timeline and the volume level. -->
             <Style x:Key="TimelineStyle" TargetType="ProgressBar">
                 <Setter Property="OverridesDefaultStyle" Value="True" />

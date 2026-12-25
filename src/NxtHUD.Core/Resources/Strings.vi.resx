@@ -531,4 +531,25 @@
   <data name="Tray_Updated_Text" xml:space="preserve">
     <value>Bạn đang dùng bản {0}.</value>
   </data>
+  <data name="Media_Shuffle" xml:space="preserve">
+    <value>Phát ngẫu nhiên</value>
+  </data>
+  <data name="Media_Repeat_None" xml:space="preserve">
+    <value>Lặp lại: tắt</value>
+  </data>
+  <data name="Media_Repeat_List" xml:space="preserve">
+    <value>Lặp lại: tất cả</value>
+  </data>
+  <data name="Media_Repeat_Track" xml:space="preserve">
+    <value>Lặp lại: bài này</value>
+  </data>
+  <data name="Media_Player_Auto" xml:space="preserve">
+    <value>Tự động</value>
+  </data>
+  <data name="Media_Player_Unknown" xml:space="preserve">
+    <value>Trình phát</value>
+  </data>
+  <data name="Media_Player_Tooltip" xml:space="preserve">
+    <value>Chọn trình phát muốn theo dõi</value>
+  </data>
 </root>

@@ -101,8 +101,10 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
 ## 🎵 Features
 
 - **Media flyout** – press a media key (play/pause, next, previous, stop) to see the current
-  track: album art, title, artist, player name, a live progress bar and previous / play-pause /
-  next buttons.
+  track: album art, title, artist, player name, a progress bar you can seek in, and previous /
+  play-pause / next, shuffle and repeat buttons.
+- **Pick your player** – with several players open, choose which one the flyout, the widget and
+  your media keys follow.
 - **Volume flyout** (optional) – a Fluent volume indicator for the volume and mute keys. By
   default NxtHUD handles those keys itself, so the built-in Windows overlay does not appear
   as well.
@@ -285,8 +287,9 @@ The language picker then offers it, and switching applies without a restart.
   the progress bar is an estimate).
 - **"Up Next" shows at the track change, not before it.** Windows does not expose a player's
   queue, so the next track is not known until it starts.
-- **No seeking, shuffle/repeat, session switcher or per-app volume mixer yet.** The flyout
-  follows whichever session Windows treats as current, and the progress bar is display-only.
+- **Seeking, shuffle and repeat depend on the player.** The buttons are hidden, and the progress bar
+  is display-only, when a player does not offer them to Windows. Browsers often leave some out.
+- **No per-app volume mixer yet.**
 - **Volume keys that bypass the keyboard.** Replacing the Windows volume overlay works by
   handling the volume keys. Volume changed any other way (a hardware knob that does not send key
   presses, the taskbar slider, another app) still uses the Windows overlay.

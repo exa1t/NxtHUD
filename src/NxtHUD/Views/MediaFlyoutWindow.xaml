@@ -9,6 +9,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
@@ -90,6 +91,7 @@
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             IsEnabled="{Binding CanGoPrevious}"
                             Style="{StaticResource TransportButtonStyle}"
+                            AutomationProperties.Name="{loc:Loc Media_Previous}"
                             ToolTip="{loc:Loc Media_Previous}">
                             <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE892;" />
                         </Button>
@@ -98,6 +100,7 @@
                             Command="{Binding PlayPauseCommand}"
                             IsEnabled="{Binding CanTogglePlayPause}"
                             Style="{StaticResource PlayPauseButtonStyle}"
+                            AutomationProperties.Name="{loc:Loc Media_PlayPause}"
                             ToolTip="{loc:Loc Media_PlayPause}">
                             <TextBlock>
                                 <TextBlock.Style>
@@ -117,6 +120,7 @@
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             IsEnabled="{Binding CanGoNext}"
                             Style="{StaticResource TransportButtonStyle}"
+                            AutomationProperties.Name="{loc:Loc Media_Next}"
                             ToolTip="{loc:Loc Media_Next}">
                             <TextBlock Style="{StaticResource GlyphStyle}" Text="&#xE893;" />
                         </Button>
@@ -158,35 +162,174 @@
             </Grid>
         </Grid>
 
-        <!-- Timeline across the full width: position, progress, duration. -->
+        <!-- Across the full width: shuffle, position, progress, duration, repeat. -->
         <Grid
             Grid.Row="1"
-            Margin="0,12,0,0"
+            Margin="-6,8,-6,-6"
             Visibility="{Binding ShowTimeline, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock
+            <Button
                 Grid.Column="0"
-                MinWidth="28"
-                Style="{StaticResource CaptionStyle}"
-                Text="{Binding PositionText}" />
-            <ProgressBar
+                Margin="0,0,4,0"
+                AutomationProperties.Name="{loc:Loc Media_Shuffle}"
+                Command="{Binding ShuffleCommand}"
+                Style="{StaticResource MediaToggleButtonStyle}"
+                Tag="{Binding IsShuffling}"
+                ToolTip="{loc:Loc Media_Shuffle}"
+                Visibility="{Binding CanShuffle, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock FontSize="12" Style="{StaticResource GlyphStyle}" Text="&#xE8B1;" />
+            </Button>
+
+            <Grid
                 Grid.Column="1"
-                Margin="8,0,8,0"
-                VerticalAlignment="Center"
-                Maximum="{Binding DurationSeconds, Mode=OneWay}"
-                Minimum="0"
-                Style="{StaticResource TimelineStyle}"
-                Value="{Binding PositionSeconds, Mode=OneWay}" />
-            <TextBlock
+                Margin="6,0,6,0"
+                Visibility="{Binding HasTimeline, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    Grid.Column="0"
+                    MinWidth="28"
+                    Style="{StaticResource CaptionStyle}"
+                    Text="{Binding PositionText}" />
+                <!-- Taller than the bar it shows, so it is easy to hit. -->
+                <Grid
+                    x:Name="SeekArea"
+                    Grid.Column="1"
+                    Height="24"
+                    Margin="8,0,8,0"
+                    Background="Transparent"
+                    LostMouseCapture="OnSeekCaptureLost"
+                    MouseLeftButtonDown="OnSeekStarted"
+                    MouseLeftButtonUp="OnSeekEnded"
+                    MouseMove="OnSeekMoved">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CanSeek}" Value="True">
+                                    <Setter Property="Cursor" Value="Hand" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <ProgressBar
+                        x:Name="Timeline"
+                        VerticalAlignment="Center"
+                        Maximum="{Binding DurationSeconds, Mode=OneWay}"
+                        Minimum="0"
+                        Style="{StaticResource TimelineStyle}"
+                        Value="{Binding PositionSeconds, Mode=OneWay}" />
+                    <!-- The handle; code moves it along the bar. -->
+                    <Canvas VerticalAlignment="Center" IsHitTestVisible="False">
+                        <Ellipse
+                            x:Name="SeekHandle"
+                            Canvas.Top="-6"
+                            Width="12"
+                            Height="12"
+                            Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                            Visibility="Collapsed" />
+                    </Canvas>
+                </Grid>
+                <TextBlock
+                    Grid.Column="2"
+                    MinWidth="28"
+                    Style="{StaticResource CaptionStyle}"
+                    Text="{Binding DurationText}"
+                    TextAlignment="Right" />
+            </Grid>
+
+            <Button
                 Grid.Column="2"
-                MinWidth="28"
-                Style="{StaticResource CaptionStyle}"
-                Text="{Binding DurationText}"
-                TextAlignment="Right" />
+                Margin="4,0,0,0"
+                Command="{Binding RepeatCommand}"
+                Visibility="{Binding CanRepeat, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Button.Style>
+                    <Style BasedOn="{StaticResource MediaToggleButtonStyle}" TargetType="Button">
+                        <Setter Property="Tag" Value="True" />
+                        <Setter Property="ToolTip" Value="{loc:Loc Media_Repeat_List}" />
+                        <Setter Property="AutomationProperties.Name" Value="{loc:Loc Media_Repeat_List}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RepeatMode}" Value="None">
+                                <Setter Property="Tag" Value="False" />
+                                <Setter Property="ToolTip" Value="{loc:Loc Media_Repeat_None}" />
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc Media_Repeat_None}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding RepeatMode}" Value="Track">
+                                <Setter Property="ToolTip" Value="{loc:Loc Media_Repeat_Track}" />
+                                <Setter Property="AutomationProperties.Name" Value="{loc:Loc Media_Repeat_Track}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <TextBlock FontSize="12">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource GlyphStyle}" TargetType="TextBlock">
+                            <Setter Property="Text" Value="&#xE8EE;" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding RepeatMode}" Value="Track">
+                                    <Setter Property="Text" Value="&#xE8ED;" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Button>
         </Grid>
+
+        <!-- With several players around: which one to follow. Shown in the compact layout too, so a choice can always be undone. -->
+        <ItemsControl
+            Grid.Row="2"
+            Margin="0,12,-6,-6"
+            Focusable="False"
+            ItemsSource="{Binding Players, Mode=OneTime}"
+            Visibility="{Binding HasSeveralPlayers, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button
+                        Margin="0,0,6,6"
+                        AutomationProperties.Name="{Binding Name}"
+                        Command="{Binding SelectCommand, Mode=OneTime}"
+                        Style="{StaticResource PlayerChipStyle}"
+                        Tag="{Binding IsSelected}"
+                        ToolTip="{loc:Loc Media_Player_Tooltip}">
+                        <StackPanel Orientation="Horizontal">
+                            <Image
+                                Width="14"
+                                Height="14"
+                                Margin="0,0,6,0"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                Source="{Binding AppId, Mode=OneTime, Converter={StaticResource AppIdToIconConverter}}">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Style.Triggers>
+                                            <Trigger Property="Source" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                            <TextBlock
+                                MaxWidth="96"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </Grid>
 </views:FlyoutWindowBase>
