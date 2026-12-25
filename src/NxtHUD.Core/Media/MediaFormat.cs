@@ -31,6 +31,7 @@ public static class MediaFormat
     /// <summary>
     /// Turns a player's app user model id into something readable:
     /// "Spotify.exe" and "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify" both become "Spotify".
+    /// Capital letters stay as the player has them.
     /// Returns an empty string when no sensible name can be derived.
     /// </summary>
     public static string FriendlyAppName(string? appId)
@@ -79,12 +80,8 @@ public static class MediaFormat
             return known;
         }
 
-        if (name.Length == 0 || LooksLikeAnId(name))
-        {
-            return string.Empty;
-        }
-
-        return char.ToUpperInvariant(name[0]) + name[1..];
+        // Keep the player's own spelling: "ytm-rs" and "foobar2000" are written that way on purpose.
+        return LooksLikeAnId(name) ? string.Empty : name;
     }
 
     /// <summary>Long all-hex strings are generated ids, not names.</summary>
