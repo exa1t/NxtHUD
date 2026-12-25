@@ -107,7 +107,9 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   your media keys follow.
 - **Volume flyout** (optional) – a Fluent volume indicator for the volume and mute keys. By
   default NxtHUD handles those keys itself, so the built-in Windows overlay does not appear
-  as well.
+  as well. You can also drag the bar or turn the mouse wheel over it.
+- **Volume mixer** – the arrow in the volume flyout, or *Volume mixer* in the tray menu, shows every
+  app with sound, each with its own level and mute button.
 - **Lock keys flyout** – shows the new state when you toggle Caps Lock, Num Lock or Scroll Lock.
 - **Up Next flyout** (optional) – briefly announces the new track when the song changes on its own.
 - **Taskbar widget** (optional) – a compact now-playing widget on the taskbar with cover, title,
@@ -290,7 +292,9 @@ The language picker then offers it, and switching applies without a restart.
 - **Seeking, shuffle and repeat depend on the player.** The buttons are hidden, and the progress bar
   is display-only, when a player does not offer them to Windows. Websites can offer seeking, but
   never shuffle or repeat: browsers have no way to pass those on.
-- **No per-app volume mixer yet.**
+- **Volume mixer.** It covers the default playback device. Windows only lists an app once it has
+  opened sound, so one that has been silent since it started is not there yet. Apps that play
+  through Microsoft's WebView2 can show up as "Microsoft Edge WebView2".
 - **Volume keys that bypass the keyboard.** Replacing the Windows volume overlay works by
   handling the volume keys. Volume changed any other way (a hardware knob that does not send key
   presses, the taskbar slider, another app) still uses the Windows overlay.

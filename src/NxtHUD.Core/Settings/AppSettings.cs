@@ -109,6 +109,9 @@ public sealed record AppSettings
     /// </summary>
     public bool ReplaceNativeVolumeOverlay { get; set; } = true;
 
+    /// <summary>Show the volume of single apps below the system volume in the volume flyout.</summary>
+    public bool VolumeMixerOpen { get; set; }
+
     /// <summary>Distance of the taskbar widget from the left end of the taskbar.</summary>
     public int TaskbarWidgetOffset { get; set; }
 

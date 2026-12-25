@@ -17,6 +17,9 @@ public interface IVolumeService
     /// <summary>Lowers the volume one step. Returns false if it could not be done.</summary>
     bool StepDown();
 
+    /// <summary>Sets the volume, 0.0 to 1.0, and unmutes unless that is silent. Returns false if it could not be done.</summary>
+    bool SetLevel(double level);
+
     /// <summary>Mutes or unmutes. Returns false if it could not be done.</summary>
     bool ToggleMute();
 }

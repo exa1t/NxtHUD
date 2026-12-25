@@ -3,12 +3,16 @@ using NxtHUD.Core.ViewModels;
 
 namespace NxtHUD.Views;
 
-/// <summary>The volume flyout: speaker icon, level bar and percentage.</summary>
+/// <summary>The volume flyout: the system volume and, when opened, the volume of each app.</summary>
 public partial class VolumeFlyoutWindow : FlyoutWindowBase
 {
-    private const double CardWidth = 300;
+    private const double CardWidth = 320;
+
+    /// <summary>The apps are read once for every this many ticks: they change rarely and cost more to read.</summary>
+    private const int TicksPerMixerRefresh = 5;
 
     private readonly VolumeFlyoutViewModel _viewModel;
+    private int _ticks;
 
     public VolumeFlyoutWindow(VolumeFlyoutViewModel viewModel, FlyoutWindowContext context)
     {
@@ -25,7 +29,14 @@ public partial class VolumeFlyoutWindow : FlyoutWindowBase
     /// </summary>
     protected override TimeSpan? TickInterval => TimeSpan.FromMilliseconds(100);
 
-    protected override void OnTick() => _viewModel.Refresh();
+    protected override void OnTick()
+    {
+        _viewModel.Refresh();
+        if (++_ticks % TicksPerMixerRefresh == 0)
+        {
+            _viewModel.RefreshMixer();
+        }
+    }
 }
 
 /// <summary>The lock keys flyout: which of Caps/Num/Scroll Lock was toggled, and its new state.</summary>

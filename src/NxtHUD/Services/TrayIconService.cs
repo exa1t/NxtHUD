@@ -50,6 +50,9 @@ internal sealed class TrayIconService : IDisposable
     /// <summary>The user chose "Quit".</summary>
     public event EventHandler? QuitRequested;
 
+    /// <summary>The user clicked the volume mixer menu item.</summary>
+    public event EventHandler? MixerRequested;
+
     /// <summary>The user clicked the update menu item.</summary>
     public event EventHandler? UpdateRequested;
 
@@ -166,6 +169,9 @@ internal sealed class TrayIconService : IDisposable
         var settingsItem = CreateMenuItem("Tray_Settings", WpfUi.SymbolRegular.Settings24);
         settingsItem.Click += (_, _) => OpenSettingsRequested?.Invoke(this, EventArgs.Empty);
 
+        var mixerItem = CreateMenuItem("Tray_Mixer", WpfUi.SymbolRegular.Speaker224);
+        mixerItem.Click += (_, _) => MixerRequested?.Invoke(this, EventArgs.Empty);
+
         var quitItem = CreateMenuItem("Tray_Quit", WpfUi.SymbolRegular.Dismiss24);
         quitItem.Click += (_, _) => QuitRequested?.Invoke(this, EventArgs.Empty);
 
@@ -182,6 +188,7 @@ internal sealed class TrayIconService : IDisposable
         };
         menu.Items.Add(_updateItem);
         menu.Items.Add(_updateSeparator);
+        menu.Items.Add(mixerItem);
         menu.Items.Add(settingsItem);
         menu.Items.Add(new Separator());
         menu.Items.Add(quitItem);

@@ -84,7 +84,7 @@
     <value>Widget âm lượng</value>
   </data>
   <data name="Flyouts_Volume_Description" xml:space="preserve">
-    <value>Hiện thanh âm lượng kiểu Fluent khi bạn bấm phím âm lượng hoặc tắt tiếng.</value>
+    <value>Hiện thanh âm lượng kiểu Fluent khi bạn bấm phím âm lượng hoặc tắt tiếng. Bấm mũi tên trên đó để chỉnh âm lượng từng ứng dụng.</value>
   </data>
   <data name="Flyouts_UpNext_Title" xml:space="preserve">
     <value>Bài tiếp theo</value>
@@ -551,5 +551,26 @@
   </data>
   <data name="Media_Player_Tooltip" xml:space="preserve">
     <value>Chọn trình phát muốn theo dõi</value>
+  </data>
+  <data name="Mixer_SystemSounds" xml:space="preserve">
+    <value>Âm thanh hệ thống</value>
+  </data>
+  <data name="Mixer_UnknownApp" xml:space="preserve">
+    <value>Ứng dụng không rõ tên</value>
+  </data>
+  <data name="Mixer_Empty" xml:space="preserve">
+    <value>Hiện không có ứng dụng nào phát âm thanh.</value>
+  </data>
+  <data name="Mixer_Open" xml:space="preserve">
+    <value>Hiện âm lượng từng ứng dụng</value>
+  </data>
+  <data name="Mixer_Close" xml:space="preserve">
+    <value>Ẩn âm lượng từng ứng dụng</value>
+  </data>
+  <data name="Mixer_Mute" xml:space="preserve">
+    <value>Tắt / bật tiếng</value>
+  </data>
+  <data name="Tray_Mixer" xml:space="preserve">
+    <value>Bộ trộn âm lượng</value>
   </data>
 </root>

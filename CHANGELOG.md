@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 (in development)
+
+- **Volume mixer.** The arrow in the volume flyout opens a list of every app with sound, each with
+  its own level and mute button. It opens the way you left it, and *Volume mixer* in the tray menu
+  gets you there without a volume key.
+- **Drag the volume bar.** Click or drag it, or turn the mouse wheel over it. Click the speaker to
+  mute.
+- **Fixed: a flyout closed itself after a click.** With the media flyout switched off but opened from
+  the taskbar widget, picking a player closed it.
+
 ## 1.10.0
 
 - **Seek in the media flyout.** Click the progress bar to jump, or drag along it and let go where

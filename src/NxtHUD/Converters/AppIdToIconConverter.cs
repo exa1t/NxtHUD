@@ -17,3 +17,17 @@ public sealed class AppIdToIconConverter : IValueConverter
         throw new NotSupportedException();
     }
 }
+
+/// <summary>Turns the path of a program into its icon (or null).</summary>
+public sealed class PathToIconConverter : IValueConverter
+{
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        return AppIconProvider.GetFileIcon(value as string);
+    }
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        throw new NotSupportedException();
+    }
+}

@@ -90,7 +90,7 @@ internal sealed class AppHost : IDisposable
         Func<bool> isFullscreen = FullscreenDetector.IsFullscreenAppActive;
 
         MediaFlyout = new MediaFlyoutViewModel(Media, Settings, new DispatcherDelayTimer(dispatcher), null, isFullscreen);
-        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen);
+        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService());
         LockKeysFlyout = new LockKeysFlyoutViewModel(
             IsLockKeyOn,
             Settings,
@@ -214,6 +214,7 @@ internal sealed class AppHost : IDisposable
 
         Settings.Changed += OnSettingsChanged;
         Tray.OpenSettingsRequested += OnOpenSettingsRequested;
+        Tray.MixerRequested += OnMixerRequested;
         Tray.QuitRequested += OnQuitRequested;
         Tray.Show();
 
@@ -339,6 +340,7 @@ internal sealed class AppHost : IDisposable
         Settings.Changed -= OnSettingsChanged;
         Settings.SaveFailed -= OnSettingsSaveFailed;
         Tray.OpenSettingsRequested -= OnOpenSettingsRequested;
+        Tray.MixerRequested -= OnMixerRequested;
         Tray.QuitRequested -= OnQuitRequested;
         KeyboardHook.MediaKeyPressed -= OnMediaKeyPressed;
         KeyboardHook.VolumeKeyPressed -= OnVolumeKeyPressed;
@@ -876,6 +878,8 @@ internal sealed class AppHost : IDisposable
     }
 
     private void OnOpenSettingsRequested(object? sender, EventArgs e) => ShowSettings();
+
+    private void OnMixerRequested(object? sender, EventArgs e) => VolumeFlyout.ToggleMixerFlyout();
 
     private void OnQuitRequested(object? sender, EventArgs e)
     {

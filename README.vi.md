@@ -105,7 +105,9 @@ rồi chạy `NxtHUD.exe`.
   phím media sẽ đi theo.
 - **Flyout âm lượng** (tùy chọn) – chỉ báo âm lượng phong cách Fluent cho các phím âm lượng và tắt
   tiếng. Mặc định NxtHUD tự xử lý các phím này, nên lớp phủ âm lượng có sẵn của Windows không hiện
-  thêm nữa.
+  thêm nữa. Bạn cũng có thể kéo thanh âm lượng hoặc lăn chuột trên đó.
+- **Bộ trộn âm lượng** – mũi tên trên flyout âm lượng, hoặc mục *Bộ trộn âm lượng* trong menu khay,
+  hiện mọi ứng dụng có âm thanh, mỗi ứng dụng có thanh âm lượng và nút tắt tiếng riêng.
 - **Flyout phím khóa** – hiện trạng thái mới khi bạn bật/tắt Caps Lock, Num Lock hoặc Scroll Lock.
 - **Flyout Up Next** (tùy chọn) – thông báo ngắn bài mới khi bài hát tự chuyển.
 - **Widget trên thanh tác vụ** (tùy chọn) – widget đang phát gọn gàng trên thanh tác vụ với ảnh
@@ -289,7 +291,9 @@ lại.
 - **Tua, phát ngẫu nhiên và lặp lại tùy vào trình phát.** Nếu trình phát không cung cấp cho Windows,
   các nút sẽ ẩn và thanh tiến trình chỉ để hiển thị. Trang
   web có thể cho tua, nhưng không thể có phát ngẫu nhiên hay lặp lại vì trình duyệt không hỗ trợ.
-- **Chưa có bộ trộn âm lượng theo ứng dụng.**
+- **Bộ trộn âm lượng.** Chỉ áp dụng cho thiết bị phát mặc định. Windows chỉ liệt kê ứng dụng sau khi
+  nó đã mở âm thanh, nên ứng dụng chưa phát gì từ lúc mở sẽ chưa có trong danh sách. Ứng dụng phát
+  qua WebView2 của Microsoft có thể hiện là "Microsoft Edge WebView2".
 - **Âm lượng thay đổi không qua bàn phím.** Việc thay lớp phủ âm lượng của Windows hoạt động bằng cách
   xử lý các phím âm lượng. Âm lượng đổi theo cách khác (núm vặn phần cứng không gửi phím, thanh trượt
   trên thanh tác vụ, ứng dụng khác) vẫn dùng lớp phủ của Windows.

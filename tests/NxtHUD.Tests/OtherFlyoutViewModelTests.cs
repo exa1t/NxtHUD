@@ -13,7 +13,21 @@ internal sealed class FakeVolumeService : IVolumeService
 {
     public VolumeState? State { get; set; } = new VolumeState(0.5, false);
 
+    /// <summary>How coarse the device is: a level is rounded to a multiple of this. 0 takes any level.</summary>
+    public double Step { get; set; }
+
     public VolumeState? GetState() => State;
+
+    public bool SetLevel(double level)
+    {
+        if (State is null)
+        {
+            return false;
+        }
+
+        State = new VolumeState(Step > 0 ? Math.Round(level / Step) * Step : level, false);
+        return true;
+    }
 
     public bool StepUp() => true;
 

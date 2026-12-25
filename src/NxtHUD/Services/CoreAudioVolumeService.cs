@@ -60,6 +60,21 @@ internal sealed class CoreAudioVolumeService : IVolumeService
         });
     }
 
+    public bool SetLevel(double level)
+    {
+        return Use(endpoint =>
+        {
+            var context = Guid.Empty;
+            var scalar = (float)Math.Clamp(level, 0.0, 1.0);
+            Marshal.ThrowExceptionForHR(endpoint.SetMasterVolumeLevelScalar(scalar, ref context));
+            Marshal.ThrowExceptionForHR(endpoint.GetMute(out var muted));
+            if (muted && scalar > 0)
+            {
+                Marshal.ThrowExceptionForHR(endpoint.SetMute(false, ref context));
+            }
+        });
+    }
+
     public bool ToggleMute()
     {
         return Use(endpoint =>

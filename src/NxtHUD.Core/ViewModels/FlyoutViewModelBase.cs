@@ -40,7 +40,13 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
     public bool IsVisible
     {
         get => _isVisible;
-        private set => SetProperty(ref _isVisible, value);
+        private set
+        {
+            if (SetProperty(ref _isVisible, value) && !value)
+            {
+                OnHidden();
+            }
+        }
     }
 
     protected ISettingsService Settings { get; }
@@ -133,6 +139,11 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
     {
     }
 
+    /// <summary>Called when the flyout has been told to leave the screen; let go of anything only needed while it shows.</summary>
+    protected virtual void OnHidden()
+    {
+    }
+
     /// <summary>Called when settings change, before the base class hides a flyout that was switched off.</summary>
     protected virtual void OnSettingsChanged(SettingsChangedEventArgs e)
     {
@@ -152,7 +163,9 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
     {
         OnSettingsChanged(e);
 
-        if (!IsEnabled(e.Current) && IsVisible)
+        // Only when it was switched off just now: the taskbar widget and the tray menu can open a
+        // flyout that is off for key presses, and a change of another setting must not close it.
+        if (IsEnabled(e.Previous) && !IsEnabled(e.Current) && IsVisible)
         {
             Hide();
         }

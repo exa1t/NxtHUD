@@ -45,6 +45,33 @@ internal static class AppIconProvider
         return icon;
     }
 
+    /// <summary>Returns the icon of the program at <paramref name="path"/>, or null if it has none.</summary>
+    public static ImageSource? GetFileIcon(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        if (Cache.TryGetValue(path, out var cached))
+        {
+            return cached;
+        }
+
+        ImageSource? icon = null;
+        try
+        {
+            icon = FromParsingName(path);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ArgumentException or ExternalException)
+        {
+            Log.Error($"Loading the icon of '{path}' failed.", ex);
+        }
+
+        Cache[path] = icon;
+        return icon;
+    }
+
     private static ImageSource? LoadIcon(string appId)
     {
         // Registered apps (Store apps, most browsers) are listed under the Apps folder by their id.

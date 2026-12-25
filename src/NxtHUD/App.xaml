@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="clr-namespace:NxtHUD.Converters"
     xmlns:l10n="clr-namespace:NxtHUD.Core.Localization;assembly=NxtHUD.Core"
+    xmlns:views="clr-namespace:NxtHUD.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     ShutdownMode="OnExplicitShutdown">
     <!-- No StartupUri: this is a tray app. Windows are created on demand by AppHost. -->
@@ -18,6 +19,7 @@
             <converters:OptionLabelConverter x:Key="OptionLabelConverter" />
             <converters:BytesToImageConverter x:Key="BytesToImageConverter" />
             <converters:AppIdToIconConverter x:Key="AppIdToIconConverter" />
+            <converters:PathToIconConverter x:Key="PathToIconConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
             <!--
@@ -195,6 +197,53 @@
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="Highlight" Property="Opacity" Value="0.05" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- A volume bar to drag; the handle shows while the pointer is on it. -->
+            <Style x:Key="LevelSliderStyle" TargetType="views:LevelSlider">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Minimum" Value="0" />
+                <Setter Property="Maximum" Value="100" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="views:LevelSlider">
+                            <Grid Background="Transparent">
+                                <Border
+                                    Height="4"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource TextFillColorPrimaryBrush}"
+                                    CornerRadius="2"
+                                    Opacity="0.16" />
+                                <Border
+                                    x:Name="PART_Fill"
+                                    Height="4"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Background="{TemplateBinding Foreground}"
+                                    CornerRadius="2" />
+                                <Canvas VerticalAlignment="Center">
+                                    <Ellipse
+                                        x:Name="PART_Handle"
+                                        Canvas.Top="-6"
+                                        Width="12"
+                                        Height="12"
+                                        Fill="{TemplateBinding Foreground}"
+                                        Visibility="Collapsed" />
+                                </Canvas>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="PART_Handle" Property="Visibility" Value="Visible" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>

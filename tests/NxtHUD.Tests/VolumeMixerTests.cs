@@ -1,0 +1,259 @@
+using NxtHUD.Core.Audio;
+using NxtHUD.Core.Settings;
+using NxtHUD.Core.ViewModels;
+
+namespace NxtHUD.Tests;
+
+public sealed class VolumeMixerTests : IDisposable
+{
+    /// <summary>Apps the test sets by hand; changes are applied to them like Windows would.</summary>
+    private sealed class FakeMixer : IAudioMixerService
+    {
+        public List<AppVolume> Apps { get; set; } = new();
+
+        public int Reads { get; private set; }
+
+        public int Releases { get; private set; }
+
+        public List<string> Changes { get; } = new();
+
+        public IReadOnlyList<AppVolume> GetApps()
+        {
+            Reads++;
+            return Apps.ToList();
+        }
+
+        public bool SetLevel(string id, double level)
+        {
+            Changes.Add($"{id} level {level:0.00}");
+            return Change(id, app => app with { Level = level });
+        }
+
+        public bool SetMuted(string id, bool muted)
+        {
+            Changes.Add($"{id} muted {muted}");
+            return Change(id, app => app with { IsMuted = muted });
+        }
+
+        public void Release() => Releases++;
+
+        private bool Change(string id, Func<AppVolume, AppVolume> change)
+        {
+            var index = Apps.FindIndex(app => app.Id == id);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            Apps[index] = change(Apps[index]);
+            return true;
+        }
+    }
+
+    private static readonly AppVolume Game = new("game", "Game", @"C:\game.exe", 1.0, false, true);
+    private static readonly AppVolume Chat = new("chat", "Chat", @"C:\chat.exe", 0.5, false, false);
+    private static readonly AppVolume System = new("sys", "", null, 0.8, false, true, IsSystemSounds: true);
+
+    private readonly FakeVolumeService _volume = new();
+    private readonly FakeMixer _mixer = new();
+    private readonly InMemorySettingsService _settings = new();
+    private readonly FakeDelayTimer _timer = new();
+    private readonly VolumeFlyoutViewModel _viewModel;
+
+    public VolumeMixerTests()
+    {
+        _settings.Update(s => s.VolumeFlyoutEnabled = true);
+        _mixer.Apps = [System, Chat, Game];
+        _viewModel = new VolumeFlyoutViewModel(_volume, _settings, _timer, null, _mixer);
+    }
+
+    public void Dispose() => _viewModel.Dispose();
+
+    private void Open()
+    {
+        _viewModel.OnVolumeKeyHandled();
+        _viewModel.ToggleMixerCommand.Execute(null);
+    }
+
+    [Fact]
+    public void Closed_by_default_and_costs_nothing()
+    {
+        _viewModel.OnVolumeKeyHandled();
+        _viewModel.RefreshMixer();
+
+        Assert.True(_viewModel.HasMixer);
+        Assert.False(_viewModel.IsMixerOpen);
+        Assert.Empty(_viewModel.Apps);
+        Assert.Equal(0, _mixer.Reads);
+    }
+
+    [Fact]
+    public void Opening_lists_playing_apps_first_and_system_sounds_last()
+    {
+        Open();
+
+        Assert.Equal(["game", "chat", "sys"], _viewModel.Apps.Select(a => a.Id));
+        Assert.Equal([100, 50, 80], _viewModel.Apps.Select(a => a.Percent));
+        Assert.False(string.IsNullOrWhiteSpace(_viewModel.Apps[2].Name));
+        Assert.True(_settings.Current.VolumeMixerOpen);
+    }
+
+    [Fact]
+    public void The_choice_is_remembered_for_the_next_time()
+    {
+        Open();
+        _viewModel.Hide();
+        Assert.True(_mixer.Releases > 0);
+
+        _mixer.Apps = [Chat with { IsPlaying = true }, Game with { IsPlaying = false }];
+        _viewModel.OnVolumeKeyHandled();
+
+        Assert.Equal(["chat", "game"], _viewModel.Apps.Select(a => a.Id));
+
+        using var restarted = new VolumeFlyoutViewModel(_volume, _settings, new FakeDelayTimer(), null, _mixer);
+        Assert.True(restarted.IsMixerOpen);
+    }
+
+    [Fact]
+    public void Nothing_moves_while_the_mixer_is_open()
+    {
+        Open();
+        var chat = _viewModel.Apps[1];
+
+        _mixer.Apps = [new AppVolume("music", "A music app", null, 1, false, true), Chat with { Level = 0.3, IsPlaying = true }, System];
+        _viewModel.RefreshMixer();
+
+        // The game is gone, the rest keeps its place and the newcomer goes last.
+        Assert.Equal(["chat", "sys", "music"], _viewModel.Apps.Select(a => a.Id));
+        Assert.Same(chat, _viewModel.Apps[0]);
+        Assert.Equal(30, chat.Percent);
+        Assert.Empty(_mixer.Changes);
+    }
+
+    [Fact]
+    public void Dragging_a_slider_changes_only_that_app()
+    {
+        Open();
+
+        _viewModel.Apps[1].Percent = 20;
+        _viewModel.Apps[1].Percent = 20;
+
+        Assert.Equal(["chat level 0.20"], _mixer.Changes);
+        Assert.Equal(0.5, _volume.State!.Value.Level);
+    }
+
+    [Fact]
+    public void Raising_a_muted_app_unmutes_it()
+    {
+        _mixer.Apps = [Chat with { IsMuted = true }];
+        Open();
+        var chat = _viewModel.Apps[0];
+        Assert.Equal(VolumeFlyoutViewModel.MutedGlyph, chat.Glyph);
+
+        chat.Percent = 60;
+
+        Assert.False(chat.IsMuted);
+        Assert.Equal(["chat level 0.60", "chat muted False"], _mixer.Changes);
+    }
+
+    [Fact]
+    public void Muting_keeps_the_level()
+    {
+        Open();
+        var game = _viewModel.Apps[0];
+
+        game.ToggleMuteCommand.Execute(null);
+        Assert.True(game.IsMuted);
+        Assert.Equal(100, game.Percent);
+
+        game.ToggleMuteCommand.Execute(null);
+        Assert.False(game.IsMuted);
+    }
+
+    [Fact]
+    public void An_app_that_closed_puts_its_slider_back()
+    {
+        Open();
+        var game = _viewModel.Apps[0];
+        _mixer.Apps.Clear();
+        var changed = new List<string?>();
+        game.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        game.Percent = 20;
+
+        Assert.Equal(100, game.Percent);
+        Assert.Contains(nameof(AppVolumeViewModel.Percent), changed);
+
+        _viewModel.RefreshMixer();
+        Assert.Empty(_viewModel.Apps);
+        Assert.True(_viewModel.IsMixerEmpty);
+    }
+
+    [Fact]
+    public void Dragging_the_main_bar_sets_the_system_volume()
+    {
+        _viewModel.OnVolumeKeyHandled();
+        _viewModel.Percent = 72;
+
+        Assert.Equal(0.72, _volume.State!.Value.Level, 3);
+        Assert.Equal(72, _viewModel.Percent);
+    }
+
+    [Fact]
+    public void A_device_with_few_steps_shows_the_level_it_took()
+    {
+        _volume.Step = 0.1;
+        _viewModel.OnVolumeKeyHandled();
+        var changed = new List<string?>();
+        _viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        _viewModel.Percent = 52;
+
+        Assert.Equal(50, _viewModel.Percent);
+        Assert.Contains(nameof(VolumeFlyoutViewModel.Percent), changed);
+    }
+
+    [Fact]
+    public void The_tray_menu_opens_the_mixer_even_with_the_flyout_switched_off()
+    {
+        _settings.Update(s => s.VolumeFlyoutEnabled = false);
+
+        _viewModel.ToggleMixerFlyout();
+        Assert.True(_viewModel is { IsVisible: true, IsMixerOpen: true });
+        Assert.Equal(3, _viewModel.Apps.Count);
+
+        // Closing the mixer changes a setting; that must not close the flyout.
+        _viewModel.ToggleMixerCommand.Execute(null);
+        Assert.True(_viewModel is { IsVisible: true, IsMixerOpen: false });
+
+        _viewModel.ToggleMixerFlyout();
+        _viewModel.ToggleMixerFlyout();
+        Assert.False(_viewModel.IsVisible);
+    }
+
+    [Fact]
+    public void Switching_the_flyout_off_while_it_shows_still_hides_it()
+    {
+        _viewModel.OnVolumeKeyHandled();
+        _settings.Update(s => s.VolumeFlyoutEnabled = false);
+        Assert.False(_viewModel.IsVisible);
+    }
+
+    [Fact]
+    public void Without_a_playback_device_the_tray_menu_opens_nothing()
+    {
+        _volume.State = null;
+        _viewModel.ToggleMixerFlyout();
+        Assert.False(_viewModel.IsVisible);
+    }
+
+    [Fact]
+    public void Hiding_by_itself_lets_go_of_the_apps_too()
+    {
+        Open();
+        var before = _mixer.Releases;
+        _timer.Fire();
+        Assert.False(_viewModel.IsVisible);
+        Assert.True(_mixer.Releases > before);
+    }
+}
