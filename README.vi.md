@@ -85,7 +85,7 @@ NxtHUD đè lên bản NxtFlyout: nó nâng cấp tại chỗ, xóa các lối t
 NxtHUD sẽ chuyển cài đặt cùng lựa chọn khởi động cùng Windows của bạn sang. Thư mục cũ
 `%AppData%\NxtFlyout` được giữ nguyên.
 
-NxtHUD báo cho bạn khi có phiên bản mới bằng một thông báo và một mục trong menu khay. Từ bản 1.9.0,
+NxtHUD báo cho bạn khi có phiên bản mới bằng một thông báo và một mục trong menu khay. Từ bản 1.10.0,
 ứng dụng còn tự cài được: bấm **Cập nhật ngay** trong **Cài đặt → Giới thiệu**. NxtHUD tải trình cài
 đặt từ GitHub, đối chiếu mã SHA-256 của bản phát hành rồi khởi động lại bằng bản mới. Ứng dụng kiểm
 tra cập nhật khi khởi động và mỗi ngày một lần; bạn có thể tắt ở cùng trang đó.
@@ -287,7 +287,8 @@ lại.
 - **"Up Next" hiện lúc chuyển bài, không phải trước đó.** Windows không cho biết hàng chờ của trình
   phát, nên bài tiếp theo chỉ được biết khi nó bắt đầu.
 - **Tua, phát ngẫu nhiên và lặp lại tùy vào trình phát.** Nếu trình phát không cung cấp cho Windows,
-  các nút sẽ ẩn và thanh tiến trình chỉ để hiển thị. Trình duyệt thường thiếu một vài chức năng.
+  các nút sẽ ẩn và thanh tiến trình chỉ để hiển thị. Trang
+  web có thể cho tua, nhưng không thể có phát ngẫu nhiên hay lặp lại vì trình duyệt không hỗ trợ.
 - **Chưa có bộ trộn âm lượng theo ứng dụng.**
 - **Âm lượng thay đổi không qua bàn phím.** Việc thay lớp phủ âm lượng của Windows hoạt động bằng cách
   xử lý các phím âm lượng. Âm lượng đổi theo cách khác (núm vặn phần cứng không gửi phím, thanh trượt

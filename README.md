@@ -87,7 +87,7 @@ shortcuts, and NxtHUD brings your settings and start-with-Windows choice across 
 start. Your old `%AppData%\NxtFlyout` folder is left untouched.
 
 NxtHUD tells you when a new version is out, with a notification and an item in the tray menu. From
-1.9.0 it can also install it: click **Update now** under **Settings → About**. It downloads the
+1.10.0 it can also install it: click **Update now** under **Settings → About**. It downloads the
 installer from GitHub, checks it against the release's SHA-256, and restarts as the new version.
 It looks for updates at start-up and once a day; you can switch that off on the same page.
 
@@ -288,7 +288,8 @@ The language picker then offers it, and switching applies without a restart.
 - **"Up Next" shows at the track change, not before it.** Windows does not expose a player's
   queue, so the next track is not known until it starts.
 - **Seeking, shuffle and repeat depend on the player.** The buttons are hidden, and the progress bar
-  is display-only, when a player does not offer them to Windows. Browsers often leave some out.
+  is display-only, when a player does not offer them to Windows. Websites can offer seeking, but
+  never shuffle or repeat: browsers have no way to pass those on.
 - **No per-app volume mixer yet.**
 - **Volume keys that bypass the keyboard.** Replacing the Windows volume overlay works by
   handling the volume keys. Volume changed any other way (a hardware knob that does not send key

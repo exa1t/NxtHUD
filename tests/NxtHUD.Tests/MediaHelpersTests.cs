@@ -30,7 +30,8 @@ public class MediaFormatTests
     [InlineData("308046B0AF4A39CB", "Firefox")]
     [InlineData("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", "Media Player")]
     [InlineData("com.squirrel.Discord.Discord", "Discord")]
-    [InlineData(@"C:\Apps\foobar2000.exe", "Foobar2000")]
+    [InlineData(@"C:\Apps\foobar2000.exe", "foobar2000")]
+    [InlineData("ytm-rs.exe", "ytm-rs")]
     [InlineData("  vlc.exe  ", "VLC")]
     [InlineData("AIMP.EXE", "AIMP")]
     public void FriendlyAppName_MakesAppIdsReadable(string appId, string expected)

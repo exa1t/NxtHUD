@@ -171,7 +171,7 @@ public sealed record AppSettings
 
     /// <summary>
     /// The places picked for single figures, such as "A4C139DF8C50=2,DISK=1" (see
-    /// <see cref="Stats.StatsPlacement"/>). Only batteries could be picked until 1.9, hence the name.
+    /// <see cref="Stats.StatsPlacement"/>). Only batteries could be picked until 1.10, hence the name.
     /// </summary>
     public string StatsBatteryLines { get; set; } = string.Empty;
 

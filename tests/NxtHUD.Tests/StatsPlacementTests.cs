@@ -34,7 +34,7 @@ public class StatsPlacementTests
     [InlineData("")]
     [InlineData(null)]
     [InlineData("MOUSE=2")] // a 1.8 settings file
-    public void Nothing_picked_keeps_the_layout_from_before_1_9(string? places)
+    public void Nothing_picked_keeps_the_layout_from_before_1_10(string? places)
     {
         Assert.Equal(("CPU 10%  •  RAM 50%  •  GPU 5%", Network + "  •  " + Disk), Format(places).Text);
     }
