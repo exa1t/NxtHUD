@@ -19,35 +19,6 @@ public enum TaskbarWidgetLayout
     Minimal,
 }
 
-/// <summary>How much of the taskbar stats panel is shown when space is short.</summary>
-public enum TaskbarStatsLayout
-{
-    /// <summary>Load figures on top, transfer rates below.</summary>
-    TwoLines,
-
-    /// <summary>Only the first line that has anything in it.</summary>
-    OneLine,
-}
-
-/// <summary>One way to show the stats panel: which text variant (0 = fullest) in which layout.</summary>
-public readonly record struct TaskbarStatsFit(int Variant, TaskbarStatsLayout Layout)
-{
-    /// <summary>
-    /// Every way to show <paramref name="variantCount"/> text variants, fullest first: each
-    /// variant on two lines, then on one, before dropping a figure for the next variant.
-    /// </summary>
-    public static IEnumerable<TaskbarStatsFit> InOrder(int variantCount)
-    {
-        for (var variant = 0; variant < Math.Max(1, variantCount); variant++)
-        {
-            foreach (var layout in Enum.GetValues<TaskbarStatsLayout>())
-            {
-                yield return new TaskbarStatsFit(variant, layout);
-            }
-        }
-    }
-}
-
 /// <summary>A horizontal stretch of the taskbar, from <see cref="Left"/> to <see cref="Right"/>.</summary>
 public readonly record struct TaskbarSpan(double Left, double Right)
 {
@@ -135,32 +106,16 @@ public static class TaskbarWidgetFit
     /// </summary>
     /// <param name="availableWidth">The room there is.</param>
     /// <param name="widthOf">The width the widget needs in a given layout, in the same unit.</param>
-    public static TaskbarWidgetLayout? ChooseLayout(double availableWidth, Func<TaskbarWidgetLayout, double> widthOf) =>
-        ChooseLayout<TaskbarWidgetLayout>(availableWidth, widthOf);
-
-    /// <summary>
-    /// Picks the first layout, in declaration order (fullest first), whose width fits in
-    /// <paramref name="availableWidth"/>, or <see langword="null"/> when none fits.
-    /// </summary>
-    public static TLayout? ChooseLayout<TLayout>(double availableWidth, Func<TLayout, double> widthOf)
-        where TLayout : struct, Enum =>
-        ChooseFirst(Enum.GetValues<TLayout>(), availableWidth, widthOf);
-
-    /// <summary>
-    /// Picks the first of <paramref name="options"/> (fullest first) whose width fits in
-    /// <paramref name="availableWidth"/>, or <see langword="null"/> when none fits.
-    /// </summary>
-    public static T? ChooseFirst<T>(IEnumerable<T> options, double availableWidth, Func<T, double> widthOf)
-        where T : struct
+    public static TaskbarWidgetLayout? ChooseLayout(double availableWidth, Func<TaskbarWidgetLayout, double> widthOf)
     {
         // Half a pixel of tolerance for rounding between device and logical pixels.
         const double Tolerance = 0.5;
 
-        foreach (var option in options)
+        foreach (var layout in Enum.GetValues<TaskbarWidgetLayout>())
         {
-            if (widthOf(option) <= availableWidth + Tolerance)
+            if (widthOf(layout) <= availableWidth + Tolerance)
             {
-                return option;
+                return layout;
             }
         }
 

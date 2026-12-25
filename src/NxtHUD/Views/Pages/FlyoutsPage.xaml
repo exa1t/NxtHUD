@@ -368,77 +368,73 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_StatsItems_Title}" />
                     <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_StatsItems_Description}" />
-                    <WrapPanel Margin="0,10,0,0">
-                        <WrapPanel.Resources>
-                            <Style BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
-                                <Setter Property="Margin" Value="0,0,16,4" />
-                                <Setter Property="MinWidth" Value="0" />
-                            </Style>
-                        </WrapPanel.Resources>
-                        <CheckBox Content="{loc:Loc Stats_Cpu}" IsChecked="{Binding StatsShowCpu, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_Ram}" IsChecked="{Binding StatsShowRam, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_Gpu}" IsChecked="{Binding StatsShowGpu, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_Vram}" IsChecked="{Binding StatsShowVram, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_GpuTemperature}" IsChecked="{Binding StatsShowGpuTemperature, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_Network}" IsChecked="{Binding StatsShowNetwork, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_Disk}" IsChecked="{Binding StatsShowDisk, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_MouseBattery}" IsChecked="{Binding StatsShowMouseBattery, Mode=TwoWay}" />
-                        <CheckBox Content="{loc:Loc Stats_BluetoothBattery}" IsChecked="{Binding StatsShowBluetoothBattery, Mode=TwoWay}" />
-                    </WrapPanel>
-                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
-                        <TextBlock
-                            Margin="0,0,12,0"
-                            VerticalAlignment="Center"
-                            Text="{loc:Loc Flyouts_StatsBatteryLine_Label}" />
-                        <ComboBox
-                            MinWidth="170"
-                            ItemTemplate="{StaticResource OptionItemTemplate}"
-                            ItemsSource="{Binding StatsBatteryLines, Mode=OneTime}"
-                            SelectedItem="{Binding StatsBatteryLine, Mode=TwoWay}" />
-                    </StackPanel>
-                    <!-- With Bluetooth devices around, each battery can go on its own line -->
-                    <StackPanel Margin="0,8,0,0" Visibility="{Binding HasBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_StatsBatteryEach_Description}" />
-                        <Grid Margin="0,6,0,0" Visibility="{Binding StatsShowMouseBattery, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="200" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Text="{loc:Loc Stats_MouseBattery}"
-                                TextTrimming="CharacterEllipsis" />
-                            <ComboBox
-                                Grid.Column="1"
-                                MinWidth="170"
-                                ItemTemplate="{StaticResource OptionItemTemplate}"
-                                ItemsSource="{Binding StatsBatteryLines, Mode=OneTime}"
-                                SelectedItem="{Binding MouseBatteryLine, Mode=TwoWay}" />
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding BluetoothDevices}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,4,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="200" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            Text="{Binding Name, Mode=OneWay}"
-                                            TextTrimming="CharacterEllipsis"
-                                            ToolTip="{Binding Name, Mode=OneWay}" />
-                                        <ComboBox
-                                            Grid.Column="1"
-                                            MinWidth="170"
-                                            ItemTemplate="{StaticResource OptionItemTemplate}"
-                                            ItemsSource="{Binding DataContext.StatsBatteryLines, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneTime}"
-                                            SelectedItem="{Binding Line, Mode=TwoWay}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
+                    <Grid Margin="0,12,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230" />
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="72" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Off}" />
+                        <TextBlock Grid.Column="2" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Line1}" />
+                        <TextBlock Grid.Column="3" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Line2}" />
+                    </Grid>
+                    <!-- One row per figure; connected Bluetooth devices are indented under theirs. -->
+                    <ItemsControl Focusable="False" ItemsSource="{Binding StatsItems, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Height="30">
+                                    <Grid.Resources>
+                                        <Style BasedOn="{StaticResource {x:Type RadioButton}}" TargetType="RadioButton">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                            <Setter Property="MinWidth" Value="0" />
+                                            <Setter Property="MinHeight" Value="0" />
+                                            <Setter Property="Margin" Value="0" />
+                                            <Setter Property="Padding" Value="0" />
+                                        </Style>
+                                    </Grid.Resources>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="230" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="72" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{Binding Name}"
+                                        TextTrimming="CharacterEllipsis"
+                                        ToolTip="{Binding Name}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDevice, Mode=OneTime}" Value="True">
+                                                        <Setter Property="Margin" Value="20,0,0,0" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <RadioButton
+                                        Grid.Column="1"
+                                        AutomationProperties.HelpText="{Binding Name}"
+                                        AutomationProperties.Name="{loc:Loc Stats_Place_Off}"
+                                        IsChecked="{Binding IsOff, Mode=TwoWay}" />
+                                    <RadioButton
+                                        Grid.Column="2"
+                                        AutomationProperties.HelpText="{Binding Name}"
+                                        AutomationProperties.Name="{loc:Loc Stats_Place_Line1}"
+                                        IsChecked="{Binding IsOnFirstLine, Mode=TwoWay}" />
+                                    <RadioButton
+                                        Grid.Column="3"
+                                        AutomationProperties.HelpText="{Binding Name}"
+                                        AutomationProperties.Name="{loc:Loc Stats_Place_Line2}"
+                                        IsChecked="{Binding IsOnSecondLine, Mode=TwoWay}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </ui:CardControl.Header>
         </ui:CardControl>

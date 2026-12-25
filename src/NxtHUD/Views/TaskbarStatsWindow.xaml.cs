@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using NxtHUD.Core.Flyouts;
 using NxtHUD.Core.ViewModels;
 using NxtHUD.Interop;
 
@@ -11,13 +10,13 @@ namespace NxtHUD.Views;
 
 /// <summary>
 /// The system stats panel that sits on the taskbar next to the tray. TaskbarStatsService
-/// creates, positions and closes it; this class shows the view model's two lines in the layout
-/// the service picks.
+/// creates, positions and closes it; this class shows the view model's two lines, or as
+/// much of them as the service says there is room for.
 /// </summary>
 public partial class TaskbarStatsWindow : Window
 {
     private readonly TaskbarStatsViewModel _viewModel;
-    private TaskbarStatsFit _fit = new(0, TaskbarStatsLayout.TwoLines);
+    private (string Line1, string Line2) _shown;
 
     public TaskbarStatsWindow(TaskbarStatsViewModel viewModel)
     {
@@ -26,7 +25,7 @@ public partial class TaskbarStatsWindow : Window
         _viewModel = viewModel;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         Closed += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
-        ShowLines();
+        ShowText(_viewModel.Content.Text);
         ShowBatteryDetails();
     }
 
@@ -43,32 +42,37 @@ public partial class TaskbarStatsWindow : Window
         }
     }
 
-    /// <summary>Every way to show the current text, fullest first, with the width each needs in device-independent pixels.</summary>
-    public IReadOnlyList<(TaskbarStatsFit Fit, double Width)> MeasureFits()
+    /// <summary>
+    /// Shows as many figures as fit in <paramref name="room"/> and returns the width they need, both
+    /// in device-independent pixels, or null (and changes nothing) when not even one fits.
+    /// </summary>
+    public double? FitTo(double room)
     {
-        var widths = new List<(TaskbarStatsFit, double)>();
-        var current = _fit;
-        var available = new Size(double.PositiveInfinity, double.IsNaN(Height) ? double.PositiveInfinity : Height);
-        foreach (var fit in TaskbarStatsFit.InOrder(_viewModel.Variants.Count))
+        var before = _shown;
+        if (_viewModel.Content.Fit(room, WidthOf) is not { } text)
         {
-            _fit = fit;
-            ShowLines();
-            LayoutRoot.Measure(available);
-            widths.Add((fit, LayoutRoot.DesiredSize.Width));
+            ShowText(before);
+            return null;
         }
 
-        _fit = current;
-        ShowLines();
-        return widths;
+        ShowText(text);
+        return Measure();
     }
 
-    public void ApplyFit(TaskbarStatsFit fit)
+    private double WidthOf(string line)
     {
-        if (fit != _fit)
-        {
-            _fit = fit;
-            ShowLines();
-        }
+        ShowText((line, string.Empty));
+        return Measure();
+    }
+
+    private double Measure()
+    {
+        // New text only marks its own TextBlock for measuring. Without this, the panels around it
+        // would answer with the width of the text before.
+        LinesPanel.InvalidateMeasure();
+        LayoutRoot.InvalidateMeasure();
+        LayoutRoot.Measure(new Size(double.PositiveInfinity, double.IsNaN(Height) ? double.PositiveInfinity : Height));
+        return LayoutRoot.DesiredSize.Width;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -81,26 +85,13 @@ public partial class TaskbarStatsWindow : Window
         TaskbarWindowRendering.UseSoftware(handle);
     }
 
-    /// <summary>
-    /// Two lines when both have content and there is room; otherwise only the first line that
-    /// has anything in it.
-    /// </summary>
-    private void ShowLines()
+    /// <summary>Two lines when both have content; otherwise only the one that has.</summary>
+    private void ShowText((string Line1, string Line2) text)
     {
-        var variants = _viewModel.Variants;
-        var (first, second) = variants[Math.Clamp(_fit.Variant, 0, variants.Count - 1)];
-
-        if (_fit.Layout == TaskbarStatsLayout.OneLine || string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second))
-        {
-            SetText(FirstLine, string.IsNullOrEmpty(first) ? second : first);
-            SetText(SecondLine, string.Empty);
-        }
-        else
-        {
-            SetText(FirstLine, first);
-            SetText(SecondLine, second);
-        }
-
+        _shown = text;
+        var (first, second) = text;
+        SetText(FirstLine, string.IsNullOrEmpty(first) ? second : first);
+        SetText(SecondLine, string.IsNullOrEmpty(first) ? string.Empty : second);
         SecondLine.Visibility = string.IsNullOrEmpty(SecondLine.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -127,9 +118,9 @@ public partial class TaskbarStatsWindow : Window
             return;
         }
 
-        if (e.PropertyName is nameof(TaskbarStatsViewModel.Variants))
+        if (e.PropertyName is nameof(TaskbarStatsViewModel.Content))
         {
-            ShowLines();
+            // The service fits the new text to the room there is and shows it.
             TextChanged?.Invoke(this, EventArgs.Empty);
         }
     }

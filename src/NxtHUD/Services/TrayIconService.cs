@@ -27,6 +27,7 @@ internal sealed class TrayIconService : IDisposable
     private MenuItem? _updateItem;
     private Separator? _updateSeparator;
     private string? _updateVersion;
+    private bool _noticeIsAboutUpdate;
     private Window? _menuOwner;
     private bool _disposed;
 
@@ -49,13 +50,19 @@ internal sealed class TrayIconService : IDisposable
     /// <summary>The user chose "Quit".</summary>
     public event EventHandler? QuitRequested;
 
-    /// <summary>The user clicked the update notification or the update menu item.</summary>
+    /// <summary>The user clicked the update menu item.</summary>
     public event EventHandler? UpdateRequested;
+
+    /// <summary>The user clicked the notification that a new version is out.</summary>
+    public event EventHandler? UpdateNoticeClicked;
+
+    /// <summary>Whether the app can install an update itself; decides what the update texts say.</summary>
+    public bool CanInstallUpdates { get; set; }
 
     public void Show() => _notifyIcon.Visible = true;
 
     /// <summary>
-    /// Adds a "Download NxtHUD x" item to the menu while an update is available, or removes it
+    /// Adds an "Update to NxtHUD x" item to the menu while an update is available, or removes it
     /// (null).
     /// </summary>
     public void SetAvailableUpdate(string? version)
@@ -67,15 +74,28 @@ internal sealed class TrayIconService : IDisposable
         }
     }
 
-    /// <summary>Shows a Windows notification saying a new version is out; clicking it raises <see cref="UpdateRequested"/>.</summary>
+    /// <summary>Shows a Windows notification saying a new version is out; clicking it raises <see cref="UpdateNoticeClicked"/>.</summary>
     public void ShowUpdateNotice(string version)
     {
         var localizer = Localizer.Instance;
         _notifyIcon.ShowBalloonTip(
             10_000,
             string.Format(localizer.Culture, localizer.Get("Tray_UpdateAvailable_Title"), version),
-            localizer.Get("Tray_UpdateAvailable_Text"),
+            localizer.Get(CanInstallUpdates ? "Tray_UpdateAvailable_InstallText" : "Tray_UpdateAvailable_Text"),
             WinForms.ToolTipIcon.Info);
+        _noticeIsAboutUpdate = true;
+    }
+
+    /// <summary>Shows a Windows notification that the update went through, since the app came back without a window.</summary>
+    public void ShowUpdatedNotice(string version)
+    {
+        var localizer = Localizer.Instance;
+        _notifyIcon.ShowBalloonTip(
+            10_000,
+            localizer.Get("Tray_Updated_Title"),
+            string.Format(localizer.Culture, localizer.Get("Tray_Updated_Text"), version),
+            WinForms.ToolTipIcon.Info);
+        _noticeIsAboutUpdate = false;
     }
 
     public void Dispose()
@@ -178,11 +198,17 @@ internal sealed class TrayIconService : IDisposable
         if (_updateVersion is not null)
         {
             var localizer = Localizer.Instance;
-            _updateItem.Header = string.Format(localizer.Culture, localizer.Get("Tray_Update"), _updateVersion);
+            _updateItem.Header = string.Format(localizer.Culture, localizer.Get(CanInstallUpdates ? "Tray_UpdateInstall" : "Tray_Update"), _updateVersion);
         }
     }
 
-    private void OnBalloonTipClicked(object? sender, EventArgs e) => UpdateRequested?.Invoke(this, EventArgs.Empty);
+    private void OnBalloonTipClicked(object? sender, EventArgs e)
+    {
+        if (_noticeIsAboutUpdate)
+        {
+            UpdateNoticeClicked?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     private static MenuItem CreateMenuItem(string textKey, WpfUi.SymbolRegular symbol)
     {

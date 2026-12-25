@@ -167,9 +167,12 @@ public sealed record AppSettings
     public bool StatsShowBluetoothBattery { get; set; }
 
     /// <summary>Which line of the stats panel batteries go on unless <see cref="StatsBatteryLines"/> says otherwise.</summary>
-    public StatsBatteryLine StatsBatteryLine { get; set; } = StatsBatteryLine.FirstLine;
+    public StatsPlace StatsBatteryLine { get; set; } = StatsPlace.FirstLine;
 
-    /// <summary>The line picked for single batteries, such as "A4C139DF8C50=2,MOUSE=1" (see <see cref="Stats.BatteryPlacement"/>).</summary>
+    /// <summary>
+    /// The places picked for single figures, such as "A4C139DF8C50=2,DISK=1" (see
+    /// <see cref="Stats.StatsPlacement"/>). Only batteries could be picked until 1.9, hence the name.
+    /// </summary>
     public string StatsBatteryLines { get; set; } = string.Empty;
 
     /// <summary>Warn once when a connected Bluetooth device runs low.</summary>
@@ -274,9 +277,9 @@ public sealed record AppSettings
         BluetoothLowBatteryPercent = Math.Clamp(BluetoothLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         HiddenBluetoothDevices ??= string.Empty;
         StatsBatteryLines ??= string.Empty;
-        if (!Enum.IsDefined(StatsBatteryLine))
+        if (StatsBatteryLine is not (StatsPlace.FirstLine or StatsPlace.SecondLine))
         {
-            StatsBatteryLine = StatsBatteryLine.FirstLine;
+            StatsBatteryLine = StatsPlace.FirstLine;
         }
 
         if (!Enum.IsDefined(VisualizerColorMode))

@@ -379,7 +379,7 @@
     <value>Thông số hiển thị</value>
   </data>
   <data name="Flyouts_StatsItems_Description" xml:space="preserve">
-    <value>VRAM và nhiệt độ GPU chỉ hiện khi driver card đồ họa có hỗ trợ.</value>
+    <value>Chọn dòng cho từng mục, hoặc tắt đi. Khi thanh taskbar hết chỗ, mục ít quan trọng hơn sẽ tạm ẩn. Bộ nhớ và nhiệt độ GPU chỉ hiện khi driver card đồ họa có báo.</value>
   </data>
   <data name="Flyouts_StatsInterval_Title" xml:space="preserve">
     <value>Cập nhật mỗi</value>
@@ -495,16 +495,40 @@
   <data name="BluetoothBattery_Low" xml:space="preserve">
     <value>Pin {0} yếu: {1}%</value>
   </data>
-  <data name="Flyouts_StatsBatteryLine_Label" xml:space="preserve">
-    <value>Hiện pin ở</value>
+  <data name="Stats_Place_Off" xml:space="preserve">
+    <value>Tắt</value>
   </data>
-  <data name="Flyouts_StatsBatteryEach_Description" xml:space="preserve">
-    <value>Hoặc chọn dòng cho từng pin:</value>
+  <data name="Stats_Place_Line1" xml:space="preserve">
+    <value>Dòng 1</value>
   </data>
-  <data name="Enum_StatsBatteryLine_FirstLine" xml:space="preserve">
-    <value>Dòng 1 (cùng CPU)</value>
+  <data name="Stats_Place_Line2" xml:space="preserve">
+    <value>Dòng 2</value>
   </data>
-  <data name="Enum_StatsBatteryLine_SecondLine" xml:space="preserve">
-    <value>Dòng 2 (cùng mạng)</value>
+  <data name="About_Updates_Install" xml:space="preserve">
+    <value>Cập nhật ngay</value>
+  </data>
+  <data name="About_Updates_WhatsNew" xml:space="preserve">
+    <value>Có gì mới</value>
+  </data>
+  <data name="About_Updates_Downloading" xml:space="preserve">
+    <value>Đang tải NxtHUD {0}… {1}%</value>
+  </data>
+  <data name="About_Updates_Installing" xml:space="preserve">
+    <value>Đang cài NxtHUD {0}. NxtHUD sẽ tự đóng rồi mở lại.</value>
+  </data>
+  <data name="About_Updates_InstallFailed" xml:space="preserve">
+    <value>Cập nhật chưa được. Bạn thử lại, hoặc tải từ trang phát hành.</value>
+  </data>
+  <data name="Tray_UpdateInstall" xml:space="preserve">
+    <value>Cập nhật lên NxtHUD {0}</value>
+  </data>
+  <data name="Tray_UpdateAvailable_InstallText" xml:space="preserve">
+    <value>Bấm để xem và cập nhật.</value>
+  </data>
+  <data name="Tray_Updated_Title" xml:space="preserve">
+    <value>NxtHUD đã được cập nhật</value>
+  </data>
+  <data name="Tray_Updated_Text" xml:space="preserve">
+    <value>Bạn đang dùng bản {0}.</value>
   </data>
 </root>

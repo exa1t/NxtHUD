@@ -7,8 +7,7 @@ using NxtHUD.Core.Stats;
 namespace NxtHUD.Core.ViewModels;
 
 /// <summary>
-/// Backs the system stats panel on the taskbar: two lines of text (load figures, then transfer
-/// rates) that refresh at the pace the user chose, and a click that opens Task Manager.
+/// Backs the system stats panel on the taskbar: two lines of figures that refresh at the pace the user chose, and a click that opens Task Manager.
 /// </summary>
 /// <remarks>
 /// The stats source only measures while the panel is switched on and has something to show,
@@ -22,9 +21,9 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     private readonly IBluetoothBatterySource? _bluetoothBattery;
 
     private SystemStatsKinds _kinds;
-    private StatsBatteryLine _batteryLine;
+    private StatsPlace _batteryLine;
     private string _batteryLines = string.Empty;
-    private IReadOnlyList<(string Line1, string Line2)> _variants = [(string.Empty, string.Empty)];
+    private StatsContent _content = StatsContent.Empty;
     private string _batteryDetails = string.Empty;
     private int _intervalMs;
     private bool _refreshed;
@@ -61,14 +60,11 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
 
     public IRelayCommand OpenDetailsCommand { get; }
 
-    /// <summary>
-    /// The text from fullest to sparest (see <see cref="StatsFormatter.FormatVariants"/>); the
-    /// panel shows the fullest one that fits. The first is always <see cref="Line1"/> and <see cref="Line2"/>.
-    /// </summary>
-    public IReadOnlyList<(string Line1, string Line2)> Variants
+    /// <summary>The figures on each line; the panel leaves out what does not fit. All of it is <see cref="Line1"/> and <see cref="Line2"/>.</summary>
+    public StatsContent Content
     {
-        get => _variants;
-        private set => SetProperty(ref _variants, value);
+        get => _content;
+        private set => SetProperty(ref _content, value);
     }
 
     /// <summary>The shown Bluetooth devices by full name and level, one a line, for the tooltip. Empty when none.</summary>
@@ -85,14 +81,14 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _isVisible, value);
     }
 
-    /// <summary>Load figures, such as "CPU 13%  •  RAM 68%  •  GPU 5%". Empty when none are chosen.</summary>
+    /// <summary>The first line, such as "CPU 13%  •  RAM 68%  •  GPU 5%". Empty when nothing is on it.</summary>
     public string Line1
     {
         get => _line1;
         private set => SetProperty(ref _line1, value);
     }
 
-    /// <summary>Transfer rates, such as "▲ 12 KB/s  ▼ 340 KB/s  •  Disk R 1.2 MB/s  W 0 KB/s". Empty when none are chosen.</summary>
+    /// <summary>The second line, such as "▲ 12 KB/s  ▼ 340 KB/s  •  Disk R 1.2 MB/s  W 0 KB/s". Empty when nothing is on it.</summary>
     public string Line2
     {
         get => _line2;
@@ -117,7 +113,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
 
         var bluetooth = _bluetoothBattery is null || !_kinds.HasFlag(SystemStatsKinds.BluetoothBattery)
             ? null
-            : BluetoothBattery.Visible(_bluetoothBattery.Devices, _settings.Current.HiddenBluetoothDevices);
+            : ShownDevices(_bluetoothBattery.Devices);
         BatteryDetails = bluetooth is null ? string.Empty : BluetoothBattery.Details(bluetooth, System.Globalization.CultureInfo.CurrentCulture);
         var shown = stats with
         {
@@ -125,13 +121,25 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
             MouseBatteryCharging = _mouseBattery?.IsCharging == true,
             BluetoothBatteries = bluetooth,
         };
-        Show(StatsFormatter.FormatVariants(shown, _kinds, null, _batteryLine, _batteryLines));
+        Show(StatsFormatter.Format(shown, _kinds, null, _batteryLine, _batteryLines));
     }
 
-    private void Show(IReadOnlyList<(string Line1, string Line2)> variants)
+    /// <summary>
+    /// Leaves out the devices the user hid, so that the numbers on two of a kind count only what is
+    /// on the panel.
+    /// </summary>
+    private List<BluetoothBatteryDevice> ShownDevices(IReadOnlyList<BluetoothBatteryDevice> devices)
     {
-        Variants = variants;
-        (Line1, Line2) = variants[0];
+        var places = StatsPlacement.Parse(_batteryLines);
+        return BluetoothBattery.Visible(devices, _settings.Current.HiddenBluetoothDevices)
+            .Where(device => StatsPlacement.PlaceOf(places, device.Id, _batteryLine) != StatsPlace.Off)
+            .ToList();
+    }
+
+    private void Show(StatsContent content)
+    {
+        Content = content;
+        (Line1, Line2) = content.Text;
     }
 
     private void Refresh()
@@ -159,13 +167,13 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         if (IsVisible)
         {
             // Show the labels straight away, with dashes until the first reading arrives.
-            Show(StatsFormatter.FormatVariants(new SystemStats(), _kinds, null, _batteryLine, _batteryLines));
+            Show(StatsFormatter.Format(new SystemStats(), _kinds, null, _batteryLine, _batteryLines));
             _source.SetActive(_kinds, TimeSpan.FromMilliseconds(interval));
         }
         else
         {
             _source.SetActive(SystemStatsKinds.None, TimeSpan.Zero);
-            Show([(string.Empty, string.Empty)]);
+            Show(StatsContent.Empty);
             BatteryDetails = string.Empty;
         }
     }

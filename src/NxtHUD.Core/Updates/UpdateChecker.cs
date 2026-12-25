@@ -21,7 +21,7 @@ public enum UpdateStatus
 
 /// <summary>
 /// Compares the running version with the latest GitHub release. It only finds and reports a
-/// newer version; downloading and installing is left to the user (the release page).
+/// newer version; <see cref="UpdateInstallation"/> installs it when the user asks.
 /// </summary>
 public sealed class UpdateChecker : ObservableObject
 {

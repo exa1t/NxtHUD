@@ -14,8 +14,8 @@ namespace NxtHUD.Services;
 /// </summary>
 /// <remarks>
 /// Like the taskbar widget it is a small window owned by the taskbar. It takes whatever room
-/// is left between the app icons (or the widget) and the tray: two lines when they fit, one
-/// line when they do not, and nothing when not even one line fits. The text changes width as
+/// is left between the app icons (or the widget) and the tray, leaving out the less important
+/// figures when that is not enough, and hides when not even one fits. The text changes width as
 /// the figures change, so the panel is re-placed after every reading, keeping its right edge
 /// against the tray.
 /// </remarks>
@@ -197,18 +197,14 @@ internal sealed class TaskbarStatsService : IDisposable
         }
 
         var room = span.Value.Width / scale;
-        // The fullest text that fits: drop the second line, then figures one by one, before giving up.
-        var fits = _window.MeasureFits();
-        var widths = fits.ToDictionary(item => item.Fit, item => item.Width);
-        var fit = TaskbarWidgetFit.ChooseFirst(fits.Select(item => item.Fit), room, f => widths[f]);
-        if (fit is null)
+        // As many figures as fit; the least important ones go first.
+        if (_window.FitTo(room) is not { } needed)
         {
             HideWindow();
             return;
         }
 
-        _window.ApplyFit(fit.Value);
-        var width = Math.Min(widths[fit.Value], room);
+        var width = Math.Min(needed, room);
         if (Math.Abs(_window.MaxWidth - room) > 0.5)
         {
             _window.MaxWidth = room;
