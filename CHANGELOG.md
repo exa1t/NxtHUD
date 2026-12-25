@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.0
+
+- **Pick a line for every figure.** CPU, memory, GPU, network, disk and each battery can now go on
+  line 1 or line 2 of the taskbar stats, or be off. One list in Settings → Flyouts replaces the
+  checkboxes and the separate battery choices. Your current layout stays as it is.
+- **Update from inside the app.** *Update now* in Settings → About, or *Update to NxtHUD x* in the
+  tray menu, downloads the new version, checks it against its published checksum, installs it and
+  starts NxtHUD again. The portable version still opens the download page. This works for updates
+  after 1.9.0.
+- **Fixed: the stats panel vanished when the taskbar was short of space.** It was meant to leave out
+  the less important figures first, but disappeared altogether. Each line now drops only what does
+  not fit on it.
+- A single Bluetooth device can be left off the taskbar and still warn when it runs low.
+
 ## 1.8.2
 
 - **The installer closes NxtHUD for you.** Upgrading asked you to exit NxtHUD first, and a silent

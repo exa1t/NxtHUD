@@ -89,7 +89,7 @@ public class BluetoothBatteryTests
     {
         var stats = new SystemStats { BluetoothBatteries = [Headphones, Keyboard] };
 
-        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.BluetoothBattery, CultureInfo.InvariantCulture);
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.BluetoothBattery, CultureInfo.InvariantCulture).Text;
 
         Assert.Equal(HeadphonesIcon + " 80%  •  " + KeyboardIcon + " 90%", line1);
     }
@@ -97,7 +97,7 @@ public class BluetoothBatteryTests
     [Fact]
     public void No_devices_means_no_entry()
     {
-        var (line1, _) = StatsFormatter.Format(new SystemStats { BluetoothBatteries = [] }, SystemStatsKinds.Cpu | SystemStatsKinds.BluetoothBattery, CultureInfo.InvariantCulture);
+        var (line1, _) = StatsFormatter.Format(new SystemStats { BluetoothBatteries = [] }, SystemStatsKinds.Cpu | SystemStatsKinds.BluetoothBattery, CultureInfo.InvariantCulture).Text;
 
         Assert.Equal("CPU –", line1);
     }
@@ -160,7 +160,7 @@ public class BluetoothBatteryTests
         var stats = new SystemStats { CpuPercent = 10, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones] };
         var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Network | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
 
-        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine);
+        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsPlace.SecondLine).Text;
 
         Assert.Equal("CPU 10%", line1);
         Assert.Equal("▲ –  ▼ –  •  \uE962 70%  •  " + HeadphonesIcon + " 80%", line2);
@@ -171,9 +171,9 @@ public class BluetoothBatteryTests
     {
         var stats = new SystemStats { CpuPercent = 10, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones, Keyboard] };
         var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Network | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
-        var lines = BatteryPlacement.Set(BatteryPlacement.Set(string.Empty, Headphones.Id, StatsBatteryLine.SecondLine), BatteryPlacement.MouseKey, StatsBatteryLine.FirstLine);
+        var lines = StatsPlacement.Set(StatsPlacement.Set(string.Empty, Headphones.Id, StatsPlace.SecondLine), StatsPlacement.MouseKey, StatsPlace.FirstLine);
 
-        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsBatteryLine.SecondLine, lines);
+        var (line1, line2) = StatsFormatter.Format(stats, kinds, CultureInfo.InvariantCulture, StatsPlace.SecondLine, lines).Text;
 
         // The mouse is picked for line 1, the headphones for line 2, the keyboard follows the default (line 2).
         Assert.Equal("CPU 10%  •  \uE962 70%", line1);
@@ -183,73 +183,25 @@ public class BluetoothBatteryTests
     [Fact]
     public void Battery_lines_are_stored_sorted_and_bad_entries_are_ignored()
     {
-        var list = BatteryPlacement.Set("e5190ccdf16d=2", "mouse", StatsBatteryLine.FirstLine);
-        list = BatteryPlacement.Set(list, "A4C139DF8C50", StatsBatteryLine.SecondLine);
+        var list = StatsPlacement.Set("e5190ccdf16d=2", "mouse", StatsPlace.FirstLine);
+        list = StatsPlacement.Set(list, "A4C139DF8C50", StatsPlace.SecondLine);
 
         Assert.Equal("A4C139DF8C50=2,E5190CCDF16D=2,MOUSE=1", list);
 
-        var parsed = BatteryPlacement.Parse("MOUSE=3,=1,junk,A4C139DF8C50=1");
-        Assert.Equal(StatsBatteryLine.FirstLine, parsed["a4c139df8c50"]);
+        var parsed = StatsPlacement.Parse("MOUSE=3,=1,junk,A4C139DF8C50=1");
+        Assert.Equal(StatsPlace.FirstLine, parsed["a4c139df8c50"]);
         Assert.False(parsed.ContainsKey("MOUSE"));
-        Assert.Equal(StatsBatteryLine.SecondLine, BatteryPlacement.LineFor(parsed, "MOUSE", StatsBatteryLine.SecondLine));
-    }
-
-    [Fact]
-    public void Short_of_space_the_least_important_figures_go_first()
-    {
-        var stats = new SystemStats { CpuPercent = 10, RamPercent = 50, GpuTemperatureC = 60, MouseBatteryPercent = 70, BluetoothBatteries = [Headphones] };
-        var kinds = SystemStatsKinds.Cpu | SystemStatsKinds.Ram | SystemStatsKinds.GpuTemperature | SystemStatsKinds.Disk
-            | SystemStatsKinds.MouseBattery | SystemStatsKinds.BluetoothBattery;
-
-        var variants = StatsFormatter.FormatVariants(stats, kinds, CultureInfo.InvariantCulture);
-        var counts = variants.Select(v => (v.Line1 + (v.Line2.Length > 0 ? "  •  " + v.Line2 : string.Empty)).Split("  •  ").Length).ToList();
-
-        Assert.Equal(6, variants.Count);
-        Assert.Equal([6, 5, 4, 3, 2, 1], counts);
-        Assert.DoesNotContain("°C", variants[1].Line1);
-        Assert.Equal(string.Empty, variants[2].Line2);
-        Assert.Equal(("CPU 10%  •  \uE962 70%  •  " + HeadphonesIcon + " 80%", string.Empty), variants[3]);
-        Assert.Equal(("CPU 10%", string.Empty), variants[^1]);
-    }
-
-    [Fact]
-    public void A_single_figure_has_a_single_variant()
-    {
-        Assert.Single(StatsFormatter.FormatVariants(new SystemStats { CpuPercent = 5 }, SystemStatsKinds.Cpu, CultureInfo.InvariantCulture));
-    }
-
-    [Fact]
-    public void Fits_try_both_layouts_before_dropping_a_figure()
-    {
-        var order = NxtHUD.Core.Flyouts.TaskbarStatsFit.InOrder(2).ToList();
-
-        Assert.Equal(
-            [
-                new(0, NxtHUD.Core.Flyouts.TaskbarStatsLayout.TwoLines),
-                new(0, NxtHUD.Core.Flyouts.TaskbarStatsLayout.OneLine),
-                new(1, NxtHUD.Core.Flyouts.TaskbarStatsLayout.TwoLines),
-                new NxtHUD.Core.Flyouts.TaskbarStatsFit(1, NxtHUD.Core.Flyouts.TaskbarStatsLayout.OneLine),
-            ],
-            order);
-    }
-
-    [Fact]
-    public void The_fullest_fit_that_fits_is_chosen()
-    {
-        var widths = new Dictionary<int, double> { [0] = 300, [1] = 220, [2] = 120 };
-
-        Assert.Equal(1, NxtHUD.Core.Flyouts.TaskbarWidgetFit.ChooseFirst([0, 1, 2], 250, i => widths[i]));
-        Assert.Null(NxtHUD.Core.Flyouts.TaskbarWidgetFit.ChooseFirst([0, 1, 2], 100, i => widths[i]));
+        Assert.Equal(StatsPlace.SecondLine, StatsPlacement.PlaceOf(parsed, "MOUSE", StatsPlace.SecondLine));
     }
 
     [Fact]
     public void The_battery_line_setting_is_kept_valid()
     {
-        var settings = new AppSettings { StatsBatteryLine = (StatsBatteryLine)42 };
+        var settings = new AppSettings { StatsBatteryLine = (StatsPlace)42 };
 
         settings.Normalize();
 
-        Assert.Equal(StatsBatteryLine.FirstLine, settings.StatsBatteryLine);
+        Assert.Equal(StatsPlace.FirstLine, settings.StatsBatteryLine);
     }
 
     [Fact]
@@ -356,25 +308,96 @@ public class BluetoothBatteryFlyoutTests
     }
 
     [Fact]
-    public void Settings_pick_a_line_for_each_battery()
+    public void Settings_list_every_figure_and_the_connected_devices()
     {
+        using var viewModel = new SettingsViewModel(_settings, new FakeStartupService());
+        viewModel.AttachBluetooth(_bluetooth);
+        _bluetooth.Report(new BluetoothBatteryDevice("A4C139DF8C50", "Headphones", 80));
+
+        Assert.Equal(
+            ["CPU", "RAM", "GPU", "VRAM", "GPUTEMP", "NETWORK", "DISK", "MOUSE", "BLUETOOTH"],
+            viewModel.StatsItems.Select(i => i.Key));
+        Assert.Equal(
+            [
+                StatsPlace.FirstLine, StatsPlace.FirstLine, StatsPlace.FirstLine, StatsPlace.Off, StatsPlace.Off,
+                StatsPlace.SecondLine, StatsPlace.SecondLine, StatsPlace.Off, StatsPlace.Off,
+            ],
+            viewModel.StatsItems.Select(i => i.Place));
+
+        // Devices only appear while Bluetooth batteries are on.
+        Row(viewModel, "BLUETOOTH").IsOnSecondLine = true;
+        Assert.True(_settings.Current.StatsShowBluetoothBattery);
+        var device = viewModel.StatsItems[^1];
+        Assert.Equal(("A4C139DF8C50", "Headphones", true, StatsPlace.SecondLine), (device.Key, device.Name, device.IsDevice, device.Place));
+
+        Row(viewModel, "BLUETOOTH").IsOff = true;
+        Assert.Equal(9, viewModel.StatsItems.Count);
+        Assert.False(_settings.Current.StatsShowBluetoothBattery);
+    }
+
+    [Fact]
+    public void Settings_place_a_figure_and_remember_its_line_while_it_is_off()
+    {
+        using var viewModel = new SettingsViewModel(_settings, new FakeStartupService());
+        var cpu = Row(viewModel, "CPU");
+
+        cpu.IsOnSecondLine = true;
+        Assert.Equal("CPU=2", _settings.Current.StatsBatteryLines);
+        Assert.True(cpu is { IsOnSecondLine: true, IsOnFirstLine: false, IsOff: false });
+
+        // A radio button that is switched off by its neighbour must not save anything.
+        cpu.IsOnSecondLine = false;
+        Assert.Equal("CPU=2", _settings.Current.StatsBatteryLines);
+
+        cpu.IsOff = true;
+        Assert.False(_settings.Current.StatsShowCpu);
+        Assert.Equal(StatsPlace.Off, cpu.Place);
+
+        _settings.Update(s => s.StatsShowCpu = true);
+        Assert.Equal(StatsPlace.SecondLine, cpu.Place);
+        Assert.Same(cpu, Row(viewModel, "CPU"));
+    }
+
+    [Fact]
+    public void Settings_place_single_devices_until_all_of_them_are_moved()
+    {
+        _settings.Update(s => { s.StatsShowBluetoothBattery = true; s.StatsShowMouseBattery = true; });
         using var viewModel = new SettingsViewModel(_settings, new FakeStartupService());
         viewModel.AttachBluetooth(_bluetooth);
         _bluetooth.Report(new BluetoothBatteryDevice("A4C139DF8C50", "Headphones", 80), new BluetoothBatteryDevice("E5190CCDF16D", "Keyboard", 90));
 
-        viewModel.MouseBatteryLine = StatsBatteryLine.FirstLine;
-        viewModel.BluetoothDevices[0].Line = StatsBatteryLine.SecondLine;
+        Row(viewModel, "A4C139DF8C50").IsOnSecondLine = true;
+        Row(viewModel, "E5190CCDF16D").IsOff = true;
+        Assert.Equal("A4C139DF8C50=2,E5190CCDF16D=0", _settings.Current.StatsBatteryLines);
 
-        Assert.Equal("A4C139DF8C50=2,MOUSE=1", _settings.Current.StatsBatteryLines);
-        Assert.Equal(StatsBatteryLine.FirstLine, viewModel.BluetoothDevices[1].Line);
+        // Off the panel is not the same as hidden: the low battery warning stays.
+        Assert.Equal(string.Empty, _settings.Current.HiddenBluetoothDevices);
+        Assert.True(viewModel.BluetoothDevices[1].IsShown);
 
-        // One line for every battery clears the single choices.
-        viewModel.StatsBatteryLine = StatsBatteryLine.SecondLine;
-
-        Assert.Equal(string.Empty, _settings.Current.StatsBatteryLines);
-        Assert.Equal(StatsBatteryLine.SecondLine, viewModel.MouseBatteryLine);
-        Assert.All(viewModel.BluetoothDevices, d => Assert.Equal(StatsBatteryLine.SecondLine, d.Line));
+        // Moving all devices leaves the mouse, which shared the default until 1.8, where it is.
+        Row(viewModel, "BLUETOOTH").IsOnSecondLine = true;
+        Assert.Equal("MOUSE=1", _settings.Current.StatsBatteryLines);
+        Assert.Equal(StatsPlace.SecondLine, Row(viewModel, "E5190CCDF16D").Place);
+        Assert.Equal(StatsPlace.FirstLine, Row(viewModel, "MOUSE").Place);
     }
+
+    [Fact]
+    public void Settings_show_a_hidden_device_as_off_and_bring_it_back()
+    {
+        _settings.Update(s => s.StatsShowBluetoothBattery = true);
+        using var viewModel = new SettingsViewModel(_settings, new FakeStartupService());
+        viewModel.AttachBluetooth(_bluetooth);
+        _bluetooth.Report(new BluetoothBatteryDevice("A4C139DF8C50", "Headphones", 80));
+
+        viewModel.BluetoothDevices[0].IsShown = false;
+        Assert.Equal(StatsPlace.Off, Row(viewModel, "A4C139DF8C50").Place);
+
+        Row(viewModel, "A4C139DF8C50").IsOnFirstLine = true;
+        Assert.Equal(string.Empty, _settings.Current.HiddenBluetoothDevices);
+        Assert.True(viewModel.BluetoothDevices[0].IsShown);
+    }
+
+    private static StatsItemOption Row(SettingsViewModel viewModel, string key) => viewModel.StatsItems.Single(i => i.Key == key);
 }
 
 public class ReceiverMouseBatteryTests

@@ -60,9 +60,21 @@
                 <ui:Button
                     Margin="0,0,8,0"
                     Appearance="Primary"
+                    Command="{Binding InstallUpdateCommand, Mode=OneTime}"
+                    Content="{loc:Loc About_Updates_Install}"
+                    Visibility="{Binding CanInstallUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Command="{Binding OpenReleasePageCommand, Mode=OneTime}"
+                    Content="{loc:Loc About_Updates_WhatsNew}"
+                    Visibility="{Binding CanInstallUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <!-- A portable copy can't replace itself: the release page is where to get the new one. -->
+                <ui:Button
+                    Margin="0,0,8,0"
+                    Appearance="Primary"
                     Command="{Binding OpenReleasePageCommand, Mode=OneTime}"
                     Content="{loc:Loc About_Updates_Download}"
-                    Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    Visibility="{Binding MustDownloadUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <ui:Button
                     Margin="0,0,12,0"
                     Command="{Binding CheckForUpdatesNowCommand, Mode=OneTime}"

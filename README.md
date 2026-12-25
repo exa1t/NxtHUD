@@ -64,8 +64,8 @@ device runs low.
 | **Razer** wireless mice | Receiver or dock | Experimental |
 | **Any Bluetooth device** whose battery Windows can read: headphones, earbuds, mice, keyboards, gamepads | Bluetooth | Works |
 
-To turn it on, open **Settings → Flyouts → Taskbar stats**, switch the stats on and tick
-**Mouse battery** and **Bluetooth batteries**. Each battery can go on the top or bottom line.
+To turn it on, open **Settings → Flyouts → Taskbar stats**, switch the stats on and pick
+a line for **Mouse battery** and **Bluetooth batteries**.
 
 Mouse not listed, or not showing up? [Open an issue](https://github.com/exa1t/NxtHUD/issues) with
 its model and your log file (`%AppData%\NxtHUD\logs\nxthud.log`).
@@ -86,11 +86,13 @@ NxtHUD installer over your NxtFlyout install: it upgrades it in place, removes t
 shortcuts, and NxtHUD brings your settings and start-with-Windows choice across on its first
 start. Your old `%AppData%\NxtFlyout` folder is left untouched.
 
-From 1.4.0 NxtHUD tells you when a new version is out: a notification and a *Download* item in
-the tray menu, both opening the release page. It checks GitHub at start-up and once a day; switch
-it off under **Settings → About**.
+NxtHUD tells you when a new version is out, with a notification and an item in the tray menu. From
+1.9.0 it can also install it: click **Update now** under **Settings → About**. It downloads the
+installer from GitHub, checks it against the release's SHA-256, and restarts as the new version.
+It looks for updates at start-up and once a day; you can switch that off on the same page.
 
-To upgrade, run a newer installer: it closes the running copy and keeps your settings. To remove
+You can also upgrade by running a newer installer: it closes the running copy and keeps your
+settings. To remove
 it, use **Settings → Apps → Installed apps → NxtHUD → Uninstall**.
 
 No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anywhere and run
@@ -113,7 +115,8 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   the taskbar, use the accent colour or a custom hex value.
 - **Taskbar stats** (optional) – CPU, memory and GPU use, network up/down and disk read/write
   in the free space next to the notification icons, refreshed every second (or at your pace).
-  GPU memory and GPU temperature can be added when the graphics driver reports them. Click the
+  GPU memory and GPU temperature can be added when the graphics driver reports them. Each figure
+  goes on the top or bottom line, as you like. Click the
   figures to open Task Manager. No administrator rights or drivers needed.
 - **Battery levels** (optional) – the charge of your wireless mouse and connected Bluetooth
   devices in the taskbar stats, with a one-time warning when one runs low. See
@@ -127,7 +130,7 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   the pointer is over them and can pause while a fullscreen game is running.
 - **Tray app** – single instance, Fluent tray menu, optional start with Windows, System / Light /
   Dark theme that follows Windows and its accent colour live.
-- **Update notices** – tells you once when a new release is out and takes you to its download.
+- **Updates** – tells you once when a new release is out and installs it with one click.
 - **English and Vietnamese** – pick the language in Settings → General, or let it follow Windows.
   Every string comes from a resx file, so more languages are easy to add.
 
@@ -206,9 +209,9 @@ that cannot be parsed is copied to `settings.corrupt.json` and defaults are used
 | Page | Options |
 | --- | --- |
 | General | Start with Windows, language, pause in fullscreen games |
-| Flyouts | On/off for each flyout and the taskbar widget; position of the volume, lock keys and Up Next flyouts; replace the Windows volume overlay; taskbar widget offset; visualizer on/off, bar count, direction and colour; hide-after delay |
+| Flyouts | On/off for each flyout and the taskbar widget; position of the volume, lock keys and Up Next flyouts; replace the Windows volume overlay; taskbar widget offset; visualizer on/off, bar count, direction and colour; taskbar stats, with a line for each figure; hide-after delay |
 | Appearance | Theme, backdrop material, which display to use, media flyout position, compact layout, animation speed |
-| About | Version, check for updates (on/off, check now, download), settings folder, reset to defaults |
+| About | Version, check for updates (on/off, check now, update now), settings folder, reset to defaults |
 
 Errors are logged to `%AppData%\NxtHUD\logs\nxthud.log`.
 
@@ -298,7 +301,7 @@ The language picker then offers it, and switching applies without a restart.
   buttons do not fit. It re-checks every 1.5 seconds, so for a moment after opening an app the
   icons can overlap it. It is hidden for vertical or auto-hidden taskbars and fullscreen apps.
 - **Taskbar stats.** Like the widget, the stats are a separate window beside the tray, not part
-  of the clock, and they step down to one line, then hide, when the free space runs out. GPU
+  of the clock, and they leave out the less important figures when the free space runs out. GPU
   temperature needs a recent graphics driver (WDDM 2.5 or later); CPU and disk temperatures
   are not shown, because reading them needs administrator rights or a kernel driver. Network
   figures count physical adapters only, so VPN traffic is not counted twice.

@@ -44,7 +44,7 @@ public class StatsFormatterTests
             DiskWriteBytesPerSecond = 0,
         };
 
-        var (line1, line2) = StatsFormatter.Format(stats, Everything, Invariant);
+        var (line1, line2) = StatsFormatter.Format(stats, Everything, Invariant).Text;
 
         Assert.Equal("CPU 13%  •  RAM 68%  •  GPU 6%  •  VRAM 2.1 GB  •  55°C", line1);
         Assert.Equal("▲ 12 KB/s  ▼ 340 KB/s  •  Disk R 1.2 MB/s  W 0 KB/s", line2);
@@ -53,7 +53,7 @@ public class StatsFormatterTests
     [Fact]
     public void Figures_not_yet_read_show_a_dash()
     {
-        var (line1, line2) = StatsFormatter.Format(new SystemStats(), SystemStatsKinds.Cpu | SystemStatsKinds.Network, Invariant);
+        var (line1, line2) = StatsFormatter.Format(new SystemStats(), SystemStatsKinds.Cpu | SystemStatsKinds.Network, Invariant).Text;
 
         Assert.Equal("CPU –", line1);
         Assert.Equal("▲ –  ▼ –", line2);
@@ -64,7 +64,7 @@ public class StatsFormatterTests
     {
         var stats = new SystemStats { GpuPercent = 40 };
 
-        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Gpu | SystemStatsKinds.Vram | SystemStatsKinds.GpuTemperature, Invariant);
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Gpu | SystemStatsKinds.Vram | SystemStatsKinds.GpuTemperature, Invariant).Text;
 
         Assert.Equal("GPU 40%", line1);
     }
@@ -74,7 +74,7 @@ public class StatsFormatterTests
     {
         var stats = new SystemStats { CpuPercent = 50, RamPercent = 60, DiskReadBytesPerSecond = 0, DiskWriteBytesPerSecond = 0 };
 
-        var (line1, line2) = StatsFormatter.Format(stats, SystemStatsKinds.Ram, Invariant);
+        var (line1, line2) = StatsFormatter.Format(stats, SystemStatsKinds.Ram, Invariant).Text;
 
         Assert.Equal("RAM 60%", line1);
         Assert.Equal(string.Empty, line2);
@@ -294,25 +294,5 @@ public class TaskbarStatsFitTests
     public void A_full_taskbar_leaves_no_room()
     {
         Assert.Null(TaskbarWidgetFit.FindFreeSpanBefore(0, 2400, 2400, [new TaskbarSpan(0, 2400)], Gap));
-    }
-
-    [Theory]
-    [InlineData(400, TaskbarStatsLayout.TwoLines)]
-    [InlineData(250, TaskbarStatsLayout.OneLine)]
-    public void Two_lines_drop_to_one_when_short_of_room(double room, TaskbarStatsLayout expected)
-    {
-        var widths = new Dictionary<TaskbarStatsLayout, double>
-        {
-            [TaskbarStatsLayout.TwoLines] = 300,
-            [TaskbarStatsLayout.OneLine] = 220,
-        };
-
-        Assert.Equal(expected, TaskbarWidgetFit.ChooseLayout<TaskbarStatsLayout>(room, layout => widths[layout]));
-    }
-
-    [Fact]
-    public void Nothing_fits_in_a_tiny_gap()
-    {
-        Assert.Null(TaskbarWidgetFit.ChooseLayout<TaskbarStatsLayout>(100, _ => 220));
     }
 }

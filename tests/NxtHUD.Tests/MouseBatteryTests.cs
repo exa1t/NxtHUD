@@ -252,7 +252,7 @@ public class MouseBatteryStatsTests
     {
         var stats = new SystemStats { CpuPercent = 13, MouseBatteryPercent = 76 };
 
-        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture).Text;
 
         Assert.Equal("CPU 13%  •  \uE962 76%", line1);
     }
@@ -262,7 +262,7 @@ public class MouseBatteryStatsTests
     {
         var stats = new SystemStats { CpuPercent = 13, MouseBatteryPercent = 76, MouseBatteryCharging = true };
 
-        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture).Text;
 
         Assert.Equal("CPU 13%  •  \uE962 " + StatsFormatter.ChargingGlyph + " 76%", line1);
     }
@@ -272,7 +272,7 @@ public class MouseBatteryStatsTests
     {
         var stats = new SystemStats { CpuPercent = 13 };
 
-        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture);
+        var (line1, _) = StatsFormatter.Format(stats, SystemStatsKinds.Cpu | SystemStatsKinds.MouseBattery, CultureInfo.InvariantCulture).Text;
 
         Assert.Equal("CPU 13%", line1);
     }

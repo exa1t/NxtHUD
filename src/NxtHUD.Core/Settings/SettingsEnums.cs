@@ -94,14 +94,15 @@ public enum VisualizerAlignment
     Top,
 }
 
-/// <summary>Which line of the taskbar stats the mouse and Bluetooth batteries go on.</summary>
-public enum StatsBatteryLine
+/// <summary>Where a figure of the taskbar stats goes. The numbers are stored; see <see cref="Stats.StatsPlacement"/>.</summary>
+public enum StatsPlace
 {
-    /// <summary>With the load figures (CPU, RAM, GPU...).</summary>
-    FirstLine,
+    /// <summary>Not shown.</summary>
+    Off = 0,
 
-    /// <summary>With the transfer rates (network, disk).</summary>
-    SecondLine,
+    FirstLine = 1,
+
+    SecondLine = 2,
 }
 
 /// <summary>Which kind of wireless mouse to read the battery from.</summary>

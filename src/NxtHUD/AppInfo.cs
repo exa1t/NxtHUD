@@ -28,6 +28,9 @@ internal static class AppInfo
     /// <summary>Redirects to the newest release's page; the update check reads the tag from it.</summary>
     public const string LatestReleaseUrl = "https://github.com/exa1t/NxtHUD/releases/latest";
 
+    /// <summary>Releases' files are below this, as "v1.9.0/NxtHUD-Setup-1.9.0.exe".</summary>
+    public const string ReleaseDownloadsUrl = "https://github.com/exa1t/NxtHUD/releases/download/";
+
     /// <summary>%AppData%\NxtHUD</summary>
     public static string DataDirectory { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

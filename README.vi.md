@@ -63,8 +63,8 @@ hãng. NxtHUD hiện mức pin cạnh đồng hồ và báo một lần khi có 
 | Chuột không dây **Razer** | Đầu thu hoặc đế sạc | Thử nghiệm |
 | **Mọi thiết bị Bluetooth** mà Windows đọc được pin: tai nghe, chuột, bàn phím, tay cầm | Bluetooth | Dùng được |
 
-Để bật, mở **Cài đặt → Widget → Thông số trên taskbar**, bật thông số rồi chọn **Pin chuột** và
-**Pin Bluetooth**. Mỗi mức pin có thể đặt ở dòng trên hoặc dòng dưới.
+Để bật, mở **Cài đặt → Widget → Thông số trên taskbar**, bật thông số rồi chọn dòng cho
+**Pin chuột** và **Pin Bluetooth**.
 
 Chuột của bạn không có trong danh sách hoặc không hiện pin?
 [Mở một issue](https://github.com/exa1t/NxtHUD/issues), ghi tên chuột và gửi kèm tệp log
@@ -85,11 +85,12 @@ NxtHUD đè lên bản NxtFlyout: nó nâng cấp tại chỗ, xóa các lối t
 NxtHUD sẽ chuyển cài đặt cùng lựa chọn khởi động cùng Windows của bạn sang. Thư mục cũ
 `%AppData%\NxtFlyout` được giữ nguyên.
 
-Từ bản 1.4.0, NxtHUD báo cho bạn khi có phiên bản mới: một thông báo và mục *Download* trong menu
-khay, cả hai đều mở trang phát hành. Ứng dụng kiểm tra GitHub khi khởi động và mỗi ngày một lần; bạn
-có thể tắt trong **Settings → About**.
+NxtHUD báo cho bạn khi có phiên bản mới bằng một thông báo và một mục trong menu khay. Từ bản 1.9.0,
+ứng dụng còn tự cài được: bấm **Cập nhật ngay** trong **Cài đặt → Giới thiệu**. NxtHUD tải trình cài
+đặt từ GitHub, đối chiếu mã SHA-256 của bản phát hành rồi khởi động lại bằng bản mới. Ứng dụng kiểm
+tra cập nhật khi khởi động và mỗi ngày một lần; bạn có thể tắt ở cùng trang đó.
 
-Để nâng cấp, hãy chạy trình cài đặt mới hơn: nó tự đóng bản đang chạy và giữ nguyên cài đặt của bạn.
+Bạn cũng có thể nâng cấp bằng cách chạy trình cài đặt mới hơn: nó tự đóng bản đang chạy và giữ nguyên cài đặt của bạn.
 Để gỡ, vào **Cài đặt → Ứng dụng → Ứng dụng đã cài đặt → NxtHUD → Gỡ cài đặt**.
 
 Không muốn dùng trình cài đặt? Tải `NxtHUD-<phiên bản>-portable-x64.zip`, giải nén ở đâu cũng được
@@ -112,8 +113,8 @@ rồi chạy `NxtHUD.exe`.
   vụ, theo màu nhấn của Windows hoặc một mã hex tùy chọn.
 - **Thông số trên thanh tác vụ** (tùy chọn) – mức dùng CPU, bộ nhớ và GPU, mạng lên/xuống và đọc/ghi
   ổ đĩa, đặt trong khoảng trống cạnh các biểu tượng thông báo, cập nhật mỗi giây (hoặc theo nhịp bạn
-  chọn). Có thể thêm bộ nhớ GPU và nhiệt độ GPU nếu driver đồ họa hỗ trợ. Bấm vào các con số để mở
-  Task Manager. Không cần quyền quản trị hay driver riêng.
+  chọn). Có thể thêm bộ nhớ GPU và nhiệt độ GPU nếu driver đồ họa hỗ trợ. Mỗi mục đặt ở dòng trên
+  hoặc dòng dưới tùy bạn. Bấm vào các con số để mở Task Manager. Không cần quyền quản trị hay driver riêng.
 - **Mức pin** (tùy chọn) – pin của chuột không dây và các thiết bị Bluetooth đang kết nối, hiện cùng
   thông số trên thanh tác vụ, kèm cảnh báo một lần khi pin yếu. Xem
   [thiết bị nào dùng được](#-mức-pin-trên-thanh-tác-vụ).
@@ -126,7 +127,7 @@ rồi chạy `NxtHUD.exe`.
   vẫn mở khi con trỏ nằm trên nó và có thể tạm dừng khi đang chơi game toàn màn hình.
 - **Ứng dụng khay** – chỉ chạy một bản, menu khay phong cách Fluent, tùy chọn khởi động cùng Windows,
   chủ đề Hệ thống / Sáng / Tối đi theo Windows và màu nhấn của nó theo thời gian thực.
-- **Thông báo cập nhật** – báo một lần khi có bản phát hành mới và đưa bạn tới trang tải về.
+- **Cập nhật** – báo một lần khi có bản phát hành mới và cài đặt chỉ với một cú bấm.
 - **Tiếng Anh và tiếng Việt** – chọn ngôn ngữ trong Cài đặt → Chung, hoặc để tự theo Windows. Mọi
   chuỗi chữ đều lấy từ tệp resx, nên thêm ngôn ngữ khác rất dễ.
 
@@ -207,9 +208,9 @@ Chung, Widget, Giao diện và Giới thiệu.
 | Trang | Tùy chọn |
 | --- | --- |
 | General | Khởi động cùng Windows, ngôn ngữ, tạm dừng khi chơi game toàn màn hình |
-| Flyouts | Bật/tắt từng flyout và widget trên thanh tác vụ; vị trí flyout âm lượng, phím khóa và Up Next; thay lớp phủ âm lượng của Windows; độ lệch của widget; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thời gian tự ẩn |
+| Flyouts | Bật/tắt từng flyout và widget trên thanh tác vụ; vị trí flyout âm lượng, phím khóa và Up Next; thay lớp phủ âm lượng của Windows; độ lệch của widget; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số trên thanh tác vụ và dòng cho từng mục; thời gian tự ẩn |
 | Appearance | Chủ đề, chất liệu nền, màn hình sử dụng, vị trí flyout media, bố cục gọn, tốc độ hiệu ứng |
-| About | Phiên bản, kiểm tra cập nhật (bật/tắt, kiểm tra ngay, tải về), thư mục cài đặt, khôi phục mặc định |
+| About | Phiên bản, kiểm tra cập nhật (bật/tắt, kiểm tra ngay, cập nhật ngay), thư mục cài đặt, khôi phục mặc định |
 
 Lỗi được ghi vào `%AppData%\NxtHUD\logs\nxthud.log`.
 
@@ -299,7 +300,7 @@ lại.
   dụng, các biểu tượng có thể đè lên nó trong chốc lát. Widget ẩn với thanh tác vụ dọc, thanh tác vụ tự
   ẩn và ứng dụng toàn màn hình.
 - **Thông số trên thanh tác vụ.** Cũng như widget, bảng thông số là một cửa sổ riêng cạnh khay, không
-  phải một phần của đồng hồ, và nó thu về một dòng, rồi ẩn, khi hết chỗ trống. Nhiệt độ GPU cần driver
+  phải một phần của đồng hồ, và nó bỏ bớt các mục ít quan trọng hơn khi hết chỗ trống. Nhiệt độ GPU cần driver
   đồ họa mới (WDDM 2.5 trở lên); nhiệt độ CPU và ổ đĩa không được hiển thị vì việc đọc chúng cần quyền
   quản trị hoặc driver nhân hệ thống. Số liệu mạng chỉ tính card mạng vật lý, để lưu lượng VPN không bị
   tính hai lần.

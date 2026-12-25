@@ -47,6 +47,7 @@ internal sealed class AppHost : IDisposable
     private static readonly TimeSpan SettingsRetryInterval = TimeSpan.FromSeconds(5);
 
     private readonly GitHubReleaseSource _releaseSource;
+    private readonly UpdateSetup _updateSetup;
     private readonly UpdateSchedule _updateSchedule = new();
     private readonly DispatcherTimer _updateTimer;
     private readonly DispatcherTimer _volumeRetryTimer;
@@ -73,7 +74,11 @@ internal sealed class AppHost : IDisposable
         _volumeRetryTimer.Tick += OnVolumeRetryTimerTick;
         _settingsRetryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = SettingsRetryInterval };
         _settingsRetryTimer.Tick += OnSettingsRetryTimerTick;
-        SettingsViewModel = new SettingsViewModel(Settings, Startup, AppInfo.Version, AppInfo.SettingsPath, Updates, OpenReleasePage);
+        _updateSetup = new UpdateSetup(StartsWithWindows);
+        UpdateInstallation = UpdateSetup.IsInstalled()
+            ? new UpdateInstallation(_updateSetup.DownloadAsync, _updateSetup.RunAsync)
+            : null;
+        SettingsViewModel = new SettingsViewModel(Settings, Startup, AppInfo.Version, AppInfo.SettingsPath, Updates, OpenReleasePage, UpdateInstallation);
 
         Media = new SmtcMediaService(dispatcher);
         Volume = new CoreAudioVolumeService();
@@ -185,6 +190,9 @@ internal sealed class AppHost : IDisposable
     /// <summary>Looks for a newer release on GitHub.</summary>
     internal UpdateChecker Updates { get; }
 
+    /// <summary>Installs that release; null when this copy can't (a portable one).</summary>
+    internal UpdateInstallation? UpdateInstallation { get; }
+
     /// <summary>Asks the taskbar windows to rebuild after waking from sleep or a display change.</summary>
     internal DisplayWakeWatcher DisplayWake { get; }
 
@@ -218,12 +226,25 @@ internal sealed class AppHost : IDisposable
         DisplayWake.RebuildRequested += OnRebuildTaskbarWindows;
         DisplayWake.Start();
 
+        Tray.CanInstallUpdates = UpdateInstallation is not null;
         Tray.UpdateRequested += OnUpdateRequested;
+        Tray.UpdateNoticeClicked += OnUpdateNoticeClicked;
+        if (UpdateInstallation is not null)
+        {
+            UpdateInstallation.PropertyChanged += OnUpdateInstallationChanged;
+        }
+
         Updates.PropertyChanged += OnUpdateStatusChanged;
         _updateTimer.Tick += OnUpdateTimerTick;
         _updateTimer.Start();
 
         _ = StartMediaAsync();
+
+        if (UpdateSetup.JustUpdated())
+        {
+            Log.Info($"Updated to {AppInfo.Version}.");
+            Tray.ShowUpdatedNotice(AppInfo.Version);
+        }
 
         if (loadResult == SettingsLoadResult.Unreadable)
         {
@@ -330,7 +351,14 @@ internal sealed class AppHost : IDisposable
         _updateTimer.Tick -= OnUpdateTimerTick;
         Updates.PropertyChanged -= OnUpdateStatusChanged;
         Tray.UpdateRequested -= OnUpdateRequested;
+        Tray.UpdateNoticeClicked -= OnUpdateNoticeClicked;
+        if (UpdateInstallation is not null)
+        {
+            UpdateInstallation.PropertyChanged -= OnUpdateInstallationChanged;
+        }
+
         _releaseSource.Dispose();
+        _updateSetup.Dispose();
 
         DisplayWake.RebuildRequested -= OnRebuildTaskbarWindows;
         DisplayWake.Dispose();
@@ -672,6 +700,13 @@ internal sealed class AppHost : IDisposable
     private void OnUpdateTimerTick(object? sender, EventArgs e)
     {
         _updateTimer.Interval = UpdateSchedule.CheckInterval;
+
+        // Not at start-up: right after an update, Setup is still on its way out.
+        if (UpdateInstallation?.IsBusy != true)
+        {
+            UpdateSetup.CleanUp();
+        }
+
         if (Settings.Current.CheckForUpdates)
         {
             _ = Updates.CheckAsync();
@@ -716,7 +751,64 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private void OnUpdateRequested(object? sender, EventArgs e) => OpenReleasePage();
+    private void OnUpdateRequested(object? sender, EventArgs e)
+    {
+        if (UpdateInstallation is null)
+        {
+            OpenReleasePage();
+            return;
+        }
+
+        // The About page shows how far the update is.
+        ShowSettings();
+        _settingsWindow?.ShowAbout();
+        SettingsViewModel.InstallUpdateCommand.Execute(null);
+    }
+
+    private void OnUpdateNoticeClicked(object? sender, EventArgs e)
+    {
+        if (UpdateInstallation is null)
+        {
+            OpenReleasePage();
+            return;
+        }
+
+        ShowSettings();
+        _settingsWindow?.ShowAbout();
+    }
+
+    private void OnUpdateInstallationChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(UpdateInstallation.State) || UpdateInstallation is null)
+        {
+            return;
+        }
+
+        switch (UpdateInstallation.State)
+        {
+            case UpdateInstallState.Installing:
+                // Setup is about to close the app; have everything on disk by then.
+                Log.Info($"Installing NxtHUD {Updates.AvailableVersion}.");
+                TryFlushSettings();
+                break;
+
+            case UpdateInstallState.Failed when UpdateInstallation.LastError is { } error:
+                Log.Error("Installing the update failed.", error);
+                break;
+        }
+    }
+
+    private bool StartsWithWindows()
+    {
+        try
+        {
+            return Startup.IsEnabled();
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return Settings.Current.StartWithWindows;
+        }
+    }
 
     /// <summary>Opens the latest release's page in the browser, where the installer is.</summary>
     private static void OpenReleasePage()

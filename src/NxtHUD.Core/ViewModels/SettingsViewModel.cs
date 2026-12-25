@@ -21,10 +21,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settings;
     private readonly IStartupService _startup;
     private readonly UpdateChecker? _updates;
+    private readonly UpdateInstallation? _installation;
 
     private bool _applyingOwnChange;
     private IBluetoothBatterySource? _bluetooth;
     private string? _errorMessage;
+    private string? _installingVersion;
 
     public SettingsViewModel(
         ISettingsService settings,
@@ -32,7 +34,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         string appVersion = "",
         string settingsFilePath = "",
         UpdateChecker? updates = null,
-        Action? openReleasePage = null)
+        Action? openReleasePage = null,
+        UpdateInstallation? installation = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(startup);
@@ -40,11 +43,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         _settings = settings;
         _startup = startup;
         _updates = updates;
+        _installation = installation;
         AppVersion = appVersion;
         SettingsFilePath = settingsFilePath;
 
         ResetToDefaultsCommand = new RelayCommand(ResetToDefaults);
-        CheckForUpdatesNowCommand = new AsyncRelayCommand(CheckForUpdatesNowAsync, () => _updates is not null);
+        CheckForUpdatesNowCommand = new AsyncRelayCommand(CheckForUpdatesNowAsync, () => _updates is not null && !IsInstallingUpdate);
+        InstallUpdateCommand = new RelayCommand(InstallUpdate, () => CanInstallUpdate && !IsInstallingUpdate);
         OpenReleasePageCommand = new RelayCommand(() => openReleasePage?.Invoke());
         _settings.Changed += OnSettingsChanged;
         Localizer.Instance.PropertyChanged += OnLanguageChanged;
@@ -52,6 +57,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         {
             _updates.PropertyChanged += OnUpdatesChanged;
         }
+
+        if (_installation is not null)
+        {
+            _installation.PropertyChanged += OnUpdatesChanged;
+        }
+
+        RefreshStatsItems();
     }
 
     // ----- Updates -----
@@ -67,31 +79,65 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Opens the latest release's page, where the installer is.</summary>
     public IRelayCommand OpenReleasePageCommand { get; }
 
+    /// <summary>Downloads the update and runs its installer, which closes and restarts the app.</summary>
+    public IRelayCommand InstallUpdateCommand { get; }
+
     public bool IsUpdateAvailable => _updates?.Status == UpdateStatus.Available;
 
+    /// <summary>True when the app can install the update itself; a portable copy can't.</summary>
+    public bool CanInstallUpdate => IsUpdateAvailable && _installation is not null;
+
+    /// <summary>True when the user has to download the update.</summary>
+    public bool MustDownloadUpdate => IsUpdateAvailable && _installation is null;
+
+    public bool IsInstallingUpdate => _installation?.IsBusy == true;
+
     /// <summary>One line under the update switch saying what the last check found.</summary>
-    public string UpdateStatusText => _updates?.Status switch
+    public string UpdateStatusText => _installation?.State switch
+    {
+        UpdateInstallState.Downloading => Format("About_Updates_Downloading", _installingVersion, _installation.Percent),
+        UpdateInstallState.Installing => Format("About_Updates_Installing", _installingVersion),
+        UpdateInstallState.Failed when IsUpdateAvailable => Localizer.Instance.Get("About_Updates_InstallFailed"),
+        _ => UpdateCheckText,
+    };
+
+    private string UpdateCheckText => _updates?.Status switch
     {
         UpdateStatus.Checking => Localizer.Instance.Get("About_Updates_Checking"),
         UpdateStatus.UpToDate => Localizer.Instance.Get("About_Updates_UpToDate"),
-        UpdateStatus.Available => string.Format(
-            Localizer.Instance.Culture,
-            Localizer.Instance.Get("About_Updates_Available"),
-            _updates.AvailableVersion),
+        UpdateStatus.Available => Format("About_Updates_Available", _updates.AvailableVersion),
         UpdateStatus.Failed => Localizer.Instance.Get("About_Updates_Failed"),
         _ => Localizer.Instance.Get("About_Updates_Description"),
     };
 
     private Task CheckForUpdatesNowAsync() => _updates?.CheckAsync() ?? Task.CompletedTask;
 
+    private void InstallUpdate()
+    {
+        if (_installation is not null && _updates?.AvailableVersion is { } version)
+        {
+            _installingVersion = version;
+            _ = _installation.InstallAsync(version);
+        }
+    }
+
+    private static string Format(string key, params object?[] values) =>
+        string.Format(Localizer.Instance.Culture, Localizer.Instance.Get(key), values);
+
     private void OnUpdatesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         OnPropertyChanged(nameof(UpdateStatusText));
         OnPropertyChanged(nameof(IsUpdateAvailable));
+        OnPropertyChanged(nameof(CanInstallUpdate));
+        OnPropertyChanged(nameof(MustDownloadUpdate));
+        OnPropertyChanged(nameof(IsInstallingUpdate));
+        InstallUpdateCommand.NotifyCanExecuteChanged();
+        CheckForUpdatesNowCommand.NotifyCanExecuteChanged();
     }
 
     private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        RefreshStatsItems();
         OnPropertyChanged(nameof(UpdateStatusText));
     }
 
@@ -118,8 +164,6 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public IReadOnlyList<VisualizerAlignment> VisualizerAlignments { get; } = Enum.GetValues<VisualizerAlignment>();
 
     public IReadOnlyList<MouseBrand> MouseBrands { get; } = Enum.GetValues<MouseBrand>();
-
-    public IReadOnlyList<StatsBatteryLine> StatsBatteryLines { get; } = Enum.GetValues<StatsBatteryLine>();
 
     public double MaxTaskbarWidgetOffset => AppSettings.MaxTaskbarWidgetOffset;
 
@@ -443,6 +487,11 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         {
             _updates.PropertyChanged -= OnUpdatesChanged;
         }
+
+        if (_installation is not null)
+        {
+            _installation.PropertyChanged -= OnUpdatesChanged;
+        }
     }
 
     /// <summary>
@@ -490,85 +539,120 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.TaskbarStatsEnabled = value);
     }
 
-    public bool StatsShowCpu
-    {
-        get => _settings.Current.StatsShowCpu;
-        set => Apply(s => s.StatsShowCpu = value);
-    }
+    /// <summary>Key of the row that places every Bluetooth device at once.</summary>
+    private const string AllBluetoothKey = "BLUETOOTH";
 
-    public bool StatsShowRam
-    {
-        get => _settings.Current.StatsShowRam;
-        set => Apply(s => s.StatsShowRam = value);
-    }
+    /// <summary>The figures in the order the panel shows them, with their on/off settings.</summary>
+    private static readonly (string Key, string Label, Func<AppSettings, bool> IsShown, Action<AppSettings, bool> SetShown)[] StatsFigures =
+    [
+        (StatsPlacement.CpuKey, "Stats_Cpu", s => s.StatsShowCpu, (s, on) => s.StatsShowCpu = on),
+        (StatsPlacement.RamKey, "Stats_Ram", s => s.StatsShowRam, (s, on) => s.StatsShowRam = on),
+        (StatsPlacement.GpuKey, "Stats_Gpu", s => s.StatsShowGpu, (s, on) => s.StatsShowGpu = on),
+        (StatsPlacement.VramKey, "Stats_Vram", s => s.StatsShowVram, (s, on) => s.StatsShowVram = on),
+        (StatsPlacement.GpuTemperatureKey, "Stats_GpuTemperature", s => s.StatsShowGpuTemperature, (s, on) => s.StatsShowGpuTemperature = on),
+        (StatsPlacement.NetworkKey, "Stats_Network", s => s.StatsShowNetwork, (s, on) => s.StatsShowNetwork = on),
+        (StatsPlacement.DiskKey, "Stats_Disk", s => s.StatsShowDisk, (s, on) => s.StatsShowDisk = on),
+        (StatsPlacement.MouseKey, "Stats_MouseBattery", s => s.StatsShowMouseBattery, (s, on) => s.StatsShowMouseBattery = on),
+        (AllBluetoothKey, "Stats_BluetoothBattery", s => s.StatsShowBluetoothBattery, (s, on) => s.StatsShowBluetoothBattery = on),
+    ];
 
-    public bool StatsShowGpu
-    {
-        get => _settings.Current.StatsShowGpu;
-        set => Apply(s => s.StatsShowGpu = value);
-    }
+    /// <summary>
+    /// What the stats panel can show, each off or on one of its two lines. While Bluetooth
+    /// batteries are on, the connected devices follow, each with a place of its own.
+    /// </summary>
+    public ObservableCollection<StatsItemOption> StatsItems { get; } = new();
 
-    public bool StatsShowVram
+    private void RefreshStatsItems()
     {
-        get => _settings.Current.StatsShowVram;
-        set => Apply(s => s.StatsShowVram = value);
-    }
-
-    public bool StatsShowGpuTemperature
-    {
-        get => _settings.Current.StatsShowGpuTemperature;
-        set => Apply(s => s.StatsShowGpuTemperature = value);
-    }
-
-    public bool StatsShowNetwork
-    {
-        get => _settings.Current.StatsShowNetwork;
-        set => Apply(s => s.StatsShowNetwork = value);
-    }
-
-    public bool StatsShowDisk
-    {
-        get => _settings.Current.StatsShowDisk;
-        set => Apply(s => s.StatsShowDisk = value);
-    }
-
-    public bool StatsShowMouseBattery
-    {
-        get => _settings.Current.StatsShowMouseBattery;
-        set => Apply(s => s.StatsShowMouseBattery = value);
-    }
-
-    public bool StatsShowBluetoothBattery
-    {
-        get => _settings.Current.StatsShowBluetoothBattery;
-        set => Apply(s => s.StatsShowBluetoothBattery = value);
-    }
-
-    /// <summary>Which line of the stats panel batteries go on, unless one has its own line.</summary>
-    public StatsBatteryLine StatsBatteryLine
-    {
-        get => _settings.Current.StatsBatteryLine;
-        set
+        var settings = _settings.Current;
+        var places = StatsPlacement.Parse(settings.StatsBatteryLines);
+        var rows = new List<(string Key, string Name, bool IsDevice, StatsPlace Place)>();
+        foreach (var figure in StatsFigures)
         {
-            // A single change of line for every battery: forget the ones picked one by one.
-            Apply(s =>
+            var place = !figure.IsShown(settings) ? StatsPlace.Off
+                : figure.Key == AllBluetoothKey ? settings.StatsBatteryLine
+                : StatsPlacement.PlaceOf(places, figure.Key, settings.StatsBatteryLine);
+            rows.Add((figure.Key, Localizer.Instance.Get(figure.Label), false, place));
+        }
+
+        if (settings.StatsShowBluetoothBattery)
+        {
+            var hidden = BluetoothBattery.ParseIds(settings.HiddenBluetoothDevices);
+            foreach (var device in _bluetooth?.Devices ?? [])
             {
-                s.StatsBatteryLine = value;
-                s.StatsBatteryLines = string.Empty;
-            });
-            OnPropertyChanged(nameof(MouseBatteryLine));
-            RebuildBluetoothDevices();
+                var place = hidden.Contains(device.Id) ? StatsPlace.Off : StatsPlacement.PlaceOf(places, device.Id, settings.StatsBatteryLine);
+                rows.Add((device.Id, device.Name, true, place));
+            }
+        }
+
+        // Keep the rows that are still right: replacing one would take the keyboard focus away from it.
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (i < StatsItems.Count && StatsItems[i].Key == row.Key)
+            {
+                StatsItems[i].Refresh(row.Name, row.Place);
+                continue;
+            }
+
+            while (StatsItems.Count > i)
+            {
+                StatsItems.RemoveAt(i);
+            }
+
+            StatsItems.Add(new StatsItemOption(row.Key, row.Name, row.IsDevice, row.Place, SetStatsPlace));
+        }
+
+        while (StatsItems.Count > rows.Count)
+        {
+            StatsItems.RemoveAt(rows.Count);
         }
     }
 
-    /// <summary>The stats line the wireless mouse battery goes on.</summary>
-    public StatsBatteryLine MouseBatteryLine
+    private void SetStatsPlace(string key, StatsPlace place)
     {
-        get => BatteryPlacement.LineFor(
-            BatteryPlacement.Parse(_settings.Current.StatsBatteryLines),
-            BatteryPlacement.MouseKey,
-            _settings.Current.StatsBatteryLine);
-        set => Apply(s => s.StatsBatteryLines = BatteryPlacement.Set(s.StatsBatteryLines, BatteryPlacement.MouseKey, value));
+        Apply(
+            s =>
+            {
+                if (key == AllBluetoothKey)
+                {
+                    SetAllBluetooth(s, place);
+                }
+                else if (Array.Find(StatsFigures, f => f.Key == key) is { Key: not null } figure)
+                {
+                    // Switched off, a figure keeps its line for when it comes back.
+                    figure.SetShown(s, place != StatsPlace.Off);
+                    if (place != StatsPlace.Off)
+                    {
+                        s.StatsBatteryLines = StatsPlacement.Set(s.StatsBatteryLines, key, place);
+                    }
+                }
+                else
+                {
+                    // "Off" here only leaves a device out of the panel; its low battery warning stays.
+                    s.StatsBatteryLines = StatsPlacement.Set(s.StatsBatteryLines, key, place);
+                    if (place != StatsPlace.Off)
+                    {
+                        s.HiddenBluetoothDevices = BluetoothBattery.SetHidden(s.HiddenBluetoothDevices, key, hidden: false);
+                    }
+                }
+            },
+            nameof(StatsItems));
+        RebuildBluetoothDevices();
+    }
+
+    private static void SetAllBluetooth(AppSettings settings, StatsPlace place)
+    {
+        settings.StatsShowBluetoothBattery = place != StatsPlace.Off;
+        if (place == StatsPlace.Off || place == settings.StatsBatteryLine)
+        {
+            return;
+        }
+
+        // The mouse battery used to share this default; write its line down before changing it.
+        var mouse = StatsPlacement.PlaceOf(StatsPlacement.Parse(settings.StatsBatteryLines), StatsPlacement.MouseKey, settings.StatsBatteryLine);
+        settings.StatsBatteryLines = StatsPlacement.Set(StatsPlacement.WithoutDevices(settings.StatsBatteryLines), StatsPlacement.MouseKey, mouse);
+        settings.StatsBatteryLine = place;
     }
 
     // ----- Bluetooth battery -----
@@ -626,7 +710,6 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private void RebuildBluetoothDevices()
     {
         var hidden = BluetoothBattery.ParseIds(_settings.Current.HiddenBluetoothDevices);
-        var lines = BatteryPlacement.Parse(_settings.Current.StatsBatteryLines);
         var devices = _bluetooth?.Devices ?? [];
         BluetoothDevices.Clear();
         foreach (var device in devices)
@@ -634,20 +717,19 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             BluetoothDevices.Add(new BluetoothDeviceOption(
                 device,
                 !hidden.Contains(device.Id),
-                SetBluetoothDeviceShown,
-                BatteryPlacement.LineFor(lines, device.Id, _settings.Current.StatsBatteryLine),
-                SetBluetoothDeviceLine));
+                SetBluetoothDeviceShown));
         }
 
         OnPropertyChanged(nameof(HasBluetoothDevices));
         OnPropertyChanged(nameof(HasNoBluetoothDevices));
+        RefreshStatsItems();
     }
 
-    private void SetBluetoothDeviceLine(string id, StatsBatteryLine line) =>
-        Apply(s => s.StatsBatteryLines = BatteryPlacement.Set(s.StatsBatteryLines, id, line), nameof(BluetoothDevices));
-
-    private void SetBluetoothDeviceShown(string id, bool shown) =>
+    private void SetBluetoothDeviceShown(string id, bool shown)
+    {
         Apply(s => s.HiddenBluetoothDevices = BluetoothBattery.SetHidden(s.HiddenBluetoothDevices, id, !shown), nameof(BluetoothDevices));
+        RefreshStatsItems();
+    }
 
     // ----- Mouse battery -----
 
@@ -719,12 +801,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
         // An empty property name tells bindings that every property may have changed.
         OnPropertyChanged(string.Empty);
-        if (e.Previous.HiddenBluetoothDevices != e.Current.HiddenBluetoothDevices
-            || e.Previous.StatsBatteryLines != e.Current.StatsBatteryLines
-            || e.Previous.StatsBatteryLine != e.Current.StatsBatteryLine)
+        if (e.Previous.HiddenBluetoothDevices != e.Current.HiddenBluetoothDevices)
         {
             RebuildBluetoothDevices();
         }
+
+        RefreshStatsItems();
     }
 
     private static bool IsExpectedStartupFailure(Exception ex)

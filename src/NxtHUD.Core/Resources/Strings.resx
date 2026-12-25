@@ -381,7 +381,7 @@
     <value>Figures to show</value>
   </data>
   <data name="Flyouts_StatsItems_Description" xml:space="preserve">
-    <value>GPU memory and temperature only appear when your graphics driver reports them.</value>
+    <value>Pick a line for each one, or switch it off. When the taskbar runs out of space, the less important ones step aside. GPU memory and temperature only appear when your graphics driver reports them.</value>
   </data>
   <data name="Flyouts_StatsInterval_Title" xml:space="preserve">
     <value>Refresh every</value>
@@ -497,16 +497,40 @@
   <data name="BluetoothBattery_Low" xml:space="preserve">
     <value>{0} battery low: {1}%</value>
   </data>
-  <data name="Flyouts_StatsBatteryLine_Label" xml:space="preserve">
-    <value>Batteries on</value>
+  <data name="Stats_Place_Off" xml:space="preserve">
+    <value>Off</value>
   </data>
-  <data name="Flyouts_StatsBatteryEach_Description" xml:space="preserve">
-    <value>Or pick a line for each battery:</value>
+  <data name="Stats_Place_Line1" xml:space="preserve">
+    <value>Line 1</value>
   </data>
-  <data name="Enum_StatsBatteryLine_FirstLine" xml:space="preserve">
-    <value>Line 1 (with CPU)</value>
+  <data name="Stats_Place_Line2" xml:space="preserve">
+    <value>Line 2</value>
   </data>
-  <data name="Enum_StatsBatteryLine_SecondLine" xml:space="preserve">
-    <value>Line 2 (with network)</value>
+  <data name="About_Updates_Install" xml:space="preserve">
+    <value>Update now</value>
+  </data>
+  <data name="About_Updates_WhatsNew" xml:space="preserve">
+    <value>What's new</value>
+  </data>
+  <data name="About_Updates_Downloading" xml:space="preserve">
+    <value>Downloading NxtHUD {0}… {1}%</value>
+  </data>
+  <data name="About_Updates_Installing" xml:space="preserve">
+    <value>Installing NxtHUD {0}. NxtHUD closes and starts again by itself.</value>
+  </data>
+  <data name="About_Updates_InstallFailed" xml:space="preserve">
+    <value>The update didn't go through. Try again, or download it from the release page.</value>
+  </data>
+  <data name="Tray_UpdateInstall" xml:space="preserve">
+    <value>Update to NxtHUD {0}</value>
+  </data>
+  <data name="Tray_UpdateAvailable_InstallText" xml:space="preserve">
+    <value>Click to see it and update.</value>
+  </data>
+  <data name="Tray_Updated_Title" xml:space="preserve">
+    <value>NxtHUD is up to date</value>
+  </data>
+  <data name="Tray_Updated_Text" xml:space="preserve">
+    <value>You're now on version {0}.</value>
   </data>
 </root>
