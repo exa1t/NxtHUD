@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
+using NxtHUD.Core.Localization;
 using NxtHUD.Core.Media;
 using NxtHUD.Core.Settings;
 
@@ -25,6 +27,7 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     private TimeSpan _anchorPosition;
     private DateTimeOffset _anchorTime;
 
+    private bool _isSeeking;
     private bool _isCompact;
     private bool _hasMedia;
     private string _title = string.Empty;
@@ -39,6 +42,12 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     private bool _canGoPrevious;
     private bool _hasTimeline;
     private bool _showTimeline;
+    private bool _canSeek;
+    private bool _hasSeveralPlayers;
+    private bool _canShuffle;
+    private bool _isShuffling;
+    private bool _canRepeat;
+    private MediaRepeatMode _repeatMode;
     private bool _showSourceApp;
     private double _durationSeconds;
     private double _positionSeconds;
@@ -68,6 +77,8 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
         PlayPauseCommand = new AsyncRelayCommand(_media.TogglePlayPauseAsync);
         NextCommand = new AsyncRelayCommand(_media.SkipNextAsync);
         PreviousCommand = new AsyncRelayCommand(_media.SkipPreviousAsync);
+        ShuffleCommand = new AsyncRelayCommand(_media.ToggleShuffleAsync);
+        RepeatCommand = new AsyncRelayCommand(_media.CycleRepeatAsync);
 
         _isCompact = Settings.Current.CompactLayout;
 
@@ -81,6 +92,10 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     public IAsyncRelayCommand NextCommand { get; }
 
     public IAsyncRelayCommand PreviousCommand { get; }
+
+    public IAsyncRelayCommand ShuffleCommand { get; }
+
+    public IAsyncRelayCommand RepeatCommand { get; }
 
     // ----- Layout -----
 
@@ -162,6 +177,42 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
         private set => SetProperty(ref _canGoPrevious, value);
     }
 
+    public bool CanShuffle
+    {
+        get => _canShuffle;
+        private set => SetProperty(ref _canShuffle, value);
+    }
+
+    public bool IsShuffling
+    {
+        get => _isShuffling;
+        private set => SetProperty(ref _isShuffling, value);
+    }
+
+    public bool CanRepeat
+    {
+        get => _canRepeat;
+        private set => SetProperty(ref _canRepeat, value);
+    }
+
+    public MediaRepeatMode RepeatMode
+    {
+        get => _repeatMode;
+        private set => SetProperty(ref _repeatMode, value);
+    }
+
+    // ----- Players -----
+
+    /// <summary>"Auto" and every player there is; the user picks the one to follow.</summary>
+    public ObservableCollection<MediaPlayerOption> Players { get; } = new();
+
+    /// <summary>With a single player there is nothing to pick.</summary>
+    public bool HasSeveralPlayers
+    {
+        get => _hasSeveralPlayers;
+        private set => SetProperty(ref _hasSeveralPlayers, value);
+    }
+
     // ----- Timeline -----
 
     /// <summary>True when the player publishes a track length.</summary>
@@ -171,7 +222,17 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
         private set => SetProperty(ref _hasTimeline, value);
     }
 
-    /// <summary>The progress row is shown when there is a timeline and the layout is not compact.</summary>
+    /// <summary>True when the player lets others change the position.</summary>
+    public bool CanSeek
+    {
+        get => _canSeek;
+        private set => SetProperty(ref _canSeek, value);
+    }
+
+    /// <summary>
+    /// The row with the progress bar, shuffle and repeat is shown when the player offers any of
+    /// them and the layout is not compact.
+    /// </summary>
     public bool ShowTimeline
     {
         get => _showTimeline;
@@ -232,6 +293,58 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     }
 
     /// <summary>
+    /// Shows a position while the user drags along the progress bar. Nothing is sent to the player
+    /// until <see cref="CommitSeekAsync"/>.
+    /// </summary>
+    public void PreviewSeek(double seconds)
+    {
+        if (!CanSeek)
+        {
+            return;
+        }
+
+        _isSeeking = true;
+        var position = TimeSpan.FromSeconds(Math.Clamp(double.IsFinite(seconds) ? seconds : 0, 0, DurationSeconds));
+        PositionSeconds = position.TotalSeconds;
+        PositionText = MediaFormat.FormatTime(position);
+    }
+
+    /// <summary>Jumps to the previewed position. Does nothing if the track changed in the meantime.</summary>
+    public async Task CommitSeekAsync()
+    {
+        if (!_isSeeking)
+        {
+            return;
+        }
+
+        _isSeeking = false;
+        var target = TimeSpan.FromSeconds(PositionSeconds);
+        var before = (Position: _anchorPosition, Time: _anchorTime);
+
+        // Count from the new position right away: players take a moment to report it, and some never do.
+        var now = _clock();
+        _anchorPosition = target;
+        _anchorTime = now;
+
+        if (!await _media.SeekAsync(target) && _anchorPosition == target && _anchorTime == now)
+        {
+            (_anchorPosition, _anchorTime) = before;
+        }
+
+        RefreshPosition();
+    }
+
+    /// <summary>Drops the previewed position and shows the live one again.</summary>
+    public void CancelSeek()
+    {
+        if (_isSeeking)
+        {
+            _isSeeking = false;
+            RefreshPosition();
+        }
+    }
+
+    /// <summary>
     /// Re-estimates the live playback position. Players report their position only
     /// occasionally, so while playing it is extrapolated from the last report.
     /// The window calls this on a slow tick while the flyout is visible.
@@ -243,6 +356,11 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
         {
             PositionSeconds = 0;
             PositionText = string.Empty;
+            return;
+        }
+
+        if (_isSeeking)
+        {
             return;
         }
 
@@ -305,12 +423,21 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
 
     protected override bool IsEnabled(AppSettings settings) => settings.MediaFlyoutEnabled;
 
-    protected override void OnShowing() => RefreshPosition();
+    protected override void OnShowing()
+    {
+        // A drag cut short by the flyout closing must not freeze the bar.
+        _isSeeking = false;
+        RefreshPosition();
+
+        // Texts follow the language, which may have changed since.
+        UpdatePlayers();
+    }
 
     protected override void OnSettingsChanged(SettingsChangedEventArgs e)
     {
         IsCompact = e.Current.CompactLayout;
         UpdateLayoutFlags();
+        UpdatePlayers();
     }
 
     protected override void OnDisposed() => _media.Changed -= OnMediaChanged;
@@ -321,6 +448,12 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     {
         var snapshot = _media.Current;
         UpdateAnchor(_snapshot, snapshot);
+        if (!IsSameTrack(_snapshot, snapshot))
+        {
+            // The position being dragged to belongs to the track before.
+            _isSeeking = false;
+        }
+
         _snapshot = snapshot;
 
         if (snapshot is null || snapshot.PlaybackState == MediaPlaybackState.Closed)
@@ -336,6 +469,11 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
             CanTogglePlayPause = false;
             CanGoNext = false;
             CanGoPrevious = false;
+            CanSeek = false;
+            CanShuffle = false;
+            IsShuffling = false;
+            CanRepeat = false;
+            RepeatMode = MediaRepeatMode.None;
             HasTimeline = false;
             DurationSeconds = 0;
             DurationText = string.Empty;
@@ -356,13 +494,20 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
             CanGoNext = snapshot.CanGoNext;
             CanGoPrevious = snapshot.CanGoPrevious;
 
+            CanShuffle = snapshot.CanShuffle;
+            IsShuffling = snapshot.IsShuffling;
+            CanRepeat = snapshot.CanRepeat;
+            RepeatMode = snapshot.RepeatMode;
+
             var hasTimeline = snapshot.Duration > TimeSpan.Zero;
             HasTimeline = hasTimeline;
+            CanSeek = hasTimeline && snapshot.CanSeek;
             DurationSeconds = hasTimeline ? snapshot.Duration.TotalSeconds : 0;
             DurationText = hasTimeline ? MediaFormat.FormatTime(snapshot.Duration) : string.Empty;
         }
 
         UpdateLayoutFlags();
+        UpdatePlayers();
         RefreshPosition();
 
         if (!HasMedia && IsVisible)
@@ -374,7 +519,53 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
 
     private void UpdateLayoutFlags()
     {
-        ShowTimeline = HasTimeline && !IsCompact;
+        ShowTimeline = (HasTimeline || CanShuffle || CanRepeat) && !IsCompact;
         ShowSourceApp = SourceAppName.Length > 0 && !IsCompact;
     }
+
+    private static bool IsSameTrack(MediaSnapshot? a, MediaSnapshot? b) =>
+        a is not null && b is not null && a.SourceAppId == b.SourceAppId && a.Title == b.Title && a.Artist == b.Artist;
+
+    private void UpdatePlayers()
+    {
+        var pinned = Settings.Current.PinnedMediaSessionId;
+        var players = _media.Players;
+
+        // While the picked player is closed, the app follows whichever is current, which is what "Auto" does.
+        var isAutomatic = pinned is null || !players.Contains(pinned, StringComparer.OrdinalIgnoreCase);
+        var options = new List<(string? AppId, string Name, bool IsSelected)>
+        {
+            (null, Localizer.Instance.Get("Media_Player_Auto"), isAutomatic),
+        };
+        foreach (var appId in players)
+        {
+            var name = MediaFormat.FriendlyAppName(appId);
+            options.Add((
+                appId,
+                name.Length > 0 ? name : Localizer.Instance.Get("Media_Player_Unknown"),
+                string.Equals(appId, pinned, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        // Update in place when the players are the same, so a click does not replace the button under it.
+        if (!options.Select(o => o.AppId).SequenceEqual(Players.Select(p => p.AppId)))
+        {
+            Players.Clear();
+            foreach (var (appId, name, isSelected) in options)
+            {
+                Players.Add(new MediaPlayerOption(appId, name, isSelected, Follow));
+            }
+        }
+        else
+        {
+            for (var i = 0; i < options.Count; i++)
+            {
+                Players[i].Name = options[i].Name;
+                Players[i].IsSelected = options[i].IsSelected;
+            }
+        }
+
+        HasSeveralPlayers = players.Count > 1;
+    }
+
+    private void Follow(string? appId) => Settings.Update(s => s.PinnedMediaSessionId = appId);
 }

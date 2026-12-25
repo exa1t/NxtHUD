@@ -99,8 +99,10 @@ rồi chạy `NxtHUD.exe`.
 ## 🎵 Tính năng
 
 - **Flyout media** – nhấn phím media (phát/tạm dừng, bài tiếp, bài trước, dừng) để xem bài đang
-  phát: ảnh bìa, tên bài, nghệ sĩ, tên trình phát, thanh tiến trình trực tiếp và các nút bài trước /
-  phát-tạm dừng / bài tiếp.
+  phát: ảnh bìa, tên bài, nghệ sĩ, tên trình phát, thanh tiến trình có thể tua và các nút bài trước /
+  phát-tạm dừng / bài tiếp, phát ngẫu nhiên, lặp lại.
+- **Chọn trình phát** – khi mở nhiều trình phát cùng lúc, bạn chọn trình phát mà flyout, widget và
+  phím media sẽ đi theo.
 - **Flyout âm lượng** (tùy chọn) – chỉ báo âm lượng phong cách Fluent cho các phím âm lượng và tắt
   tiếng. Mặc định NxtHUD tự xử lý các phím này, nên lớp phủ âm lượng có sẵn của Windows không hiện
   thêm nữa.
@@ -284,8 +286,9 @@ lại.
   thanh tiến trình chỉ là ước lượng).
 - **"Up Next" hiện lúc chuyển bài, không phải trước đó.** Windows không cho biết hàng chờ của trình
   phát, nên bài tiếp theo chỉ được biết khi nó bắt đầu.
-- **Chưa có tua, trộn bài/lặp lại, chuyển phiên phát hay bộ trộn âm lượng theo ứng dụng.** Flyout đi
-  theo phiên mà Windows coi là hiện tại, và thanh tiến trình chỉ để hiển thị.
+- **Tua, phát ngẫu nhiên và lặp lại tùy vào trình phát.** Nếu trình phát không cung cấp cho Windows,
+  các nút sẽ ẩn và thanh tiến trình chỉ để hiển thị. Trình duyệt thường thiếu một vài chức năng.
+- **Chưa có bộ trộn âm lượng theo ứng dụng.**
 - **Âm lượng thay đổi không qua bàn phím.** Việc thay lớp phủ âm lượng của Windows hoạt động bằng cách
   xử lý các phím âm lượng. Âm lượng đổi theo cách khác (núm vặn phần cứng không gửi phím, thanh trượt
   trên thanh tác vụ, ứng dụng khác) vẫn dùng lớp phủ của Windows.

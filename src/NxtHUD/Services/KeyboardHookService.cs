@@ -14,9 +14,10 @@ namespace NxtHUD.Services;
 /// <remarks>
 /// <para>Windows calls the hook on the thread that installed it (the UI thread) and expects it
 /// to return quickly, so the callback does nothing but queue events.</para>
-/// <para>Media and lock keys are only observed and always passed on. Volume keys are passed on
-/// too unless <see cref="SuppressVolumeKeys"/> is set, in which case the app is expected to
-/// change the volume itself; that is what keeps the built-in Windows volume overlay away.</para>
+/// <para>Lock keys are only observed and always passed on. Volume keys are passed on too unless
+/// <see cref="SuppressVolumeKeys"/> is set, in which case the app is expected to change the volume
+/// itself; that is what keeps the built-in Windows volume overlay away. Media keys are passed on
+/// unless <see cref="TakesMediaKeys"/> says that the app sends them to a player itself.</para>
 /// <para>A hook adds a little work to every keystroke on the system, so it is installed only
 /// while a feature that needs it is switched on.</para>
 /// </remarks>
@@ -32,8 +33,11 @@ internal sealed class KeyboardHookService : IDisposable
     /// <summary>Lock keys currently held down, so auto-repeat does not announce the key again.</summary>
     private readonly HashSet<int> _heldLockKeys = new();
 
-    /// <summary>A mute press this long after the last one is a new press, even if its release was never seen.</summary>
-    private const long MuteRepeatMs = 1500;
+    /// <summary>A press this long after the last one is a new press, even if its release was never seen.</summary>
+    private const long HeldKeyRepeatMs = 1500;
+
+    /// <summary>Media keys that are down and were swallowed, with the time of the last press or repeat.</summary>
+    private readonly Dictionary<int, long> _takenMediaKeys = new();
 
     private bool _muteHeld;
     private long _lastMuteDown;
@@ -47,7 +51,7 @@ internal sealed class KeyboardHookService : IDisposable
     }
 
     /// <summary>Raised on the UI thread, shortly after a media key goes down.</summary>
-    public event EventHandler<MediaKey>? MediaKeyPressed;
+    public event EventHandler<MediaKeyPress>? MediaKeyPressed;
 
     /// <summary>Raised on the UI thread for every volume key press, including auto-repeat except for mute.</summary>
     public event EventHandler<VolumeKey>? VolumeKeyPressed;
@@ -60,6 +64,12 @@ internal sealed class KeyboardHookService : IDisposable
     /// handler of <see cref="VolumeKeyPressed"/> must change the volume itself.
     /// </summary>
     public bool SuppressVolumeKeys { get; set; }
+
+    /// <summary>
+    /// Asked at every press of a media key. When it returns true the key is swallowed, and the
+    /// handler of <see cref="MediaKeyPressed"/> must act on it. Has to be quick.
+    /// </summary>
+    public Func<bool> TakesMediaKeys { get; set; } = () => false;
 
     public bool IsRunning => _hook != IntPtr.Zero;
 
@@ -94,6 +104,7 @@ internal sealed class KeyboardHookService : IDisposable
         NativeMethods.UnhookWindowsHookEx(_hook);
         _hook = IntPtr.Zero;
         _heldLockKeys.Clear();
+        _takenMediaKeys.Clear();
         _muteHeld = false;
     }
 
@@ -121,7 +132,7 @@ internal sealed class KeyboardHookService : IDisposable
         }
 
         var now = Environment.TickCount64;
-        var isRepeat = isDown && _muteHeld && now - _lastMuteDown < MuteRepeatMs;
+        var isRepeat = isDown && _muteHeld && now - _lastMuteDown < HeldKeyRepeatMs;
         _muteHeld = isDown;
         _lastMuteDown = now;
         return isRepeat;
@@ -165,11 +176,37 @@ internal sealed class KeyboardHookService : IDisposable
             return false;
         }
 
-        if (isDown && MediaKeyMap.FromVirtualKey(virtualKey) is MediaKey mediaKey)
+        return MediaKeyMap.FromVirtualKey(virtualKey) is MediaKey mediaKey && HandleMediaKey(virtualKey, mediaKey, isDown);
+    }
+
+    private bool HandleMediaKey(int virtualKey, MediaKey key, bool isDown)
+    {
+        if (!isDown)
         {
-            _dispatcher.InvokeAsync(() => MediaKeyPressed?.Invoke(this, mediaKey));
+            // Swallow the release exactly when the press was, whatever changed in between.
+            return _takenMediaKeys.Remove(virtualKey);
         }
 
-        return false;
+        if (!TakesMediaKeys())
+        {
+            _dispatcher.InvokeAsync(() => MediaKeyPressed?.Invoke(this, new MediaKeyPress(key, IsTaken: false)));
+            return false;
+        }
+
+        // Holding play/pause must not flip it on and off.
+        var now = Environment.TickCount64;
+        var isRepeat = _takenMediaKeys.TryGetValue(virtualKey, out var last) && now - last < HeldKeyRepeatMs;
+        _takenMediaKeys[virtualKey] = now;
+        if (!isRepeat)
+        {
+            _dispatcher.InvokeAsync(() => MediaKeyPressed?.Invoke(this, new MediaKeyPress(key, IsTaken: true)));
+        }
+
+        return true;
     }
 }
+
+/// <summary>A press of a media key.</summary>
+/// <param name="Key">The key.</param>
+/// <param name="IsTaken">True when Windows never saw it, so the app has to act on it.</param>
+internal readonly record struct MediaKeyPress(MediaKey Key, bool IsTaken);

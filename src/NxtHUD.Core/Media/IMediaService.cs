@@ -6,7 +6,13 @@ public interface IMediaService
     /// <summary>The current session, or null when nothing is publishing media info.</summary>
     MediaSnapshot? Current { get; }
 
-    /// <summary>Raised on the UI thread whenever <see cref="Current"/> changes.</summary>
+    /// <summary>
+    /// The app ids of the players there are to follow, in the order they appeared. A player with
+    /// several sessions is listed once.
+    /// </summary>
+    IReadOnlyList<string> Players { get; }
+
+    /// <summary>Raised on the UI thread whenever <see cref="Current"/> or <see cref="Players"/> changes.</summary>
     event EventHandler? Changed;
 
     Task TogglePlayPauseAsync();
@@ -14,6 +20,15 @@ public interface IMediaService
     Task SkipNextAsync();
 
     Task SkipPreviousAsync();
+
+    /// <summary>Jumps to a position in the track. Returns whether the player accepted it.</summary>
+    Task<bool> SeekAsync(TimeSpan position);
+
+    /// <summary>Switches shuffle on or off.</summary>
+    Task ToggleShuffleAsync();
+
+    /// <summary>Goes to the next repeat mode: off, the whole list, the one track, off again.</summary>
+    Task CycleRepeatAsync();
 }
 
 /// <summary>The media keys the app reacts to.</summary>

@@ -533,4 +533,25 @@
   <data name="Tray_Updated_Text" xml:space="preserve">
     <value>You're now on version {0}.</value>
   </data>
+  <data name="Media_Shuffle" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="Media_Repeat_None" xml:space="preserve">
+    <value>Repeat: off</value>
+  </data>
+  <data name="Media_Repeat_List" xml:space="preserve">
+    <value>Repeat: all</value>
+  </data>
+  <data name="Media_Repeat_Track" xml:space="preserve">
+    <value>Repeat: this track</value>
+  </data>
+  <data name="Media_Player_Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Media_Player_Unknown" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="Media_Player_Tooltip" xml:space="preserve">
+    <value>Pick which player to follow</value>
+  </data>
 </root>

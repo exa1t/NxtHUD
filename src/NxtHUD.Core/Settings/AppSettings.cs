@@ -191,8 +191,8 @@ public sealed record AppSettings
     public int StatsIntervalMs { get; set; } = DefaultStatsIntervalMs;
 
     /// <summary>
-    /// App id of the media session the user pinned, or <c>null</c> for "Automatic"
-    /// (follow whichever session Windows considers current).
+    /// App id of the player the user picked in the media flyout, or <c>null</c> for "Automatic"
+    /// (follow whichever one Windows considers current).
     /// </summary>
     public string? PinnedMediaSessionId { get; set; }
 

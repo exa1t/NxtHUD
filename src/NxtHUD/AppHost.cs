@@ -82,7 +82,10 @@ internal sealed class AppHost : IDisposable
 
         Media = new SmtcMediaService(dispatcher);
         Volume = new CoreAudioVolumeService();
-        KeyboardHook = new KeyboardHookService(dispatcher);
+
+        // Windows sends the media keys to the player it considers current. Once the user has picked
+        // another one, the keys should go there too.
+        KeyboardHook = new KeyboardHookService(dispatcher) { TakesMediaKeys = () => Media.IsFollowingPreferred };
 
         Func<bool> isFullscreen = FullscreenDetector.IsFullscreenAppActive;
 
@@ -238,6 +241,7 @@ internal sealed class AppHost : IDisposable
         _updateTimer.Tick += OnUpdateTimerTick;
         _updateTimer.Start();
 
+        Media.PreferredAppId = Settings.Current.PinnedMediaSessionId;
         _ = StartMediaAsync();
 
         if (UpdateSetup.JustUpdated())
@@ -502,7 +506,10 @@ internal sealed class AppHost : IDisposable
     private void UpdateKeyboardHook()
     {
         var settings = Settings.Current;
-        var needed = settings.MediaFlyoutEnabled || settings.VolumeFlyoutEnabled || settings.LockKeysFlyoutEnabled;
+        var needed = settings.MediaFlyoutEnabled
+            || settings.VolumeFlyoutEnabled
+            || settings.LockKeysFlyoutEnabled
+            || settings.PinnedMediaSessionId is not null;
 
         // Only take the volume keys away from Windows if the app can actually change the volume.
         var wanted = settings.VolumeFlyoutEnabled && settings.ReplaceNativeVolumeOverlay;
@@ -550,7 +557,22 @@ internal sealed class AppHost : IDisposable
         }
     }
 
-    private void OnMediaKeyPressed(object? sender, MediaKey key) => MediaFlyout.OnMediaKeyPressed(key);
+    private void OnMediaKeyPressed(object? sender, MediaKeyPress press)
+    {
+        if (press.IsTaken)
+        {
+            // Failures are logged by the service; there is nothing to wait for here.
+            _ = press.Key switch
+            {
+                MediaKey.Next => Media.SkipNextAsync(),
+                MediaKey.Previous => Media.SkipPreviousAsync(),
+                MediaKey.Stop => Media.StopAsync(),
+                _ => Media.TogglePlayPauseAsync(),
+            };
+        }
+
+        MediaFlyout.OnMediaKeyPressed(press.Key);
+    }
 
     private async void OnVolumeKeyPressed(object? sender, VolumeKey key)
     {
@@ -657,6 +679,7 @@ internal sealed class AppHost : IDisposable
 
         UpdateMouseBattery();
         UpdateBluetoothBattery();
+        Media.PreferredAppId = current.PinnedMediaSessionId;
         if (previous.MouseBrand != current.MouseBrand)
         {
             MouseBattery.ReadSoon();
@@ -684,6 +707,7 @@ internal sealed class AppHost : IDisposable
         if (previous.MediaFlyoutEnabled != current.MediaFlyoutEnabled
             || previous.VolumeFlyoutEnabled != current.VolumeFlyoutEnabled
             || previous.LockKeysFlyoutEnabled != current.LockKeysFlyoutEnabled
+            || (previous.PinnedMediaSessionId is null) != (current.PinnedMediaSessionId is null)
             || previous.ReplaceNativeVolumeOverlay != current.ReplaceNativeVolumeOverlay)
         {
             UpdateKeyboardHook();

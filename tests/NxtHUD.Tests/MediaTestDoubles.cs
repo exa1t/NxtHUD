@@ -13,7 +13,24 @@ internal sealed class FakeMediaService : IMediaService
 
     public int SkipPreviousCalls { get; private set; }
 
+    public IReadOnlyList<string> Players { get; private set; } = [];
+
+    public List<TimeSpan> Seeks { get; } = new();
+
+    /// <summary>What <see cref="SeekAsync"/> answers.</summary>
+    public Task<bool> SeekResult { get; set; } = Task.FromResult(true);
+
+    public int ShuffleCalls { get; private set; }
+
+    public int RepeatCalls { get; private set; }
+
     public event EventHandler? Changed;
+
+    public void SetPlayers(params string[] appIds)
+    {
+        Players = appIds;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>Replaces the current session and announces the change, like the real service.</summary>
     public void Set(MediaSnapshot? snapshot)
@@ -37,6 +54,24 @@ internal sealed class FakeMediaService : IMediaService
     public Task SkipPreviousAsync()
     {
         SkipPreviousCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> SeekAsync(TimeSpan position)
+    {
+        Seeks.Add(position);
+        return SeekResult;
+    }
+
+    public Task ToggleShuffleAsync()
+    {
+        ShuffleCalls++;
+        return Task.CompletedTask;
+    }
+
+    public Task CycleRepeatAsync()
+    {
+        RepeatCalls++;
         return Task.CompletedTask;
     }
 }

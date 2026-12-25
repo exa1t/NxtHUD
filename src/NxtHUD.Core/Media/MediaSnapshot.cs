@@ -12,6 +12,14 @@ public enum MediaPlaybackState
     Paused,
 }
 
+/// <summary>What a player repeats.</summary>
+public enum MediaRepeatMode
+{
+    None,
+    List,
+    Track,
+}
+
 /// <summary>
 /// An immutable picture of the current media session at one moment: what is playing,
 /// whether it is playing, where in the track it is and which controls the player offers.
@@ -34,6 +42,17 @@ public sealed record MediaSnapshot
     public bool CanGoNext { get; init; }
 
     public bool CanGoPrevious { get; init; }
+
+    /// <summary>Whether the player lets others change the position.</summary>
+    public bool CanSeek { get; init; }
+
+    public bool CanShuffle { get; init; }
+
+    public bool IsShuffling { get; init; }
+
+    public bool CanRepeat { get; init; }
+
+    public MediaRepeatMode RepeatMode { get; init; }
 
     /// <summary>Playback position as last reported by the player.</summary>
     public TimeSpan Position { get; init; }
