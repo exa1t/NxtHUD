@@ -18,6 +18,12 @@ internal static class NativeMethods
     internal const int GWL_EXSTYLE = -20;
     internal const long WS_EX_TOOLWINDOW = 0x00000080L;
     internal const long WS_EX_NOACTIVATE = 0x08000000L;
+    internal const long WS_EX_TRANSPARENT = 0x00000020L;
+    internal const long WS_EX_LAYERED = 0x00080000L;
+    internal const long WS_CAPTION = 0x00C00000L;
+
+    internal const int SW_HIDE = 0;
+    internal const int SW_SHOWNOACTIVATE = 4;
 
     internal const uint SWP_NOSIZE = 0x0001;
     internal const uint SWP_NOMOVE = 0x0002;
@@ -204,6 +210,14 @@ internal static class NativeMethods
         }
     }
 
+    /// <summary>The window's styles (WS_*).</summary>
+    internal static long GetStyles(IntPtr hWnd) =>
+        IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, GWL_STYLE).ToInt64() : (uint)GetWindowLong32(hWnd, GWL_STYLE);
+
+    /// <summary>The window's extended styles (WS_EX_*).</summary>
+    internal static long GetExtendedStyles(IntPtr hWnd) =>
+        IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, GWL_EXSTYLE).ToInt64() : (uint)GetWindowLong32(hWnd, GWL_EXSTYLE);
+
     internal enum OwnerCheck
     {
         /// <summary>The window was already owned by the expected owner.</summary>
@@ -269,6 +283,14 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassNameW(IntPtr hWnd, [Out] char[] className, int maxCount);

@@ -83,6 +83,7 @@ public partial class TaskbarStatsWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         NativeMethods.AddExtendedStyles(handle, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
         TaskbarWindowRendering.UseSoftware(handle);
+        MinimizeGuard.Watch(this);
     }
 
     /// <summary>Two lines when both have content; otherwise only the one that has.</summary>
