@@ -1,6 +1,5 @@
 using System.Windows.Threading;
 using NxtHUD.Core.Media;
-using NxtHUD.Interop;
 
 namespace NxtHUD.Services;
 
@@ -30,20 +29,5 @@ internal sealed class DispatcherDelayTimer : IDelayTimer
     {
         _timer.Stop();
         Elapsed?.Invoke(this, EventArgs.Empty);
-    }
-}
-
-/// <summary>Tells whether a fullscreen game or app currently owns the screen.</summary>
-internal static class FullscreenDetector
-{
-    /// <summary>
-    /// Asks the shell, which already tracks this to decide when to hold back notifications.
-    /// Covers exclusive-fullscreen games and borderless fullscreen windows.
-    /// </summary>
-    public static bool IsFullscreenAppActive()
-    {
-        var result = NativeMethods.SHQueryUserNotificationState(out var state);
-        return result == 0
-            && (state == NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN || state == NativeMethods.QUNS_BUSY);
     }
 }

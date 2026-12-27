@@ -86,5 +86,6 @@ public partial class TaskbarWidgetWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         NativeMethods.AddExtendedStyles(handle, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
         TaskbarWindowRendering.UseSoftware(handle);
+        MinimizeGuard.Watch(this);
     }
 }

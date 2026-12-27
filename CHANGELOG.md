@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.10.1
+
+- **Fixed: the taskbar panels lost their right and bottom part.** When another program minimized
+  them, as Claude does while it controls the computer, they stayed that way until NxtHUD was
+  restarted. They now go straight back to normal.
+- **Fixed: the taskbar panels and flyouts disappeared while a see-through overlay covered the
+  screen**, such as the border Claude draws while it controls the computer. NxtHUD took it for a
+  fullscreen app. Real fullscreen games and videos still hide them.
+
 ## 1.10.0
 
 - **Seek in the media flyout.** Click the progress bar to jump, or drag along it and let go where

@@ -321,6 +321,7 @@ public class FlyoutWindowBase : Window
         // NOACTIVATE: clicking the flyout never takes focus away from the app in use.
         // TOOLWINDOW: keeps it out of Alt+Tab and the taskbar.
         NativeMethods.AddExtendedStyles(handle, NativeMethods.WS_EX_NOACTIVATE | NativeMethods.WS_EX_TOOLWINDOW);
+        MinimizeGuard.Watch(this);
 
         if (UseSystemBackdrop)
         {
