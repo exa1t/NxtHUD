@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a> · <a href="https://exa1t.github.io/NxtHUD/">Website</a>
 </p>
 
 <p align="center">
