@@ -638,4 +638,22 @@ public class MediaFlyoutViewModelTests
         Assert.Throws<ArgumentNullException>(() => new MediaFlyoutViewModel(_media, null!, _timer));
         Assert.Throws<ArgumentNullException>(() => new MediaFlyoutViewModel(_media, _settings, null!));
     }
+
+    [Fact]
+    public void OpenedFromATaskbar_ItBelongsOnThatDisplayUntilItHides()
+    {
+        var media = new FakeMediaService();
+        var settings = new InMemorySettingsService();
+        media.Set(new MediaSnapshot { Title = "Song", PlaybackState = MediaPlaybackState.Playing });
+        var viewModel = new MediaFlyoutViewModel(media, settings, new FakeDelayTimer());
+
+        viewModel.ToggleAtPointer();
+        Assert.True(viewModel is { IsVisible: true, IsAtPointer: true });
+
+        viewModel.ToggleAtPointer();
+        Assert.True(viewModel is { IsVisible: false, IsAtPointer: false });
+
+        viewModel.OnMediaKeyPressed(MediaKey.PlayPause);
+        Assert.True(viewModel is { IsVisible: true, IsAtPointer: false });
+    }
 }

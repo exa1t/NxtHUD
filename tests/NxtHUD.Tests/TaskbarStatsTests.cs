@@ -295,4 +295,22 @@ public class TaskbarStatsFitTests
     {
         Assert.Null(TaskbarWidgetFit.FindFreeSpanBefore(0, 2400, 2400, [new TaskbarSpan(0, 2400)], Gap));
     }
+
+    [Fact]
+    public void ASecondDisplay_TheSliverBesideTheClockIsNoPlaceForThePanel()
+    {
+        // As measured: icons, then the clock, which ends 10 pixels from the edge.
+        TaskbarSpan[] buttons = [new(-1290, -629), new(-97, -10)];
+
+        Assert.Null(TaskbarWidgetFit.FindFreeSpanBefore(-1920, 0, 0, buttons, 10));
+        Assert.Equal(new TaskbarSpan(-619, -107), TaskbarWidgetFit.FindFreeSpanBefore(-1920, 0, 0, buttons, 10, 30));
+    }
+
+    [Fact]
+    public void ACrowdedTaskbar_ThePanelDoesNotJumpToTheOtherSideOfTheIcons()
+    {
+        TaskbarSpan[] buttons = [new(900, 2170), new(2190, 2400)];
+
+        Assert.Null(TaskbarWidgetFit.FindFreeSpanBefore(0, 2400, 2400, buttons, 10, 30));
+    }
 }

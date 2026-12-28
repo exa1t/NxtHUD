@@ -9,7 +9,7 @@ using NxtHUD.Views;
 namespace NxtHUD.Services;
 
 /// <summary>
-/// Shows the system stats panel on the primary taskbar, in the free space just left of the
+/// Shows the system stats panel on one taskbar, in the free space just left of the
 /// tray (the notification icons and clock), and keeps it there.
 /// </summary>
 /// <remarks>
@@ -24,6 +24,9 @@ internal sealed class TaskbarStatsService : IDisposable
     /// <summary>Gap kept clear on either side of the panel, in device-independent pixels.</summary>
     private const double Gap = 8;
 
+    /// <summary>Widest gap at the right edge of the screen that is ignored, in device-independent pixels.</summary>
+    private const double EdgeSlack = 24;
+
     /// <summary>Space left above and below the panel inside the taskbar, in device-independent pixels.</summary>
     private const double VerticalInset = 2;
 
@@ -36,6 +39,7 @@ internal sealed class TaskbarStatsService : IDisposable
     private IntPtr _ownerTaskbar;
     private bool _started;
     private bool _updatePending;
+    private bool _isWanted = true;
     private readonly TaskbarOwnerKeeper _ownerKeeper = new("taskbar stats");
 
     public TaskbarStatsService(TaskbarStatsViewModel viewModel, TaskbarTracker tracker, TaskbarWidgetService widget, Dispatcher dispatcher)
@@ -44,6 +48,20 @@ internal sealed class TaskbarStatsService : IDisposable
         _tracker = tracker;
         _widget = widget;
         _dispatcher = dispatcher;
+    }
+
+    /// <summary>Whether the user wants it on this taskbar.</summary>
+    public bool IsWanted
+    {
+        get => _isWanted;
+        set
+        {
+            if (_isWanted != value)
+            {
+                _isWanted = value;
+                Update();
+            }
+        }
     }
 
     public void Start()
@@ -121,7 +139,7 @@ internal sealed class TaskbarStatsService : IDisposable
 
     private void Update()
     {
-        if (!_started || !_viewModel.IsVisible)
+        if (!_started || !IsWanted || !_viewModel.IsVisible)
         {
             _tracker.Release(this);
             CloseWindow();
@@ -143,7 +161,7 @@ internal sealed class TaskbarStatsService : IDisposable
 
     private void Place()
     {
-        if (TaskbarTracker.GetState() is not { } taskbar)
+        if (_tracker.GetState() is not { } taskbar)
         {
             CloseWindow();
             return;
@@ -188,8 +206,8 @@ internal sealed class TaskbarStatsService : IDisposable
         _window.SetTaskbarTheme(ThemeService.IsTaskbarDark());
 
         // The widget is our own window, so the button scan does not see it; add it by hand.
-        var obstacles = _widget.OccupiedSpan is { } widget ? buttons.Append(widget) : buttons;
-        var span = TaskbarWidgetFit.FindFreeSpanBefore(rect.Left, rect.Right, rect.Right, obstacles, Gap * scale);
+        var obstacles = _widget.OccupiedSpan is { } widget ? [.. buttons, widget] : buttons;
+        var span = TaskbarWidgetFit.FindFreeSpanBefore(rect.Left, rect.Right, rect.Right, obstacles, Gap * scale, EdgeSlack * scale);
         if (span is null)
         {
             HideWindow();

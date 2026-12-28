@@ -14,34 +14,59 @@ internal static class FullscreenDetector
     /// Covers exclusive-fullscreen games and borderless fullscreen windows. The shell also counts
     /// see-through overlays; those are left out here, see <see cref="FullscreenRule"/>.
     /// </summary>
-    public static bool IsFullscreenAppActive()
+    public static bool IsFullscreenAppActive() => GetReportedState() switch
     {
-        if (NativeMethods.SHQueryUserNotificationState(out var state) != 0)
+        NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN => true,
+        NativeMethods.QUNS_BUSY => !FullscreenRule.IsOnlyOverlays(GetWindows()),
+        _ => false,
+    };
+
+    /// <summary>Whether a fullscreen app covers the display that a taskbar is on.</summary>
+    /// <param name="taskbar">The taskbar.</param>
+    /// <param name="isMain">Whether that is the main display.</param>
+    public static bool IsFullscreenOn(IntPtr taskbar, bool isMain)
+    {
+        if (taskbar == IntPtr.Zero)
         {
             return false;
         }
 
-        return state switch
+        var screen = NativeMethods.MonitorFromWindow(taskbar, NativeMethods.MONITOR_DEFAULTTONEAREST).ToInt64();
+        if (!isMain)
         {
-            NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN => true,
-            NativeMethods.QUNS_BUSY => !FullscreenRule.IsOnlyOverlays(FindScreenCoveringWindows()),
-            _ => false,
-        };
+            return FullscreenRule.IsOnTop(GetWindows(), screen);
+        }
+
+        return GetReportedState() is NativeMethods.QUNS_RUNNING_D3D_FULL_SCREEN or NativeMethods.QUNS_BUSY
+            && FullscreenRule.IsOnMain(GetWindows(), screen);
     }
 
-    private static List<ScreenCoveringWindow> FindScreenCoveringWindows()
+    private static int GetReportedState() =>
+        NativeMethods.SHQueryUserNotificationState(out var state) == 0 ? state : 0;
+
+    /// <summary>The windows on screen, the one in front first.</summary>
+    private static List<StackedWindow> GetWindows()
     {
-        var found = new List<ScreenCoveringWindow>();
+        var found = new List<StackedWindow>();
         EnumWindows(
             (window, _) =>
             {
-                if (IsWindowVisible(window) && CoversItsScreen(window) && !IsCloaked(window) && !IsDesktop(window))
+                if (IsWindowVisible(window)
+                    && !NativeMethods.IsIconic(window)
+                    && NativeMethods.GetWindowRect(window, out var rect)
+                    && rect is { Width: > 0, Height: > 0 }
+                    && !IsCloaked(window)
+                    && NativeMethods.GetClassName(window) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"))
                 {
                     var styles = NativeMethods.GetExtendedStyles(window);
-                    found.Add(new ScreenCoveringWindow(
+                    var monitor = NativeMethods.MonitorFromWindow(window, NativeMethods.MONITOR_DEFAULTTONEAREST);
+                    found.Add(new StackedWindow(
+                        monitor.ToInt64(),
+                        Covers(rect, monitor),
                         (styles & NativeMethods.WS_EX_TRANSPARENT) != 0 && (styles & NativeMethods.WS_EX_LAYERED) != 0,
                         (styles & NativeMethods.WS_EX_NOACTIVATE) == 0,
-                        IsZoomed(window) && (NativeMethods.GetStyles(window) & NativeMethods.WS_CAPTION) == NativeMethods.WS_CAPTION));
+                        (NativeMethods.GetStyles(window) & NativeMethods.WS_CAPTION) == NativeMethods.WS_CAPTION,
+                        IsZoomed(window)));
                 }
 
                 return true;
@@ -50,22 +75,19 @@ internal static class FullscreenDetector
         return found;
     }
 
-    private static bool CoversItsScreen(IntPtr window)
+    private static bool Covers(NativeMethods.RECT rect, IntPtr monitor)
     {
-        if (!NativeMethods.GetWindowRect(window, out var rect))
-        {
-            return false;
-        }
-
-        var screen = ScreenHelper.GetDisplayOfWindow(window).Bounds;
-        return rect.Left <= screen.X && rect.Top <= screen.Y && rect.Right >= screen.Right && rect.Bottom >= screen.Bottom;
+        var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        return NativeMethods.GetMonitorInfo(monitor, ref info)
+            && rect.Left <= info.rcMonitor.Left
+            && rect.Top <= info.rcMonitor.Top
+            && rect.Right >= info.rcMonitor.Right
+            && rect.Bottom >= info.rcMonitor.Bottom;
     }
 
     /// <summary>Windows on another virtual desktop and suspended Store apps are "visible" but not shown.</summary>
     private static bool IsCloaked(IntPtr window) =>
         DwmGetWindowAttribute(window, DWMWA_CLOAKED, out var cloaked, sizeof(int)) == 0 && cloaked != 0;
-
-    private static bool IsDesktop(IntPtr window) => NativeMethods.GetClassName(window) is "Progman" or "WorkerW";
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 

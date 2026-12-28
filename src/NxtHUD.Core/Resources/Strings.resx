@@ -82,6 +82,9 @@
   <data name="Flyouts_Section_Behavior" xml:space="preserve">
     <value>Behavior</value>
   </data>
+  <data name="Taskbar_Display_Tooltip" xml:space="preserve">
+    <value>Which displays' taskbars it goes on. Other displays need "Show my taskbar on all displays" in Windows' taskbar settings.</value>
+  </data>
   <data name="Taskbar_Section_Widget" xml:space="preserve">
     <value>Now playing</value>
   </data>
@@ -313,6 +316,15 @@
   </data>
   <data name="Enum_FlyoutPosition_BottomRight" xml:space="preserve">
     <value>Bottom right</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_Main" xml:space="preserve">
+    <value>Main display</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_Others" xml:space="preserve">
+    <value>Other displays</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_All" xml:space="preserve">
+    <value>All displays</value>
   </data>
   <data name="Enum_FlyoutDisplay_Primary" xml:space="preserve">
     <value>Primary display</value>

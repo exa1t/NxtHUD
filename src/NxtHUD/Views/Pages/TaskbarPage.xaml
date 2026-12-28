@@ -23,7 +23,17 @@
                     <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_TaskbarWidget_Description}" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding TaskbarWidgetEnabled, Mode=TwoWay}" />
+            <StackPanel Orientation="Horizontal">
+                <ComboBox
+                    MinWidth="150"
+                    Margin="0,0,12,0"
+                    IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}"
+                    ItemTemplate="{StaticResource OptionItemTemplate}"
+                    ItemsSource="{Binding TaskbarDisplays, Mode=OneTime}"
+                    SelectedItem="{Binding TaskbarWidgetDisplay, Mode=TwoWay}"
+                    ToolTip="{loc:Loc Taskbar_Display_Tooltip}" />
+                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding TaskbarWidgetEnabled, Mode=TwoWay}" />
+            </StackPanel>
         </ui:CardControl>
 
         <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}">
@@ -150,7 +160,17 @@
                     <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_TaskbarStats_Description}" />
                 </StackPanel>
             </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding TaskbarStatsEnabled, Mode=TwoWay}" />
+            <StackPanel Orientation="Horizontal">
+                <ComboBox
+                    MinWidth="150"
+                    Margin="0,0,12,0"
+                    IsEnabled="{Binding TaskbarStatsEnabled, Mode=OneWay}"
+                    ItemTemplate="{StaticResource OptionItemTemplate}"
+                    ItemsSource="{Binding TaskbarDisplays, Mode=OneTime}"
+                    SelectedItem="{Binding TaskbarStatsDisplay, Mode=TwoWay}"
+                    ToolTip="{loc:Loc Taskbar_Display_Tooltip}" />
+                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding TaskbarStatsEnabled, Mode=TwoWay}" />
+            </StackPanel>
         </ui:CardControl>
 
         <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarStatsEnabled, Mode=OneWay}">

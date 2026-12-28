@@ -276,6 +276,17 @@ public sealed class MediaFlyoutViewModel : FlyoutViewModelBase
     /// <summary>Call when the user presses a media key.</summary>
     public void OnMediaKeyPressed(MediaKey key) => TryShow();
 
+    /// <summary>As <see cref="Toggle"/>, on the display with the pointer: for clicks on the taskbar widget.</summary>
+    public void ToggleAtPointer()
+    {
+        if (!IsVisible)
+        {
+            IsAtPointer = HasMedia;
+        }
+
+        Toggle();
+    }
+
     /// <summary>
     /// Shows the flyout if it is hidden and hides it if it is showing. Used for an explicit
     /// request (a click on the taskbar widget), so it works even when key presses do not show it.

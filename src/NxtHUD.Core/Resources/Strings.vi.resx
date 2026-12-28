@@ -80,6 +80,9 @@
   <data name="Flyouts_Section_Behavior" xml:space="preserve">
     <value>Hoạt động</value>
   </data>
+  <data name="Taskbar_Display_Tooltip" xml:space="preserve">
+    <value>Hiện trên taskbar của màn hình nào. Với các màn hình khác, cần bật "Show my taskbar on all displays" trong cài đặt taskbar của Windows.</value>
+  </data>
   <data name="Taskbar_Section_Widget" xml:space="preserve">
     <value>Đang phát</value>
   </data>
@@ -311,6 +314,15 @@
   </data>
   <data name="Enum_FlyoutPosition_BottomRight" xml:space="preserve">
     <value>Dưới cùng bên phải</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_Main" xml:space="preserve">
+    <value>Màn hình chính</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_Others" xml:space="preserve">
+    <value>Các màn hình khác</value>
+  </data>
+  <data name="Enum_TaskbarDisplay_All" xml:space="preserve">
+    <value>Mọi màn hình</value>
   </data>
   <data name="Enum_FlyoutDisplay_Primary" xml:space="preserve">
     <value>Màn hình chính</value>

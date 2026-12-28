@@ -5,7 +5,7 @@ using NxtHUD.Interop;
 namespace NxtHUD.Services;
 
 /// <summary>What the things NxtHUD puts on the taskbar need to know about it right now.</summary>
-/// <param name="Handle">The primary taskbar window.</param>
+/// <param name="Handle">The taskbar window.</param>
 /// <param name="Rect">Its bounds, in physical pixels.</param>
 /// <param name="Scale">Its display's scale factor (1.0 at 100%).</param>
 /// <param name="HasRoom">
@@ -15,7 +15,7 @@ namespace NxtHUD.Services;
 internal readonly record struct TaskbarState(IntPtr Handle, NativeMethods.RECT Rect, double Scale, bool HasRoom);
 
 /// <summary>
-/// Keeps track of the primary taskbar for the taskbar widget and the stats panel: re-checks it
+/// Keeps track of one taskbar for the taskbar widget and the stats panel on it: re-checks it
 /// on a slow timer, and scans where its own buttons are, so both can stay out of their way.
 /// </summary>
 /// <remarks>
@@ -25,16 +25,21 @@ internal readonly record struct TaskbarState(IntPtr Handle, NativeMethods.RECT R
 /// </remarks>
 internal sealed class TaskbarTracker : IDisposable
 {
-    private const string TaskbarWindowClass = "Shell_TrayWnd";
-
     private readonly Dispatcher _dispatcher;
+    private readonly Func<IntPtr> _findTaskbar;
+    private readonly bool _isMain;
     private readonly DispatcherTimer _timer;
     private readonly HashSet<object> _users = new();
     private bool _scanning;
 
-    public TaskbarTracker(Dispatcher dispatcher)
+    /// <param name="dispatcher">The UI thread's.</param>
+    /// <param name="findTaskbar">Returns the taskbar's window, or zero while there is none.</param>
+    /// <param name="isMain">Whether it is the main display's taskbar.</param>
+    public TaskbarTracker(Dispatcher dispatcher, Func<IntPtr> findTaskbar, bool isMain)
     {
         _dispatcher = dispatcher;
+        _findTaskbar = findTaskbar;
+        _isMain = isMain;
         _timer = new DispatcherTimer(DispatcherPriority.Background, dispatcher)
         {
             Interval = TimeSpan.FromMilliseconds(1500),
@@ -70,10 +75,10 @@ internal sealed class TaskbarTracker : IDisposable
         }
     }
 
-    /// <summary>Reads the primary taskbar's current state, or null when there is no taskbar (Explorer restarting).</summary>
-    public static TaskbarState? GetState()
+    /// <summary>Reads the taskbar's current state, or null when there is no taskbar (Explorer restarting).</summary>
+    public TaskbarState? GetState()
     {
-        var taskbar = NativeMethods.FindWindow(TaskbarWindowClass, null);
+        var taskbar = _findTaskbar();
         if (taskbar == IntPtr.Zero || !NativeMethods.GetWindowRect(taskbar, out var rect))
         {
             return null;
@@ -83,7 +88,7 @@ internal sealed class TaskbarTracker : IDisposable
         var isHorizontal = rect.Width > rect.Height;
         var visibleHeight = Math.Min(rect.Bottom, display.Bounds.Bottom) - Math.Max(rect.Top, display.Bounds.Y);
         var isOnScreen = visibleHeight >= rect.Height / 2.0;
-        var hasRoom = isHorizontal && isOnScreen && !FullscreenDetector.IsFullscreenAppActive();
+        var hasRoom = isHorizontal && isOnScreen && !FullscreenDetector.IsFullscreenOn(taskbar, _isMain);
 
         return new TaskbarState(taskbar, rect, display.Scale, hasRoom);
     }
@@ -99,7 +104,7 @@ internal sealed class TaskbarTracker : IDisposable
     {
         // While a fullscreen game or app covers the taskbar the widget and stats are hidden
         // anyway, so leave Explorer alone; the last known layout is kept for when it ends.
-        if (!FullscreenDetector.IsFullscreenAppActive())
+        if (!FullscreenDetector.IsFullscreenOn(_findTaskbar(), _isMain))
         {
             ScanButtons();
         }
@@ -115,7 +120,7 @@ internal sealed class TaskbarTracker : IDisposable
             return;
         }
 
-        var taskbar = NativeMethods.FindWindow(TaskbarWindowClass, null);
+        var taskbar = _findTaskbar();
         if (taskbar == IntPtr.Zero || !NativeMethods.GetWindowRect(taskbar, out var rect))
         {
             return;

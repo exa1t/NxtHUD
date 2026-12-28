@@ -44,10 +44,17 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
         {
             if (SetProperty(ref _isVisible, value) && !value)
             {
+                IsAtPointer = false;
                 OnHidden();
             }
         }
     }
+
+    /// <summary>
+    /// True while the flyout was opened by a click on something on one of the taskbars: it then
+    /// belongs on that display, whatever the display setting says.
+    /// </summary>
+    public bool IsAtPointer { get; protected set; }
 
     protected ISettingsService Settings { get; }
 

@@ -83,6 +83,12 @@ public static class TaskbarWidgetFit
     /// <paramref name="preferredRight"/>: the mirror image of <see cref="FindFreeSpan"/>, for
     /// something that sits against the tray (the notification icons and clock).
     /// </summary>
+    /// <param name="taskbarLeft">Left edge of the taskbar.</param>
+    /// <param name="taskbarRight">Right edge of the taskbar.</param>
+    /// <param name="preferredRight">Where the thing would like to end.</param>
+    /// <param name="obstacles">The taskbar's own buttons.</param>
+    /// <param name="gap">Space to keep clear on either side.</param>
+    /// <param name="edgeSlack">A gap this wide between the last button and the right edge is ignored.</param>
     /// <returns>
     /// The free stretch, or <see langword="null"/> when there is none. Buttons at the preferred
     /// position (the tray, when it is the right end of the taskbar) push it to the left of them.
@@ -91,9 +97,17 @@ public static class TaskbarWidgetFit
         double taskbarLeft,
         double taskbarRight,
         double preferredRight,
-        IEnumerable<TaskbarSpan> obstacles,
-        double gap)
+        IReadOnlyCollection<TaskbarSpan> obstacles,
+        double gap,
+        double edgeSlack = 0)
     {
+        // A button that all but reaches the edge ends the free space there. On a second display
+        // the clock leaves a few pixels next to it, which are no place for anything.
+        foreach (var button in obstacles.Where(o => o.Right < taskbarRight && taskbarRight - o.Right <= edgeSlack))
+        {
+            preferredRight = Math.Min(preferredRight, button.Right);
+        }
+
         // Mirror everything around zero, reuse FindFreeSpan, and mirror the answer back.
         var mirrored = obstacles.Select(o => new TaskbarSpan(-o.Right, -o.Left));
         var span = FindFreeSpan(-taskbarRight, -taskbarLeft, -Math.Min(preferredRight, taskbarRight), mirrored, gap);

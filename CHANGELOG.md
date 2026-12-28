@@ -2,6 +2,11 @@
 
 ## 2.1.0 (in development)
 
+- **The taskbar panels work on every display.** Put the now-playing widget and the stats on the main
+  display's taskbar, on the other displays', or on all of them. Each has its own setting in
+  Settings → Taskbar. A click on the widget opens the media flyout on that display.
+- **A fullscreen app only hides the panels on its own display.** The stats stay on the second screen
+  while you play on the first.
 - **Fixed: a slow audio device could freeze NxtHUD.** The volume keys and the volume bar no longer
   wait for Windows. If a device takes longer than a second, Windows gets the volume keys back until
   it answers.

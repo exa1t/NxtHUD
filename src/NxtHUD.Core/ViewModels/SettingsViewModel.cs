@@ -159,6 +159,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public IReadOnlyList<FlyoutDisplay> Displays { get; } = Enum.GetValues<FlyoutDisplay>();
 
+    public IReadOnlyList<TaskbarDisplay> TaskbarDisplays { get; } = Enum.GetValues<TaskbarDisplay>();
+
     public IReadOnlyList<VisualizerColorMode> VisualizerColorModes { get; } = Enum.GetValues<VisualizerColorMode>();
 
     public IReadOnlyList<VisualizerAlignment> VisualizerAlignments { get; } = Enum.GetValues<VisualizerAlignment>();
@@ -370,6 +372,18 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     {
         get => _settings.Current.TaskbarWidgetEnabled;
         set => Apply(s => s.TaskbarWidgetEnabled = value);
+    }
+
+    public TaskbarDisplay TaskbarWidgetDisplay
+    {
+        get => _settings.Current.TaskbarWidgetDisplay;
+        set => Apply(s => s.TaskbarWidgetDisplay = value);
+    }
+
+    public TaskbarDisplay TaskbarStatsDisplay
+    {
+        get => _settings.Current.TaskbarStatsDisplay;
+        set => Apply(s => s.TaskbarStatsDisplay = value);
     }
 
     public FlyoutPosition VolumePosition

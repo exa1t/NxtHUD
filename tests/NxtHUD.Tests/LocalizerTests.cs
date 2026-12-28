@@ -17,6 +17,7 @@ public class LocalizerTests
             typeof(AnimationSpeed),
             typeof(FlyoutPosition),
             typeof(FlyoutDisplay),
+            typeof(TaskbarDisplay),
             typeof(VisualizerColorMode),
             typeof(VisualizerAlignment),
         };

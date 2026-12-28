@@ -141,13 +141,11 @@ internal sealed class AppHost : IDisposable
         };
 
         Spectrum = new LoopbackSpectrumSource(dispatcher);
-        TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.Toggle, Spectrum);
-        TaskbarTracker = new TaskbarTracker(dispatcher);
-        TaskbarWidgetHost = new TaskbarWidgetService(TaskbarWidget, Settings, TaskbarTracker);
+        TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.ToggleAtPointer, Spectrum);
 
         Stats = new SystemStatsSource(dispatcher);
         TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, ReceiverMouseBattery, BluetoothBattery);
-        TaskbarStatsHost = new TaskbarStatsService(TaskbarStats, TaskbarTracker, TaskbarWidgetHost, dispatcher);
+        TaskbarPanels = new TaskbarPanels(TaskbarWidget, TaskbarStats, Settings, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
 
@@ -191,17 +189,13 @@ internal sealed class AppHost : IDisposable
 
     public TaskbarWidgetViewModel TaskbarWidget { get; }
 
-    public TaskbarWidgetService TaskbarWidgetHost { get; }
-
-    /// <summary>Follows the taskbar and its buttons for the widget and the stats panel.</summary>
-    internal TaskbarTracker TaskbarTracker { get; }
-
     /// <summary>CPU, memory, GPU, network and disk figures for the stats panel.</summary>
     internal SystemStatsSource Stats { get; }
 
     public TaskbarStatsViewModel TaskbarStats { get; }
 
-    internal TaskbarStatsService TaskbarStatsHost { get; }
+    /// <summary>The widget and the stats panel on every taskbar that has them.</summary>
+    internal TaskbarPanels TaskbarPanels { get; }
 
     /// <summary>Looks for a newer release on GitHub.</summary>
     internal UpdateChecker Updates { get; }
@@ -237,8 +231,7 @@ internal sealed class AppHost : IDisposable
         UpdateKeyboardHook();
         _ = CheckVolumeAsync();
 
-        TaskbarWidgetHost.Start();
-        TaskbarStatsHost.Start();
+        TaskbarPanels.Start();
         UpdateMouseBattery();
         UpdateBluetoothBattery();
         DisplayWake.RebuildRequested += OnRebuildTaskbarWindows;
@@ -331,9 +324,7 @@ internal sealed class AppHost : IDisposable
 
     private void OnRebuildTaskbarWindows(object? sender, EventArgs e)
     {
-        // Widget first: the stats panel places itself around the widget.
-        TaskbarWidgetHost.Rebuild();
-        TaskbarStatsHost.Rebuild();
+        TaskbarPanels.Rebuild();
 
         // Flyout windows are kept between shows; build them again too.
         foreach (var presenter in _presenters)
@@ -382,15 +373,13 @@ internal sealed class AppHost : IDisposable
 
         DisplayWake.RebuildRequested -= OnRebuildTaskbarWindows;
         DisplayWake.Dispose();
-        TaskbarStatsHost.Dispose();
+        TaskbarPanels.Dispose();
         TaskbarStats.Dispose();
         Stats.Dispose();
         ReceiverMouseBattery.Dispose();
         MouseBattery.Dispose();
         BluetoothBattery.Dispose();
-        TaskbarWidgetHost.Dispose();
         TaskbarWidget.Dispose();
-        TaskbarTracker.Dispose();
         Spectrum.Dispose();
 
         foreach (var presenter in _presenters)

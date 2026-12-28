@@ -9,7 +9,7 @@ using NxtHUD.Views;
 namespace NxtHUD.Services;
 
 /// <summary>
-/// Shows the now-playing widget on the primary taskbar while the view model says it should
+/// Shows the now-playing widget on one taskbar while the view model says it should
 /// be visible, and keeps it in place.
 /// </summary>
 /// <remarks>
@@ -41,6 +41,8 @@ internal sealed class TaskbarWidgetService : IDisposable
     private bool _started;
     private TaskbarSpan? _occupiedSpan;
     private bool _layoutHasVisualizer;
+    private bool _isWanted = true;
+    private bool _isVisualizerShown;
     private readonly TaskbarOwnerKeeper _ownerKeeper = new("taskbar widget");
 
     public TaskbarWidgetService(TaskbarWidgetViewModel viewModel, ISettingsService settings, TaskbarTracker tracker)
@@ -48,6 +50,37 @@ internal sealed class TaskbarWidgetService : IDisposable
         _viewModel = viewModel;
         _settings = settings;
         _tracker = tracker;
+    }
+
+    /// <summary>Raised when <see cref="IsVisualizerShown"/> changes.</summary>
+    public event EventHandler? VisualizerShownChanged;
+
+    /// <summary>Whether this widget's visualizer bars can be seen right now.</summary>
+    public bool IsVisualizerShown
+    {
+        get => _isVisualizerShown;
+        private set
+        {
+            if (_isVisualizerShown != value)
+            {
+                _isVisualizerShown = value;
+                VisualizerShownChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    /// <summary>Whether the user wants it on this taskbar.</summary>
+    public bool IsWanted
+    {
+        get => _isWanted;
+        set
+        {
+            if (_isWanted != value)
+            {
+                _isWanted = value;
+                Update();
+            }
+        }
     }
 
     /// <summary>Raised when <see cref="OccupiedSpan"/> changes.</summary>
@@ -138,10 +171,11 @@ internal sealed class TaskbarWidgetService : IDisposable
     /// <summary>Brings the widget in line with the view model and the taskbar's current state.</summary>
     private void Update()
     {
-        if (!_started || !_viewModel.IsVisible)
+        if (!_started || !IsWanted || !_viewModel.IsVisible)
         {
             _tracker.Release(this);
             CloseWindow();
+            IsVisualizerShown = false;
             return;
         }
 
@@ -158,13 +192,12 @@ internal sealed class TaskbarWidgetService : IDisposable
             CloseWindow();
         }
 
-        // No need to listen to the audio for bars nobody can see.
-        _viewModel.IsVisualizerOnScreen = _layoutHasVisualizer && _window is { IsVisible: true };
+        IsVisualizerShown = _layoutHasVisualizer && _window is { IsVisible: true };
     }
 
     private void Place()
     {
-        if (TaskbarTracker.GetState() is not { } taskbar)
+        if (_tracker.GetState() is not { } taskbar)
         {
             CloseWindow();
             return;

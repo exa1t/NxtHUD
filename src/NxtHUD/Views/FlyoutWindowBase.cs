@@ -146,6 +146,9 @@ public class FlyoutWindowBase : Window
         }
     }
 
+    /// <summary>The display a click on a taskbar opened the flyout on; it stays there however the pointer moves.</summary>
+    private DisplayInfo? _openedOn;
+
     private bool UseSystemBackdrop => _context.UseSystemBackdrop;
 
     /// <summary>
@@ -169,6 +172,8 @@ public class FlyoutWindowBase : Window
 
         if (!IsVisible)
         {
+            _openedOn = null;
+
             // Size and place the window before it becomes visible, so it never flashes
             // somewhere else first.
             FitHeightToContent(measureFirst: true);
@@ -484,7 +489,9 @@ public class FlyoutWindowBase : Window
     private void UpdateRestPosition(IntPtr handle)
     {
         var settings = _context.Settings.Current;
-        var display = ScreenHelper.GetTargetDisplay(settings.Display);
+        var display = _viewModel.IsAtPointer
+            ? _openedOn ??= ScreenHelper.GetTargetDisplay(FlyoutDisplay.Cursor)
+            : ScreenHelper.GetTargetDisplay(settings.Display);
 
         // Once the window is on screen its real pixel size is known; before that, estimate it
         // from the size in device-independent pixels and the target display's scale.

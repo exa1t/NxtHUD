@@ -112,6 +112,9 @@ public sealed record AppSettings
     /// <summary>Show the volume of single apps below the system volume in the volume flyout.</summary>
     public bool VolumeMixerOpen { get; set; }
 
+    /// <summary>Which taskbars the widget goes on.</summary>
+    public TaskbarDisplay TaskbarWidgetDisplay { get; set; } = TaskbarDisplay.Main;
+
     /// <summary>Distance of the taskbar widget from the left end of the taskbar.</summary>
     public int TaskbarWidgetOffset { get; set; }
 
@@ -133,6 +136,9 @@ public sealed record AppSettings
 
     /// <summary>Show CPU, memory, GPU, network and disk figures in the free space of the taskbar.</summary>
     public bool TaskbarStatsEnabled { get; set; }
+
+    /// <summary>Which taskbars the stats go on.</summary>
+    public TaskbarDisplay TaskbarStatsDisplay { get; set; } = TaskbarDisplay.Main;
 
     public bool StatsShowCpu { get; set; } = true;
 
@@ -247,6 +253,16 @@ public sealed record AppSettings
         if (!Enum.IsDefined(Display))
         {
             Display = FlyoutDisplay.Primary;
+        }
+
+        if (!Enum.IsDefined(TaskbarWidgetDisplay))
+        {
+            TaskbarWidgetDisplay = TaskbarDisplay.Main;
+        }
+
+        if (!Enum.IsDefined(TaskbarStatsDisplay))
+        {
+            TaskbarStatsDisplay = TaskbarDisplay.Main;
         }
 
         if (!Enum.IsDefined(VolumePosition))

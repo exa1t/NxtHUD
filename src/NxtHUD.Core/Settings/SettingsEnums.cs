@@ -68,6 +68,18 @@ public enum FlyoutDisplay
     ActiveWindow,
 }
 
+/// <summary>Which displays' taskbars something goes on, when Windows shows a taskbar on each.</summary>
+public enum TaskbarDisplay
+{
+    /// <summary>The main display.</summary>
+    Main,
+
+    /// <summary>The other displays; the main one while there are none.</summary>
+    Others,
+
+    All,
+}
+
 /// <summary>Where the taskbar visualizer takes its bar colour from.</summary>
 public enum VisualizerColorMode
 {

@@ -17,6 +17,9 @@ namespace NxtHUD.Services;
 /// </remarks>
 internal static class TaskbarButtonScanner
 {
+    /// <summary>UI Automation can fail when two threads make their first call at once, one for each display.</summary>
+    private static readonly object s_oneAtATime = new();
+
     private static bool s_loggedFailure;
 
     /// <summary>
@@ -24,6 +27,14 @@ internal static class TaskbarButtonScanner
     /// <see langword="null"/> when the taskbar could not be read.
     /// </summary>
     public static IReadOnlyList<TaskbarSpan>? Scan(IntPtr taskbar, double taskbarTop, double taskbarBottom, double taskbarWidth)
+    {
+        lock (s_oneAtATime)
+        {
+            return ScanNow(taskbar, taskbarTop, taskbarBottom, taskbarWidth);
+        }
+    }
+
+    private static IReadOnlyList<TaskbarSpan>? ScanNow(IntPtr taskbar, double taskbarTop, double taskbarBottom, double taskbarWidth)
     {
         try
         {
