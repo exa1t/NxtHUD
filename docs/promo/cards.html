@@ -76,19 +76,17 @@
   }
 
   /*
-    Small screenshots sit on a glass panel at their exact native size. The page renders at 2x,
-    so each screen pixel becomes exactly 2x2 output pixels; "pixelated" copies them as they are
-    instead of smoothing, which keeps the text crisp. Never stretch these to fit: a fractional
-    scale is what makes them blurry.
+    Small pictures sit on a glass panel at the size the app shows them. The files hold four pixels
+    for each of those (the app's own windows drawn at 4x, not screenshots; the taskbar strips are
+    vectors), so they stay sharp here at 2x. "width" on the img is the app's size: keep it when
+    replacing a picture, and never use a 1x screenshot, which can only be stretched.
   */
   .shot.panel {
     align-self: center; height: 260px; padding: 0 28px; border-radius: 22px;
     background: linear-gradient(145deg, rgba(167,155,255,.14), rgba(94,227,240,.08));
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), 0 24px 60px rgba(0,0,0,.35);
   }
-  .shot.panel img { width: auto; max-width: none; max-height: none; image-rendering: pixelated; }
-  /* Vector strips have no pixels to keep: let them render at full sharpness. */
-  .shot.panel img[src$=".svg"] { image-rendering: auto; }
+  .shot.panel img { max-width: none; max-height: none; }
 
   /* The mixer is almost as tall as the card. */
   .shot.panel.tall { height: auto; padding: 14px 28px; }
@@ -103,7 +101,7 @@
   .feature.stacked .shot.panel { flex: none; align-self: center; height: auto; padding: 30px 34px; }
   /* A full-window screenshot is larger than the card: scale it down (smoothly) to the panel's width. */
   .feature.stacked .shot.panel.fit { align-self: stretch; padding: 22px; }
-  .shot.panel.fit img { width: 100%; image-rendering: auto; border-radius: 10px; }
+  .shot.panel.fit img { width: 100%; border-radius: 10px; }
 
   /* Banner: logo and name centred over the glow, the hero screenshot below. */
   .banner { flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -147,7 +145,7 @@
       <li>Turn it on or off in Settings</li>
     </ul>
   </div>
-  <div class="shot panel"><img src="../screenshots/up-next-flyout.png" alt=""></div>
+  <div class="shot panel"><img src="../screenshots/up-next-flyout.png" width="300" alt=""></div>
 </section>
 
 <section class="card feature" id="volume">
@@ -157,10 +155,10 @@
     <ul>
       <li>Replaces the stock Windows volume overlay</li>
       <li>One arrow opens a mixer for all your apps</li>
-      <li>Switch between speakers and headphones right there</li>
+      <li>Pick your speakers and microphone right there</li>
     </ul>
   </div>
-  <div class="shot panel tall"><img src="../screenshots/volume-mixer.png" alt=""></div>
+  <div class="shot panel tall"><img src="../screenshots/volume-mixer.png" width="320" alt=""></div>
 </section>
 
 <section class="card feature" id="lockkeys">
@@ -172,7 +170,7 @@
       <li>Small, quick and never steals focus</li>
     </ul>
   </div>
-  <div class="shot panel"><img src="../screenshots/lock-keys-flyout.png" alt=""></div>
+  <div class="shot panel"><img src="../screenshots/lock-keys-flyout.png" width="240" alt=""></div>
 </section>
 
 <section class="card feature" id="widget">
@@ -185,7 +183,7 @@
       <li>Shrinks to fit around your taskbar icons</li>
     </ul>
   </div>
-  <div class="shot panel"><img src="../screenshots/taskbar-widget.png" alt=""></div>
+  <div class="shot panel"><img src="../screenshots/taskbar-widget.png" width="302" alt=""></div>
 </section>
 
 <section class="card feature stacked" id="stats">
