@@ -44,6 +44,9 @@ internal sealed class AppHost : IDisposable
     /// <summary>Longest wait before taking the volume keys back after changing the volume failed.</summary>
     private static readonly TimeSpan LongestVolumeRetry = TimeSpan.FromMinutes(5);
 
+    /// <summary>How often to look whether the microphone was muted or unmuted elsewhere, while that is shown.</summary>
+    private static readonly TimeSpan MicrophoneInterval = TimeSpan.FromSeconds(2);
+
     /// <summary>How long a volume key may take before Windows gets the keys back.</summary>
     private static readonly TimeSpan VolumeKeyPatience = TimeSpan.FromSeconds(1);
 
@@ -64,6 +67,9 @@ internal sealed class AppHost : IDisposable
     /// <summary>Whether the app can change the volume; until it is known, the keys stay with Windows.</summary>
     private bool _volumeWorks;
     private bool _volumeKeysLost;
+
+    private readonly HotkeyService _microphoneHotkey = new();
+    private readonly DispatcherTimer _microphoneTimer;
 
     private TimeSpan _nextVolumeRetry = VolumeRetryInterval;
     private SettingsWindow? _settingsWindow;
@@ -103,7 +109,14 @@ internal sealed class AppHost : IDisposable
         Func<bool> isFullscreen = FullscreenDetector.IsFullscreenAppActive;
 
         MediaFlyout = new MediaFlyoutViewModel(Media, Settings, new DispatcherDelayTimer(dispatcher), null, isFullscreen);
-        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), new AudioOutputService(_audioWorker));
+        Microphone = new MicrophoneFlyoutViewModel(
+            new CoreAudioMicrophoneService(_volumeWorker),
+            Settings,
+            new DispatcherDelayTimer(dispatcher),
+            Localizer.Instance,
+            isFullscreen);
+        _microphoneTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = MicrophoneInterval };
+        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), new AudioDeviceService(_audioWorker, CoreAudio.DataFlowRender), new AudioDeviceService(_audioWorker, CoreAudio.DataFlowCapture), Microphone);
         LockKeysFlyout = new LockKeysFlyoutViewModel(
             IsLockKeyOn,
             Settings,
@@ -130,12 +143,13 @@ internal sealed class AppHost : IDisposable
             BluetoothBattery,
             new DispatcherDelayTimer(dispatcher));
 
-        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout);
+        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone);
         _presenters = new[]
         {
             new FlyoutPresenter(MediaFlyout, () => new MediaFlyoutWindow(MediaFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(VolumeFlyout, () => new VolumeFlyoutWindow(VolumeFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(LockKeysFlyout, () => new LockKeysFlyoutWindow(LockKeysFlyout, CreateFlyoutContext())),
+            new FlyoutPresenter(Microphone, () => new MicrophoneFlyoutWindow(Microphone, CreateFlyoutContext())),
             new FlyoutPresenter(UpNextFlyout, () => new UpNextFlyoutWindow(UpNextFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(MouseBatteryFlyout, () => new MouseBatteryFlyoutWindow(MouseBatteryFlyout, CreateFlyoutContext())),
         };
@@ -144,7 +158,7 @@ internal sealed class AppHost : IDisposable
         TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.ToggleAtPointer, Spectrum);
 
         Stats = new SystemStatsSource(dispatcher);
-        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, ReceiverMouseBattery, BluetoothBattery);
+        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, ReceiverMouseBattery, BluetoothBattery, Microphone);
         TaskbarPanels = new TaskbarPanels(TaskbarWidget, TaskbarStats, Settings, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
@@ -170,6 +184,9 @@ internal sealed class AppHost : IDisposable
     public VolumeFlyoutViewModel VolumeFlyout { get; }
 
     public LockKeysFlyoutViewModel LockKeysFlyout { get; }
+
+    /// <summary>Whether the microphone is muted, for the flyout, the mixer, the taskbar and the tray menu.</summary>
+    public MicrophoneFlyoutViewModel Microphone { get; }
 
     public UpNextFlyoutViewModel UpNextFlyout { get; }
 
@@ -230,6 +247,14 @@ internal sealed class AppHost : IDisposable
         KeyboardHook.LockKeyPressed += OnLockKeyPressed;
         UpdateKeyboardHook();
         _ = CheckVolumeAsync();
+
+        Microphone.PropertyChanged += OnMicrophoneChanged;
+        Tray.MicrophoneRequested += OnMicrophoneRequested;
+        Tray.MenuOpening += OnTrayMenuOpening;
+        _microphoneHotkey.Pressed += OnMicrophoneRequested;
+        _microphoneTimer.Tick += OnMicrophoneTimerTick;
+        UpdateMicrophoneHotkey();
+        _ = Microphone.RefreshAsync();
 
         TaskbarPanels.Start();
         UpdateMouseBattery();
@@ -353,6 +378,13 @@ internal sealed class AppHost : IDisposable
 
         // Unhook first: the volume keys must work normally again the moment the app stops handling them.
         KeyboardHook.Dispose();
+        _microphoneHotkey.Pressed -= OnMicrophoneRequested;
+        _microphoneHotkey.Dispose();
+        _microphoneTimer.Stop();
+        _microphoneTimer.Tick -= OnMicrophoneTimerTick;
+        Microphone.PropertyChanged -= OnMicrophoneChanged;
+        Tray.MicrophoneRequested -= OnMicrophoneRequested;
+        Tray.MenuOpening -= OnTrayMenuOpening;
 
         _volumeRetryTimer.Stop();
         _volumeRetryTimer.Tick -= OnVolumeRetryTimerTick;
@@ -401,6 +433,7 @@ internal sealed class AppHost : IDisposable
         _audioWorker.Dispose();
         _volumeWorker.Dispose();
         LockKeysFlyout.Dispose();
+        Microphone.Dispose();
         UpNextFlyout.Dispose();
         MouseBatteryFlyout.Dispose();
         Media.Dispose();
@@ -680,6 +713,33 @@ internal sealed class AppHost : IDisposable
         return (NativeMethods.GetKeyState(SystemKeyMap.ToVirtualKey(key)) & 1) != 0;
     }
 
+    // ----- Microphone -----
+
+    private void UpdateMicrophoneHotkey()
+    {
+        SettingsViewModel.IsMicrophoneHotkeyTaken = !_microphoneHotkey.Set(Hotkey.Parse(Settings.Current.MicrophoneHotkey));
+        UpdateMicrophoneTimer();
+    }
+
+    /// <summary>Other apps can mute it too. Only looks while someone uses the feature.</summary>
+    private void UpdateMicrophoneTimer() =>
+        _microphoneTimer.IsEnabled = Settings.Current.MicrophoneHotkey.Length > 0 || Microphone.IsMuted;
+
+    private void OnMicrophoneRequested(object? sender, EventArgs e) => _ = Microphone.ToggleAsync(showFlyout: true);
+
+    private void OnTrayMenuOpening(object? sender, EventArgs e) => _ = Microphone.RefreshAsync();
+
+    private void OnMicrophoneTimerTick(object? sender, EventArgs e) => _ = Microphone.RefreshAsync();
+
+    private void OnMicrophoneChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MicrophoneFlyoutViewModel.IsMuted) or nameof(MicrophoneFlyoutViewModel.IsAvailable))
+        {
+            Tray.IsMicrophoneMuted = Microphone.IsAvailable ? Microphone.IsMuted : null;
+            UpdateMicrophoneTimer();
+        }
+    }
+
     // ----- Settings and tray -----
 
     /// <summary>Asks the mouse for its battery only while the stats panel shows it or the warning is on.</summary>
@@ -720,6 +780,11 @@ internal sealed class AppHost : IDisposable
         if (previous.MouseBrand != current.MouseBrand)
         {
             MouseBattery.ReadSoon();
+        }
+
+        if (previous.MicrophoneHotkey != current.MicrophoneHotkey)
+        {
+            UpdateMicrophoneHotkey();
         }
 
         if (previous.Language != current.Language)

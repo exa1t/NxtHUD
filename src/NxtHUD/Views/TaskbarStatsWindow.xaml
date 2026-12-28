@@ -38,8 +38,29 @@
                     Visibility="Collapsed" />
             </StackPanel>
         </Grid.ToolTip>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- Only while the microphone is muted; a click unmutes it. -->
+        <Border
+            x:Name="MutedMicrophone"
+            Padding="8,0,4,0"
+            Background="#01FFFFFF"
+            MouseLeftButtonUp="OnMicrophoneClicked"
+            ToolTip="{loc:Loc Microphone_Toggle}"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="MutedMicrophoneIcon"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{loc:Loc Microphone_Muted}"
+                FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                FontSize="16"
+                Text="&#xF781;" />
+        </Border>
         <StackPanel
             x:Name="LinesPanel"
+            Grid.Column="1"
             Margin="6,0,6,0"
             HorizontalAlignment="Right"
             VerticalAlignment="Center">

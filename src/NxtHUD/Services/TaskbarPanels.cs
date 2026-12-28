@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Threading;
 using NxtHUD.Core.Flyouts;
 using NxtHUD.Core.Settings;
@@ -51,6 +52,7 @@ internal sealed class TaskbarPanels : IDisposable
         _started = true;
         Add(IntPtr.Zero);
         _settings.Changed += OnSettingsChanged;
+        _stats.PropertyChanged += OnStatsChanged;
         Sync();
     }
 
@@ -75,6 +77,7 @@ internal sealed class TaskbarPanels : IDisposable
     {
         _started = false;
         _settings.Changed -= OnSettingsChanged;
+        _stats.PropertyChanged -= OnStatsChanged;
         _timer.Stop();
         _timer.Tick -= OnTimerTick;
         foreach (var bar in _bars)
@@ -86,6 +89,15 @@ internal sealed class TaskbarPanels : IDisposable
     }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e) => Sync();
+
+    /// <summary>The panel can appear for a muted microphone while the stats are off.</summary>
+    private void OnStatsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TaskbarStatsViewModel.IsVisible))
+        {
+            Sync();
+        }
+    }
 
     private void OnTimerTick(object? sender, EventArgs e) => Sync();
 
@@ -99,7 +111,7 @@ internal sealed class TaskbarPanels : IDisposable
 
         var settings = _settings.Current;
         var needsOthers = (settings.TaskbarWidgetEnabled && settings.TaskbarWidgetDisplay != TaskbarDisplay.Main)
-            || (settings.TaskbarStatsEnabled && settings.TaskbarStatsDisplay != TaskbarDisplay.Main);
+            || (_stats.IsVisible && settings.TaskbarStatsDisplay != TaskbarDisplay.Main);
         _timer.IsEnabled = needsOthers;
 
         var others = needsOthers ? FindOtherTaskbars() : [];

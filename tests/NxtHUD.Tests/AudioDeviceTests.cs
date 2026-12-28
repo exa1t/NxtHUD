@@ -4,11 +4,11 @@ using NxtHUD.Core.ViewModels;
 
 namespace NxtHUD.Tests;
 
-public sealed class AudioOutputTests : IDisposable
+public sealed class AudioDeviceTests : IDisposable
 {
-    private sealed class FakeOutputs : IAudioOutputService
+    private sealed class FakeOutputs : IAudioDeviceService
     {
-        public List<AudioOutput> Devices { get; set; } = new();
+        public List<AudioDevice> Devices { get; set; } = new();
 
         public bool Refuses { get; set; }
 
@@ -18,10 +18,10 @@ public sealed class AudioOutputTests : IDisposable
 
         public Action? Switched { get; set; }
 
-        public Task<IReadOnlyList<AudioOutput>> GetOutputsAsync()
+        public Task<IReadOnlyList<AudioDevice>> GetDevicesAsync()
         {
             Reads++;
-            return Task.FromResult<IReadOnlyList<AudioOutput>>(Devices.ToList());
+            return Task.FromResult<IReadOnlyList<AudioDevice>>(Devices.ToList());
         }
 
         public Task<bool> SetDefaultAsync(string id) => Task.FromResult(SetDefault(id));
@@ -59,8 +59,8 @@ public sealed class AudioOutputTests : IDisposable
         }
     }
 
-    private static readonly AudioOutput Speakers = new("s", "Speakers", AudioOutputKind.Speakers, true);
-    private static readonly AudioOutput Headset = new("h", "Headset", AudioOutputKind.Headset, false);
+    private static readonly AudioDevice Speakers = new("s", "Speakers", AudioDeviceKind.Speakers, true);
+    private static readonly AudioDevice Headset = new("h", "Headset", AudioDeviceKind.Headset, false);
 
     private readonly FakeVolumeService _volume = new();
     private readonly FakeMixer _mixer = new();
@@ -68,7 +68,7 @@ public sealed class AudioOutputTests : IDisposable
     private readonly InMemorySettingsService _settings = new();
     private readonly VolumeFlyoutViewModel _viewModel;
 
-    public AudioOutputTests()
+    public AudioDeviceTests()
     {
         _settings.Update(s => s.VolumeFlyoutEnabled = true);
         _viewModel = new VolumeFlyoutViewModel(_volume, _settings, new FakeDelayTimer(), null, _mixer, _outputs);
@@ -84,7 +84,7 @@ public sealed class AudioOutputTests : IDisposable
         _viewModel.ToggleMixerCommand.Execute(null);
     }
 
-    private void Pick(string id) => _viewModel.Outputs.Single(option => option.Id == id).SelectCommand.Execute(null);
+    private void Pick(string id) => _viewModel.Output!.Options.Single(option => option.Id == id).SelectCommand.Execute(null);
 
     [Fact]
     public void Devices_are_not_read_while_the_mixer_is_closed()
@@ -93,7 +93,7 @@ public sealed class AudioOutputTests : IDisposable
         _viewModel.RefreshMixer();
 
         Assert.Equal(0, _outputs.Reads);
-        Assert.False(_viewModel.HasOutputChoice);
+        Assert.False(_viewModel.Output!.HasChoice);
     }
 
     [Fact]
@@ -101,10 +101,10 @@ public sealed class AudioOutputTests : IDisposable
     {
         Open();
 
-        Assert.True(_viewModel.HasOutputChoice);
-        Assert.False(_viewModel.IsOutputListOpen);
-        Assert.Equal("Speakers", _viewModel.CurrentOutput?.Name);
-        Assert.Equal(AudioOutputOption.HeadsetGlyph, _viewModel.Outputs[1].Glyph);
+        Assert.True(_viewModel.Output!.HasChoice);
+        Assert.False(_viewModel.Output!.IsListOpen);
+        Assert.Equal("Speakers", _viewModel.Output!.Current?.Name);
+        Assert.Equal(AudioDeviceOption.HeadsetGlyph, _viewModel.Output!.Options[1].Glyph);
     }
 
     [Fact]
@@ -116,15 +116,15 @@ public sealed class AudioOutputTests : IDisposable
             _volume.State = new VolumeState(0.2, false);
             _mixer.Apps = [new AppVolume("game", "Game", null, 1.0, false, true)];
         };
-        _viewModel.ToggleOutputListCommand.Execute(null);
-        Assert.True(_viewModel.IsOutputListOpen);
+        _viewModel.Output!.ToggleListCommand.Execute(null);
+        Assert.True(_viewModel.Output!.IsListOpen);
 
         Pick("h");
 
         Assert.Equal(["h"], _outputs.Picked);
-        Assert.Equal("Headset", _viewModel.CurrentOutput?.Name);
-        Assert.False(_viewModel.Outputs[0].IsDefault);
-        Assert.False(_viewModel.IsOutputListOpen);
+        Assert.Equal("Headset", _viewModel.Output!.Current?.Name);
+        Assert.False(_viewModel.Output!.Options[0].IsDefault);
+        Assert.False(_viewModel.Output!.IsListOpen);
         Assert.Equal(20, _viewModel.Percent);
         Assert.Equal("Game", Assert.Single(_viewModel.Apps).Name);
     }
@@ -133,65 +133,65 @@ public sealed class AudioOutputTests : IDisposable
     public void Picking_the_device_in_use_only_folds_the_list()
     {
         Open();
-        _viewModel.ToggleOutputListCommand.Execute(null);
+        _viewModel.Output!.ToggleListCommand.Execute(null);
 
         Pick("s");
 
         Assert.Empty(_outputs.Picked);
-        Assert.False(_viewModel.IsOutputListOpen);
+        Assert.False(_viewModel.Output!.IsListOpen);
     }
 
     [Fact]
     public void A_refused_switch_leaves_everything_as_it_was()
     {
         Open();
-        _viewModel.ToggleOutputListCommand.Execute(null);
+        _viewModel.Output!.ToggleListCommand.Execute(null);
         _outputs.Refuses = true;
 
         Pick("h");
 
-        Assert.Equal("Speakers", _viewModel.CurrentOutput?.Name);
-        Assert.True(_viewModel.IsOutputListOpen);
+        Assert.Equal("Speakers", _viewModel.Output!.Current?.Name);
+        Assert.True(_viewModel.Output!.IsListOpen);
     }
 
     [Fact]
     public void Unplugging_the_last_other_device_takes_the_choice_away()
     {
         Open();
-        _viewModel.ToggleOutputListCommand.Execute(null);
+        _viewModel.Output!.ToggleListCommand.Execute(null);
         var changed = new List<string?>();
-        _viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        _viewModel.Output!.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         _outputs.Devices = [Speakers];
         _viewModel.RefreshMixer();
 
-        Assert.False(_viewModel.HasOutputChoice);
-        Assert.False(_viewModel.IsOutputListOpen);
-        Assert.Contains(nameof(VolumeFlyoutViewModel.HasOutputChoice), changed);
+        Assert.False(_viewModel.Output!.HasChoice);
+        Assert.False(_viewModel.Output!.IsListOpen);
+        Assert.Contains(nameof(AudioDeviceChoice.HasChoice), changed);
     }
 
     [Fact]
     public void A_switch_made_elsewhere_shows_without_rebuilding_the_list()
     {
         Open();
-        var before = _viewModel.Outputs[1];
+        var before = _viewModel.Output!.Options[1];
 
         _outputs.SetDefault("h");
         _viewModel.RefreshMixer();
 
-        Assert.Same(before, _viewModel.Outputs[1]);
-        Assert.Same(before, _viewModel.CurrentOutput);
+        Assert.Same(before, _viewModel.Output!.Options[1]);
+        Assert.Same(before, _viewModel.Output!.Current);
     }
 
     [Fact]
     public void Closing_the_mixer_folds_the_list()
     {
         Open();
-        _viewModel.ToggleOutputListCommand.Execute(null);
+        _viewModel.Output!.ToggleListCommand.Execute(null);
 
         _viewModel.ToggleMixerCommand.Execute(null);
         _viewModel.ToggleMixerCommand.Execute(null);
 
-        Assert.False(_viewModel.IsOutputListOpen);
+        Assert.False(_viewModel.Output!.IsListOpen);
     }
 }

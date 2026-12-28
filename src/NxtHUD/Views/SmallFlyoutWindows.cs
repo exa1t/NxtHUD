@@ -39,6 +39,19 @@ public partial class VolumeFlyoutWindow : FlyoutWindowBase
     }
 }
 
+/// <summary>The microphone flyout: whether it is muted. It appears where the lock keys flyout does.</summary>
+public partial class MicrophoneFlyoutWindow : FlyoutWindowBase
+{
+    private const double CardWidth = 240;
+
+    public MicrophoneFlyoutWindow(MicrophoneFlyoutViewModel viewModel, FlyoutWindowContext context)
+    {
+        Configure(viewModel, context, CardWidth, settings => FlyoutPlacement.Split(settings.LockKeysPosition));
+        InitializeComponent();
+        BuildChrome();
+    }
+}
+
 /// <summary>The lock keys flyout: which of Caps/Num/Scroll Lock was toggled, and its new state.</summary>
 public partial class LockKeysFlyoutWindow : FlyoutWindowBase
 {

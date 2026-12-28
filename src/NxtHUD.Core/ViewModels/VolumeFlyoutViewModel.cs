@@ -27,7 +27,6 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
 
     private readonly IVolumeService _volume;
     private readonly IAudioMixerService? _mixer;
-    private readonly IAudioOutputService? _outputs;
 
     /// <summary>Goes up with everything that makes a read under way out of date.</summary>
     private int _changes;
@@ -42,8 +41,6 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
     private int? _nextLevel;
     private bool _isMixerOpen;
     private bool _isMixerEmpty;
-    private bool _isOutputListOpen;
-    private AudioOutputOption? _currentOutput;
     private bool _isAvailable;
     private int _percent;
     private bool _isMuted;
@@ -55,16 +52,19 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         IDelayTimer hideTimer,
         Func<bool>? isFullscreenAppActive = null,
         IAudioMixerService? mixer = null,
-        IAudioOutputService? outputs = null)
+        IAudioDeviceService? outputs = null,
+        IAudioDeviceService? inputs = null,
+        MicrophoneFlyoutViewModel? microphone = null)
         : base(settings, hideTimer, isFullscreenAppActive)
     {
         ArgumentNullException.ThrowIfNull(volume);
         _volume = volume;
         _mixer = mixer;
-        _outputs = outputs;
         ToggleMuteCommand = new RelayCommand(ToggleMute);
         ToggleMixerCommand = new RelayCommand(() => SetMixerOpen(!IsMixerOpen));
-        ToggleOutputListCommand = new RelayCommand(() => IsOutputListOpen = !IsOutputListOpen);
+        Output = outputs is null ? null : new AudioDeviceChoice(outputs, OnDeviceSwitched);
+        Microphone = microphone;
+        Input = inputs is null ? null : new AudioDeviceChoice(inputs, OnDeviceSwitched);
         _isMixerOpen = mixer is not null && settings.Current.VolumeMixerOpen;
     }
 
@@ -72,9 +72,6 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
 
     /// <summary>Opens or closes the mixer below the system volume; the choice is remembered.</summary>
     public IRelayCommand ToggleMixerCommand { get; }
-
-    /// <summary>Unfolds or folds the list of playback devices.</summary>
-    public IRelayCommand ToggleOutputListCommand { get; }
 
     public bool HasMixer => _mixer is not null;
 
@@ -94,25 +91,14 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         private set => SetProperty(ref _isMixerEmpty, value);
     }
 
-    /// <summary>The connected playback devices, read while the mixer is open.</summary>
-    public ObservableCollection<AudioOutputOption> Outputs { get; } = new();
+    /// <summary>Where sound goes; null when it cannot be chosen.</summary>
+    public AudioDeviceChoice? Output { get; }
 
-    /// <summary>The device sound goes to, or null when unknown.</summary>
-    public AudioOutputOption? CurrentOutput
-    {
-        get => _currentOutput;
-        private set => SetProperty(ref _currentOutput, value);
-    }
+    /// <summary>The microphone; null when it cannot be chosen.</summary>
+    public AudioDeviceChoice? Input { get; }
 
-    /// <summary>Whether there is a device to switch to.</summary>
-    public bool HasOutputChoice => Outputs.Count > 1;
-
-    /// <summary>Whether the list of devices is unfolded. Not remembered: picking one folds it again.</summary>
-    public bool IsOutputListOpen
-    {
-        get => _isOutputListOpen;
-        private set => SetProperty(ref _isOutputListOpen, value);
-    }
+    /// <summary>Whether the microphone is muted, for the button next to <see cref="Input"/>.</summary>
+    public MicrophoneFlyoutViewModel? Microphone { get; }
 
     /// <summary>False when there is no playback device to report on.</summary>
     public bool IsAvailable
@@ -268,13 +254,14 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
 
         _isReading = true;
         var changes = _changes;
-        var reading = ReadAsync(_mixer, _outputs);
+        var reading = ReadAsync(_mixer);
+        _ = Microphone?.RefreshAsync();
         if (patience > TimeSpan.Zero)
         {
             Task.WaitAny([reading], patience);
         }
 
-        var (apps, outputs) = await reading;
+        var (apps, outputs, inputs) = await reading;
         if (changes != _changes)
         {
             // Read before the user moved a slider or closed the mixer; the next one has it right.
@@ -282,17 +269,21 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         }
 
         _isReading = false;
-        ShowOutputs(outputs);
+        Output?.Show(outputs);
+        Input?.Show(inputs);
         ShowApps(_mixer, apps);
     }
 
-    private static async Task<(IReadOnlyList<AppVolume> Apps, IReadOnlyList<AudioOutput> Outputs)> ReadAsync(
-        IAudioMixerService mixer,
-        IAudioOutputService? outputs)
+    private async Task<(IReadOnlyList<AppVolume> Apps, IReadOnlyList<AudioDevice> Outputs, IReadOnlyList<AudioDevice> Inputs)> ReadAsync(
+        IAudioMixerService mixer)
     {
-        var devices = outputs?.GetOutputsAsync();
+        var outputs = Output?.ReadAsync();
+        var inputs = Input?.ReadAsync();
         var apps = await mixer.GetAppsAsync().ConfigureAwait(false);
-        return (apps, devices is null ? [] : await devices.ConfigureAwait(false));
+        return (
+            apps,
+            outputs is null ? [] : await outputs.ConfigureAwait(false),
+            inputs is null ? [] : await inputs.ConfigureAwait(false));
     }
 
     /// <summary>Makes a read that is still under way count for nothing, and lets a new one start.</summary>
@@ -359,7 +350,7 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         Refresh();
         if (!IsVisible)
         {
-            IsOutputListOpen = false;
+            FoldLists();
 
             // A fresh list, so that what is playing now comes first.
             StartMixer();
@@ -389,7 +380,7 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
     private void ApplyMixerOpen(bool open)
     {
         IsMixerOpen = _mixer is not null && open;
-        IsOutputListOpen = false;
+        FoldLists();
         if (!IsMixerOpen)
         {
             Apps.Clear();
@@ -415,54 +406,29 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         _mixer?.Release();
     }
 
-    private void ShowOutputs(IReadOnlyList<AudioOutput> outputs)
+    /// <summary>
+    /// Each device has its own level, and its own apps. Also called when Windows refused: the device
+    /// may be gone.
+    /// </summary>
+    private void OnDeviceSwitched()
     {
-        if (outputs.Select(output => output.Id).SequenceEqual(Outputs.Select(option => option.Id)))
-        {
-            for (var i = 0; i < outputs.Count; i++)
-            {
-                Outputs[i].Update(outputs[i]);
-            }
-        }
-        else
-        {
-            // A device came or went.
-            Outputs.Clear();
-            foreach (var output in outputs)
-            {
-                Outputs.Add(new AudioOutputOption(output, SelectOutput));
-            }
-
-            OnPropertyChanged(nameof(HasOutputChoice));
-        }
-
-        CurrentOutput = Outputs.FirstOrDefault(option => option.IsDefault);
-        if (!HasOutputChoice)
-        {
-            IsOutputListOpen = false;
-        }
-    }
-
-    private async void SelectOutput(string id)
-    {
-        if (_outputs is null || id == CurrentOutput?.Id)
-        {
-            IsOutputListOpen = false;
-            return;
-        }
-
-        DropReading();
-        var switched = await _outputs.SetDefaultAsync(id);
-
-        // Each device has its own level, and its own apps. After a refusal the device may be gone.
         _volumeChanges++;
         _isReadingVolume = false;
         Refresh();
         DropReading();
         RefreshMixer();
-        if (switched)
+    }
+
+    private void FoldLists()
+    {
+        if (Output is not null)
         {
-            IsOutputListOpen = false;
+            Output.IsListOpen = false;
+        }
+
+        if (Input is not null)
+        {
+            Input.IsListOpen = false;
         }
     }
 

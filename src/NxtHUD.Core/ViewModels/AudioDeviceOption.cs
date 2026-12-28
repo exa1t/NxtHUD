@@ -4,29 +4,30 @@ using NxtHUD.Core.Audio;
 
 namespace NxtHUD.Core.ViewModels;
 
-/// <summary>One playback device in the volume flyout's list of outputs.</summary>
-public sealed class AudioOutputOption : ObservableObject
+/// <summary>One device in an <see cref="AudioDeviceChoice"/>.</summary>
+public sealed class AudioDeviceOption : ObservableObject
 {
     // Segoe Fluent Icons / Segoe MDL2 Assets.
     public const string SpeakersGlyph = "\uE7F5";
     public const string HeadphonesGlyph = "\uE7F6";
     public const string HeadsetGlyph = "\uE95B";
     public const string DisplayGlyph = "\uE7F4";
+    public const string MicrophoneGlyph = "\uE720";
 
     private string _name;
     private bool _isDefault;
 
-    /// <param name="output">The device.</param>
+    /// <param name="device">The device.</param>
     /// <param name="select">Called with its id when the user picks it.</param>
-    public AudioOutputOption(AudioOutput output, Action<string> select)
+    public AudioDeviceOption(AudioDevice device, Action<string> select)
     {
-        ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(select);
 
-        Id = output.Id;
-        Glyph = GetGlyph(output.Kind);
-        _name = output.Name;
-        _isDefault = output.IsDefault;
+        Id = device.Id;
+        Glyph = GetGlyph(device.Kind);
+        _name = device.Name;
+        _isDefault = device.IsDefault;
         SelectCommand = new RelayCommand(() => select(Id));
     }
 
@@ -40,7 +41,7 @@ public sealed class AudioOutputOption : ObservableObject
         private set => SetProperty(ref _name, value);
     }
 
-    /// <summary>Whether sound goes to this device now.</summary>
+    /// <summary>Whether it is the one in use.</summary>
     public bool IsDefault
     {
         get => _isDefault;
@@ -49,17 +50,18 @@ public sealed class AudioOutputOption : ObservableObject
 
     public IRelayCommand SelectCommand { get; }
 
-    internal void Update(AudioOutput output)
+    internal void Update(AudioDevice device)
     {
-        Name = output.Name;
-        IsDefault = output.IsDefault;
+        Name = device.Name;
+        IsDefault = device.IsDefault;
     }
 
-    private static string GetGlyph(AudioOutputKind kind) => kind switch
+    private static string GetGlyph(AudioDeviceKind kind) => kind switch
     {
-        AudioOutputKind.Headphones => HeadphonesGlyph,
-        AudioOutputKind.Headset => HeadsetGlyph,
-        AudioOutputKind.Display => DisplayGlyph,
+        AudioDeviceKind.Headphones => HeadphonesGlyph,
+        AudioDeviceKind.Headset => HeadsetGlyph,
+        AudioDeviceKind.Display => DisplayGlyph,
+        AudioDeviceKind.Microphone => MicrophoneGlyph,
         _ => SpeakersGlyph,
     };
 }

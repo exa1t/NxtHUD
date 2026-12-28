@@ -15,6 +15,10 @@ namespace NxtHUD.Views;
 /// </summary>
 public partial class TaskbarStatsWindow : Window
 {
+    // Red that reads well on a dark and on a light taskbar.
+    private static readonly Brush MutedOnDark = Frozen(Color.FromRgb(0xFF, 0x7B, 0x72));
+    private static readonly Brush MutedOnLight = Frozen(Color.FromRgb(0xC4, 0x2B, 0x1C));
+
     private readonly TaskbarStatsViewModel _viewModel;
     private (string Line1, string Line2) _shown;
 
@@ -27,6 +31,7 @@ public partial class TaskbarStatsWindow : Window
         Closed += (_, _) => _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         ShowText(_viewModel.Content.Text);
         ShowBatteryDetails();
+        ShowMicrophone();
     }
 
     /// <summary>Raised when the text changed, which can change how wide the panel needs to be.</summary>
@@ -40,6 +45,8 @@ public partial class TaskbarStatsWindow : Window
         {
             Foreground = brush;
         }
+
+        MutedMicrophoneIcon.Foreground = isDark ? MutedOnDark : MutedOnLight;
     }
 
     /// <summary>
@@ -51,6 +58,13 @@ public partial class TaskbarStatsWindow : Window
         var before = _shown;
         if (_viewModel.Content.Fit(room, WidthOf) is not { } text)
         {
+            // The microphone's icon is worth showing by itself.
+            ShowText(default);
+            if (_viewModel.IsMicrophoneMuted && Measure() is var width && width <= room)
+            {
+                return width;
+            }
+
             ShowText(before);
             return null;
         }
@@ -91,9 +105,10 @@ public partial class TaskbarStatsWindow : Window
     {
         _shown = text;
         var (first, second) = text;
-        SetText(FirstLine, string.IsNullOrEmpty(first) ? second : first);
+        SetText(FirstLine, (string.IsNullOrEmpty(first) ? second : first) ?? string.Empty);
         SetText(SecondLine, string.IsNullOrEmpty(first) ? string.Empty : second);
         SecondLine.Visibility = string.IsNullOrEmpty(SecondLine.Text) ? Visibility.Collapsed : Visibility.Visible;
+        LinesPanel.Visibility = string.IsNullOrEmpty(FirstLine.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private static void SetText(System.Windows.Controls.TextBlock block, string text)
@@ -119,11 +134,35 @@ public partial class TaskbarStatsWindow : Window
             return;
         }
 
+        if (e.PropertyName is nameof(TaskbarStatsViewModel.IsMicrophoneMuted))
+        {
+            ShowMicrophone();
+            TextChanged?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
         if (e.PropertyName is nameof(TaskbarStatsViewModel.Content))
         {
             // The service fits the new text to the room there is and shows it.
             TextChanged?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void ShowMicrophone() =>
+        MutedMicrophone.Visibility = _viewModel.IsMicrophoneMuted ? Visibility.Visible : Visibility.Collapsed;
+
+    private static SolidColorBrush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private void OnMicrophoneClicked(object sender, MouseButtonEventArgs e)
+    {
+        // Not a click on the figures, which open Task Manager.
+        e.Handled = true;
+        _viewModel.ToggleMicrophoneCommand?.Execute(null);
     }
 
     private void OnClicked(object sender, MouseButtonEventArgs e)

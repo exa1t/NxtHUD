@@ -112,6 +112,16 @@ public sealed record AppSettings
     /// <summary>Show the volume of single apps below the system volume in the volume flyout.</summary>
     public bool VolumeMixerOpen { get; set; }
 
+    // ----- Microphone -----
+
+    /// <summary>Key combination that mutes the microphone in every app, such as "Ctrl+Alt+M"; empty for none.</summary>
+    public string MicrophoneHotkey { get; set; } = string.Empty;
+
+    /// <summary>Show an icon on the taskbar while the microphone is muted.</summary>
+    public bool ShowMutedMicrophone { get; set; } = true;
+
+    // ----- Taskbar widget -----
+
     /// <summary>Which taskbars the widget goes on.</summary>
     public TaskbarDisplay TaskbarWidgetDisplay { get; set; } = TaskbarDisplay.Main;
 
@@ -295,6 +305,7 @@ public sealed record AppSettings
         MouseLowBatteryPercent = Math.Clamp(MouseLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         BluetoothLowBatteryPercent = Math.Clamp(BluetoothLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         HiddenBluetoothDevices ??= string.Empty;
+        MicrophoneHotkey = Input.Hotkey.Parse(MicrophoneHotkey)?.ToString() ?? string.Empty;
         StatsBatteryLines ??= string.Empty;
         if (StatsBatteryLine is not (StatsPlace.FirstLine or StatsPlace.SecondLine))
         {

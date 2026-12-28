@@ -25,9 +25,11 @@ internal sealed class TrayIconService : IDisposable
     private readonly WinForms.NotifyIcon _notifyIcon;
     private ContextMenu? _menu;
     private MenuItem? _updateItem;
+    private MenuItem? _microphoneItem;
     private Separator? _updateSeparator;
     private string? _updateVersion;
     private bool _noticeIsAboutUpdate;
+    private bool? _isMicrophoneMuted;
     private Window? _menuOwner;
     private bool _disposed;
 
@@ -53,11 +55,28 @@ internal sealed class TrayIconService : IDisposable
     /// <summary>The user clicked the volume mixer menu item.</summary>
     public event EventHandler? MixerRequested;
 
+    /// <summary>The user chose to mute or unmute the microphone.</summary>
+    public event EventHandler? MicrophoneRequested;
+
+    /// <summary>The menu is about to open; a good moment to look at what it shows.</summary>
+    public event EventHandler? MenuOpening;
+
     /// <summary>The user clicked the update menu item.</summary>
     public event EventHandler? UpdateRequested;
 
     /// <summary>The user clicked the notification that a new version is out.</summary>
     public event EventHandler? UpdateNoticeClicked;
+
+    /// <summary>Whether the microphone is muted, or null while there is none; decides what the menu offers.</summary>
+    public bool? IsMicrophoneMuted
+    {
+        get => _isMicrophoneMuted;
+        set
+        {
+            _isMicrophoneMuted = value;
+            UpdateMicrophoneItem();
+        }
+    }
 
     /// <summary>Whether the app can install an update itself; decides what the update texts say.</summary>
     public bool CanInstallUpdates { get; set; }
@@ -155,6 +174,8 @@ internal sealed class TrayIconService : IDisposable
     {
         _menu ??= BuildMenu();
         UpdateMenuItemState();
+        UpdateMicrophoneItem();
+        MenuOpening?.Invoke(this, EventArgs.Empty);
         _menuOwner ??= CreateMenuOwner();
 
         // A popup only closes when the user clicks elsewhere if its thread owns the foreground
@@ -171,6 +192,9 @@ internal sealed class TrayIconService : IDisposable
 
         var mixerItem = CreateMenuItem("Tray_Mixer", WpfUi.SymbolRegular.Speaker224);
         mixerItem.Click += (_, _) => MixerRequested?.Invoke(this, EventArgs.Empty);
+
+        _microphoneItem = new MenuItem { Icon = new WpfUi.SymbolIcon { Symbol = WpfUi.SymbolRegular.Mic24 } };
+        _microphoneItem.Click += (_, _) => MicrophoneRequested?.Invoke(this, EventArgs.Empty);
 
         var quitItem = CreateMenuItem("Tray_Quit", WpfUi.SymbolRegular.Dismiss24);
         quitItem.Click += (_, _) => QuitRequested?.Invoke(this, EventArgs.Empty);
@@ -189,6 +213,7 @@ internal sealed class TrayIconService : IDisposable
         menu.Items.Add(_updateItem);
         menu.Items.Add(_updateSeparator);
         menu.Items.Add(mixerItem);
+        menu.Items.Add(_microphoneItem);
         menu.Items.Add(settingsItem);
         menu.Items.Add(new Separator());
         menu.Items.Add(quitItem);
@@ -206,6 +231,15 @@ internal sealed class TrayIconService : IDisposable
         {
             var localizer = Localizer.Instance;
             _updateItem.Header = string.Format(localizer.Culture, localizer.Get(CanInstallUpdates ? "Tray_UpdateInstall" : "Tray_Update"), _updateVersion);
+        }
+    }
+
+    private void UpdateMicrophoneItem()
+    {
+        if (_microphoneItem is not null)
+        {
+            _microphoneItem.Visibility = _isMicrophoneMuted is null ? Visibility.Collapsed : Visibility.Visible;
+            _microphoneItem.Header = Localizer.Instance.Get(_isMicrophoneMuted == true ? "Tray_MicrophoneUnmute" : "Tray_MicrophoneMute");
         }
     }
 

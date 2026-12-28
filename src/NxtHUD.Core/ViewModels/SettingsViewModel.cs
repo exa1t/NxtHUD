@@ -24,6 +24,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly UpdateInstallation? _installation;
 
     private bool _applyingOwnChange;
+    private bool _isMicrophoneHotkeyTaken;
     private IBluetoothBatterySource? _bluetooth;
     private string? _errorMessage;
     private string? _installingVersion;
@@ -384,6 +385,26 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     {
         get => _settings.Current.TaskbarStatsDisplay;
         set => Apply(s => s.TaskbarStatsDisplay = value);
+    }
+
+    /// <summary>Such as "Ctrl+Alt+M"; empty for none.</summary>
+    public string MicrophoneHotkey
+    {
+        get => _settings.Current.MicrophoneHotkey;
+        set => Apply(s => s.MicrophoneHotkey = value ?? string.Empty);
+    }
+
+    /// <summary>Whether another app already uses the shortcut, so that it does nothing.</summary>
+    public bool IsMicrophoneHotkeyTaken
+    {
+        get => _isMicrophoneHotkeyTaken;
+        set => SetProperty(ref _isMicrophoneHotkeyTaken, value);
+    }
+
+    public bool ShowMutedMicrophone
+    {
+        get => _settings.Current.ShowMutedMicrophone;
+        set => Apply(s => s.ShowMutedMicrophone = value);
     }
 
     public FlyoutPosition VolumePosition

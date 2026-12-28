@@ -19,6 +19,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     private readonly ISystemStatsSource _source;
     private readonly IMouseBatterySource? _mouseBattery;
     private readonly IBluetoothBatterySource? _bluetoothBattery;
+    private readonly MicrophoneFlyoutViewModel? _microphone;
 
     private SystemStatsKinds _kinds;
     private StatsPlace _batteryLine;
@@ -28,6 +29,8 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     private int _intervalMs;
     private bool _refreshed;
     private bool _isVisible;
+    private bool _showsStats;
+    private bool _isMicrophoneMuted;
     private string _line1 = string.Empty;
     private string _line2 = string.Empty;
 
@@ -36,12 +39,14 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     /// <param name="openDetails">Called when the panel is clicked (the app opens Task Manager).</param>
     /// <param name="mouseBattery">Battery of a supported wireless mouse; null when there is none to ask.</param>
     /// <param name="bluetoothBattery">Battery levels of connected Bluetooth devices; null when there is none to ask.</param>
+    /// <param name="microphone">Whether the microphone is muted; null to never show it.</param>
     public TaskbarStatsViewModel(
         ISettingsService settings,
         ISystemStatsSource source,
         Action openDetails,
         IMouseBatterySource? mouseBattery = null,
-        IBluetoothBatterySource? bluetoothBattery = null)
+        IBluetoothBatterySource? bluetoothBattery = null,
+        MicrophoneFlyoutViewModel? microphone = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(source);
@@ -51,14 +56,30 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         _source = source;
         _mouseBattery = mouseBattery;
         _bluetoothBattery = bluetoothBattery;
+        _microphone = microphone;
         OpenDetailsCommand = new RelayCommand(openDetails);
 
         _source.Updated += OnUpdated;
         _settings.Changed += OnSettingsChanged;
+        if (_microphone is not null)
+        {
+            _microphone.PropertyChanged += OnMicrophoneChanged;
+        }
+
         Refresh();
     }
 
     public IRelayCommand OpenDetailsCommand { get; }
+
+    /// <summary>Unmutes the microphone, for a click on its icon.</summary>
+    public IRelayCommand? ToggleMicrophoneCommand => _microphone?.ToggleCommand;
+
+    /// <summary>Whether to show that the microphone is muted. The panel appears for that alone, too.</summary>
+    public bool IsMicrophoneMuted
+    {
+        get => _isMicrophoneMuted;
+        private set => SetProperty(ref _isMicrophoneMuted, value);
+    }
 
     /// <summary>The figures on each line; the panel leaves out what does not fit. All of it is <see cref="Line1"/> and <see cref="Line2"/>.</summary>
     public StatsContent Content
@@ -74,7 +95,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _batteryDetails, value);
     }
 
-    /// <summary>True while the panel is switched on and at least one figure is chosen.</summary>
+    /// <summary>True while the panel is switched on and at least one figure is chosen, or the microphone is muted.</summary>
     public bool IsVisible
     {
         get => _isVisible;
@@ -99,14 +120,31 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
     {
         _source.Updated -= OnUpdated;
         _settings.Changed -= OnSettingsChanged;
+        if (_microphone is not null)
+        {
+            _microphone.PropertyChanged -= OnMicrophoneChanged;
+        }
+
         _source.SetActive(SystemStatsKinds.None, TimeSpan.Zero);
     }
 
-    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e) => Refresh();
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        Refresh();
+        ShowMicrophone();
+    }
+
+    private void OnMicrophoneChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => ShowMicrophone();
+
+    private void ShowMicrophone()
+    {
+        IsMicrophoneMuted = _microphone?.IsMuted == true && _settings.Current.ShowMutedMicrophone;
+        IsVisible = _showsStats || IsMicrophoneMuted;
+    }
 
     private void OnUpdated(object? sender, SystemStats stats)
     {
-        if (!IsVisible)
+        if (!_showsStats)
         {
             return;
         }
@@ -152,7 +190,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         var batteryLines = settings.StatsBatteryLines;
 
         // Most settings changes have nothing to do with the panel: leave the figures alone.
-        if (_refreshed && visible == IsVisible && kinds == _kinds && interval == _intervalMs && batteryLine == _batteryLine && batteryLines == _batteryLines)
+        if (_refreshed && visible == _showsStats && kinds == _kinds && interval == _intervalMs && batteryLine == _batteryLine && batteryLines == _batteryLines)
         {
             return;
         }
@@ -162,9 +200,10 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
         _intervalMs = interval;
         _batteryLine = batteryLine;
         _batteryLines = batteryLines;
-        IsVisible = visible;
+        _showsStats = visible;
+        IsVisible = visible || IsMicrophoneMuted;
 
-        if (IsVisible)
+        if (visible)
         {
             // Show the labels straight away, with dashes until the first reading arrives.
             Show(StatsFormatter.Format(new SystemStats(), _kinds, null, _batteryLine, _batteryLines));

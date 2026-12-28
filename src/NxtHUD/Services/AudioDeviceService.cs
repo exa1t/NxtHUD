@@ -6,14 +6,14 @@ using static NxtHUD.Interop.CoreAudio;
 
 namespace NxtHUD.Services;
 
-/// <summary>Lists the connected playback devices and changes the default one.</summary>
+/// <summary>Lists the connected playback devices, or the microphones, and changes the default one.</summary>
 /// <remarks>
 /// Windows has no official way for an app to change the default device. This uses the interface its
 /// own sound settings use (IPolicyConfig), unchanged since Windows 7 and what other audio switchers
 /// rely on too. Should a future Windows drop it, <see cref="SetDefaultAsync"/> reports failure and
 /// everything else keeps working.
 /// </remarks>
-internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputService
+internal sealed class AudioDeviceService(AudioWorker worker, int dataFlow) : IAudioDeviceService
 {
     private static readonly Guid PolicyConfigClassId = new("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9");
 
@@ -24,20 +24,20 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
 
     private bool _failureLogged;
 
-    public Task<IReadOnlyList<AudioOutput>> GetOutputsAsync() => worker.Run(GetOutputs);
+    public Task<IReadOnlyList<AudioDevice>> GetDevicesAsync() => worker.Run(GetDevices);
 
     public Task<bool> SetDefaultAsync(string id) => worker.Run(() => SetDefault(id));
 
-    private IReadOnlyList<AudioOutput> GetOutputs()
+    private IReadOnlyList<AudioDevice> GetDevices()
     {
-        var outputs = new List<AudioOutput>();
+        var found = new List<AudioDevice>();
         IMMDeviceEnumerator? enumerator = null;
         IMMDeviceCollection? devices = null;
         try
         {
             enumerator = CreateDeviceEnumerator();
             var current = GetDefaultId(enumerator, RoleConsole);
-            Marshal.ThrowExceptionForHR(enumerator.EnumAudioEndpoints(DataFlowRender, DeviceStateActive, out devices));
+            Marshal.ThrowExceptionForHR(enumerator.EnumAudioEndpoints(dataFlow, DeviceStateActive, out devices));
             Marshal.ThrowExceptionForHR(devices!.GetCount(out var count));
             for (var i = 0; i < count; i++)
             {
@@ -46,7 +46,7 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
                 {
                     if (devices.Item(i, out device) == 0 && device is not null && device.GetId(out var id) == 0 && id is not null)
                     {
-                        outputs.Add(Describe(device, id, id == current));
+                        found.Add(Describe(device, id, id == current));
                     }
                 }
                 catch (Exception ex) when (IsExpected(ex))
@@ -67,7 +67,7 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
             if (!_failureLogged)
             {
                 _failureLogged = true;
-                Log.Error("Reading the playback devices failed.", ex);
+                Log.Error("Reading the sound devices failed.", ex);
             }
         }
         finally
@@ -76,7 +76,7 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
             ReleaseCom(enumerator);
         }
 
-        return outputs;
+        return found;
     }
 
     private bool SetDefault(string id)
@@ -102,7 +102,7 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
         }
         catch (Exception ex) when (IsExpected(ex))
         {
-            Log.Error("Changing the playback device failed.", ex);
+            Log.Error("Changing the sound device failed.", ex);
             return false;
         }
         finally
@@ -112,12 +112,12 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
         }
     }
 
-    private static string? GetDefaultId(IMMDeviceEnumerator enumerator, int role)
+    private string? GetDefaultId(IMMDeviceEnumerator enumerator, int role)
     {
         IMMDevice? device = null;
         try
         {
-            return enumerator.GetDefaultAudioEndpoint(DataFlowRender, role, out device) == 0 && device?.GetId(out var id) == 0 ? id : null;
+            return enumerator.GetDefaultAudioEndpoint(dataFlow, role, out device) == 0 && device?.GetId(out var id) == 0 ? id : null;
         }
         finally
         {
@@ -125,25 +125,25 @@ internal sealed class AudioOutputService(AudioWorker worker) : IAudioOutputServi
         }
     }
 
-    private static AudioOutput Describe(IMMDevice device, string id, bool isDefault)
+    private AudioDevice Describe(IMMDevice device, string id, bool isDefault)
     {
         IPropertyStore? properties = null;
         try
         {
             if (device.OpenPropertyStore(0, out properties) != 0 || properties is null)
             {
-                return new AudioOutput(id, string.Empty, AudioOutputKind.Speakers, isDefault);
+                return new AudioDevice(id, string.Empty, AudioDeviceKind.Speakers, isDefault);
             }
 
             var name = Read(properties, FriendlyName).Text ?? Read(properties, Description).Text ?? string.Empty;
             var kind = Read(properties, FormFactor).Number switch
             {
-                3 => AudioOutputKind.Headphones,
-                5 => AudioOutputKind.Headset,
-                9 => AudioOutputKind.Display,
-                _ => AudioOutputKind.Speakers,
+                3 => AudioDeviceKind.Headphones,
+                5 => AudioDeviceKind.Headset,
+                9 => AudioDeviceKind.Display,
+                _ => dataFlow == DataFlowCapture ? AudioDeviceKind.Microphone : AudioDeviceKind.Speakers,
             };
-            return new AudioOutput(id, name.Trim(), kind, isDefault);
+            return new AudioDevice(id, name.Trim(), kind, isDefault);
         }
         finally
         {

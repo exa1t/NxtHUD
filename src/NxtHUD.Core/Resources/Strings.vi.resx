@@ -594,6 +594,45 @@
   <data name="Mixer_Output" xml:space="preserve">
     <value>Chọn thiết bị phát âm thanh</value>
   </data>
+  <data name="Microphone_On" xml:space="preserve">
+    <value>Micro đang bật</value>
+  </data>
+  <data name="Microphone_Muted" xml:space="preserve">
+    <value>Micro đang tắt</value>
+  </data>
+  <data name="Microphone_None" xml:space="preserve">
+    <value>Không tìm thấy micro</value>
+  </data>
+  <data name="Microphone_Toggle" xml:space="preserve">
+    <value>Tắt / bật micro</value>
+  </data>
+  <data name="Mixer_Input" xml:space="preserve">
+    <value>Chọn micro</value>
+  </data>
+  <data name="Tray_MicrophoneMute" xml:space="preserve">
+    <value>Tắt micro</value>
+  </data>
+  <data name="Tray_MicrophoneUnmute" xml:space="preserve">
+    <value>Bật micro</value>
+  </data>
+  <data name="Flyouts_Section_Microphone" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="Flyouts_MicHotkey_Title" xml:space="preserve">
+    <value>Phím tắt micro</value>
+  </data>
+  <data name="Flyouts_MicHotkey_Description" xml:space="preserve">
+    <value>Tắt micro trong mọi ứng dụng và cho biết micro đang bật hay tắt. Bấm vào ô rồi nhấn tổ hợp phím; phím Backspace để xóa.</value>
+  </data>
+  <data name="Flyouts_MicHotkey_Taken" xml:space="preserve">
+    <value>Ứng dụng khác đang dùng phím tắt này. Bạn chọn phím khác nhé.</value>
+  </data>
+  <data name="Flyouts_MicMuted_Title" xml:space="preserve">
+    <value>Báo khi micro tắt</value>
+  </data>
+  <data name="Flyouts_MicMuted_Description" xml:space="preserve">
+    <value>Hiện icon đỏ trên taskbar khi micro đang tắt. Bấm vào để bật lại.</value>
+  </data>
   <data name="Tray_Mixer" xml:space="preserve">
     <value>Bộ trộn âm lượng</value>
   </data>

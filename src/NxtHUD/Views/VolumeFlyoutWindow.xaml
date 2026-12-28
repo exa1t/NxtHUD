@@ -4,6 +4,100 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:loc="clr-namespace:NxtHUD.Localization"
     xmlns:views="clr-namespace:NxtHUD.Views">
+    <views:FlyoutWindowBase.Resources>
+        <!-- A device in use, which unfolds into the list of all of them (see AudioDeviceChoice). The host's Tag says what it is. -->
+        <DataTemplate x:Key="DeviceChoiceTemplate">
+            <StackPanel>
+                <Button
+                    AutomationProperties.HelpText="{Binding Current.Name}"
+                    AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                    Command="{Binding ToggleListCommand, Mode=OneTime}"
+                    Style="{StaticResource RowButtonStyle}"
+                    IsHitTestVisible="{Binding HasChoice}"
+                    ToolTip="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="32" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock FontSize="17" Style="{StaticResource GlyphStyle}" Text="{Binding Current.Glyph}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Margin="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Text="{Binding Current.Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Column="2"
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Visibility="{Binding HasChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock.Style>
+                                <Style BasedOn="{StaticResource GlyphStyle}" TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE70D;" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsListOpen}" Value="True">
+                                            <Setter Property="Text" Value="&#xE70E;" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Button>
+                <ScrollViewer
+                    MaxHeight="168"
+                    Margin="0,0,-8,0"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Visibility="{Binding IsListOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Options, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding SelectCommand, Mode=OneTime}"
+                                    Style="{StaticResource RowButtonStyle}"
+                                    ToolTip="{Binding Name}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="32" />
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <!-- A tick in front of the one in use. -->
+                                        <TextBlock
+                                            FontSize="12"
+                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                            Style="{StaticResource GlyphStyle}"
+                                            Text="&#xE73E;"
+                                            Visibility="{Binding IsDefault, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource GlyphStyle}"
+                                            Text="{Binding Glyph, Mode=OneTime}" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="8,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </DataTemplate>
+    </views:FlyoutWindowBase.Resources>
     <StackPanel Margin="10,8,8,8">
         <!-- Speaker icon (click to mute), level, percentage, and an arrow that opens the mixer. -->
         <Grid>
@@ -92,91 +186,43 @@
                 Background="{DynamicResource TextFillColorPrimaryBrush}"
                 Opacity="0.12" />
 
-            <!-- Where sound goes: the current device, which unfolds into the list of all of them. -->
-            <StackPanel Margin="0,0,0,4" Visibility="{Binding HasOutputChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <Button
-                    AutomationProperties.HelpText="{Binding CurrentOutput.Name}"
-                    AutomationProperties.Name="{loc:Loc Mixer_Output}"
-                    Command="{Binding ToggleOutputListCommand, Mode=OneTime}"
-                    Style="{StaticResource RowButtonStyle}"
-                    ToolTip="{loc:Loc Mixer_Output}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="32" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="32" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock FontSize="17" Style="{StaticResource GlyphStyle}" Text="{Binding CurrentOutput.Glyph, FallbackValue=&#xE7F5;}" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Margin="8,0"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Text="{Binding CurrentOutput.Name}"
-                            TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                            <TextBlock.Style>
-                                <Style BasedOn="{StaticResource GlyphStyle}" TargetType="TextBlock">
-                                    <Setter Property="Text" Value="&#xE70D;" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsOutputListOpen}" Value="True">
-                                            <Setter Property="Text" Value="&#xE70E;" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
-                </Button>
-                <ScrollViewer
-                    MaxHeight="168"
-                    Margin="0,0,-8,0"
+            <!-- Where sound goes, and the microphone with its mute button. -->
+            <ContentControl
+                Content="{Binding Output, Mode=OneTime}"
+                ContentTemplate="{StaticResource DeviceChoiceTemplate}"
+                Focusable="False"
+                Tag="{loc:Loc Mixer_Output}"
+                Visibility="{Binding Output.HasChoice, FallbackValue=Collapsed, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            <Grid Margin="0,0,0,4" Visibility="{Binding Input.HasDevice, FallbackValue=Collapsed, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ContentControl
+                    Content="{Binding Input, Mode=OneTime}"
+                    ContentTemplate="{StaticResource DeviceChoiceTemplate}"
                     Focusable="False"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto"
-                    Visibility="{Binding IsOutputListOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Outputs, Mode=OneTime}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button
-                                    AutomationProperties.Name="{Binding Name}"
-                                    Command="{Binding SelectCommand, Mode=OneTime}"
-                                    Style="{StaticResource RowButtonStyle}"
-                                    ToolTip="{Binding Name}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="32" />
-                                            <ColumnDefinition Width="28" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <!-- A tick in front of the one in use. -->
-                                        <TextBlock
-                                            FontSize="12"
-                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
-                                            Style="{StaticResource GlyphStyle}"
-                                            Text="&#xE73E;"
-                                            Visibility="{Binding IsDefault, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <TextBlock
-                                            Grid.Column="1"
-                                            Margin="8,0,0,0"
-                                            FontSize="14"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Style="{StaticResource GlyphStyle}"
-                                            Text="{Binding Glyph, Mode=OneTime}" />
-                                        <TextBlock
-                                            Grid.Column="2"
-                                            Margin="8,0,6,0"
-                                            VerticalAlignment="Center"
-                                            FontSize="12"
-                                            Text="{Binding Name}"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
+                    Tag="{loc:Loc Mixer_Input}" />
+                <Button
+                    Grid.Column="1"
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Top"
+                    AutomationProperties.Name="{loc:Loc Microphone_Toggle}"
+                    Command="{Binding Microphone.ToggleCommand}"
+                    ToolTip="{loc:Loc Microphone_Toggle}">
+                    <Button.Style>
+                        <Style BasedOn="{StaticResource TransportButtonStyle}" TargetType="Button">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Microphone.IsMuted}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <TextBlock Style="{StaticResource GlyphStyle}" Text="{Binding Microphone.Glyph}" />
+                </Button>
+            </Grid>
 
             <TextBlock
                 Margin="6,4,6,8"

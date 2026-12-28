@@ -1,0 +1,86 @@
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using NxtHUD.Core.Input;
+
+namespace NxtHUD.Services;
+
+/// <summary>One key combination that works whatever app is in front.</summary>
+internal sealed class HotkeyService : IDisposable
+{
+    private const int WM_HOTKEY = 0x0312;
+    private const uint MOD_NOREPEAT = 0x4000;
+    private const int Id = 1;
+
+    /// <summary>Parent of windows that only receive messages.</summary>
+    private static readonly IntPtr MessageOnly = new(-3);
+
+    private HwndSource? _source;
+    private Hotkey? _current;
+
+    /// <summary>Raised on the UI thread for every press.</summary>
+    public event EventHandler? Pressed;
+
+    /// <summary>
+    /// Changes the combination; null for none. Returns false when another app already uses it, in
+    /// which case there is none.
+    /// </summary>
+    public bool Set(Hotkey? hotkey)
+    {
+        if (hotkey == _current)
+        {
+            return true;
+        }
+
+        if (_current is not null)
+        {
+            UnregisterHotKey(_source!.Handle, Id);
+            _current = null;
+        }
+
+        if (hotkey is not { } wanted)
+        {
+            return true;
+        }
+
+        if (_source is null)
+        {
+            _source = new HwndSource(new HwndSourceParameters("NxtHUD shortcut") { ParentWindow = MessageOnly });
+            _source.AddHook(OnMessage);
+        }
+
+        if (!RegisterHotKey(_source.Handle, Id, (uint)wanted.Modifiers | MOD_NOREPEAT, (uint)wanted.VirtualKey))
+        {
+            Log.Info($"The shortcut {wanted} is taken by another app (error {Marshal.GetLastWin32Error()}).");
+            return false;
+        }
+
+        _current = wanted;
+        return true;
+    }
+
+    public void Dispose()
+    {
+        Set(null);
+        _source?.Dispose();
+        _source = null;
+    }
+
+    private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY)
+        {
+            handled = true;
+            Pressed?.Invoke(this, EventArgs.Empty);
+        }
+
+        return IntPtr.Zero;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint virtualKey);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+}
