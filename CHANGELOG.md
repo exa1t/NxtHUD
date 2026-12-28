@@ -1,13 +1,13 @@
 # Changelog
 
-## 2.1.0 (in development)
+## 2.1.0
 
 - **The taskbar panels work on every display.** Put the now-playing widget and the stats on the main
   display's taskbar, on the other displays', or on all of them. Each has its own setting in
   Settings → Taskbar. A click on the widget opens the media flyout on that display.
 - **A fullscreen app only hides the panels on its own display.** The stats stay on the second screen
   while you play on the first.
-- **Mute your microphone anywhere.** Pick a shortcut in Settings → Flyouts, such as Ctrl+Alt+M, and it
+- **Mute your microphone anywhere.** Pick a shortcut in Settings → Flyouts, such as Ctrl+Alt+K, and it
   works in every app and game. A small flyout says whether the microphone is on, and the tray menu has
   it too. If you like, a red icon stays on the taskbar while it is muted; click it to unmute.
 - **Pick your microphone in the volume mixer.** It sits below the output device, with a mute button.
