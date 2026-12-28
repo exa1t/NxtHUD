@@ -30,7 +30,7 @@
 ## ✨ Highlights
 
 <p align="center">
-  <img src="docs/promo/media.png" alt="Media flyout: cover art, title, artist, player, progress bar and playback controls" width="49%">
+  <img src="docs/promo/media.png" alt="Media flyout: cover art, title, artist, progress bar, playback, shuffle and repeat buttons, and a choice of players" width="49%">
   <img src="docs/promo/widget.png" alt="Taskbar widget: cover, track and controls with a live audio visualizer" width="49%">
 </p>
 <p align="center">
@@ -38,17 +38,17 @@
   <img src="docs/promo/upnext.png" alt="Up Next flyout announcing the next track" width="49%">
 </p>
 <p align="center">
-  <img src="docs/promo/volume.png" alt="Volume flyout replacing the Windows overlay" width="49%">
+  <img src="docs/promo/volume.png" alt="Volume flyout with the mixer open: the output device and a level for each app" width="49%">
   <img src="docs/promo/lockkeys.png" alt="Lock keys flyout showing Caps Lock is on" width="49%">
 </p>
 <p align="center">
-  <img src="docs/promo/settings.png" alt="Appearance settings: theme, backdrop material, opacity, flyout position, display, compact layout and animation speed" width="98%">
+  <img src="docs/promo/settings.png" alt="Settings, open on the Appearance page: theme, backdrop material, opacity, compact layout and animation speed" width="98%">
 </p>
 
 ## 🔋 Battery levels on the taskbar
 
 <p align="center">
-  <img src="docs/promo/battery.png" alt="Battery levels on the taskbar: headphones at 100% over Bluetooth and a wireless mouse at 56%, next to CPU, RAM, GPU and disk" width="80%">
+  <img src="docs/promo/battery.png" alt="Battery level on the taskbar: a wireless mouse at 76%, next to CPU, RAM, GPU and network" width="80%">
 </p>
 
 See how much charge your wireless mouse, headphones and keyboard have left without opening
@@ -231,7 +231,7 @@ src/
   NxtHUD.Core/        net8.0 – no WPF or Windows APIs, fully unit-testable
     Settings/            AppSettings, SettingsService (JSON), tolerant enum converter
     Media/               MediaSnapshot, IMediaService, media key map, text formatting
-    Audio/               IVolumeService
+    Audio/               system volume, mixer and output device interfaces, spectrum analyzer
     Input/               volume and lock key maps
     Flyouts/             FlyoutPlacement, FlyoutCoordinator
     Localization/        Localizer (resx lookup with live language switching)
@@ -240,7 +240,7 @@ src/
   NxtHUD/             net8.0-windows – WPF app
     App.xaml(.cs)        start-up, single instance, shutdown, crash logging
     AppHost.cs           composition root: creates and wires the services
-    Services/            SMTC media, Core Audio volume, keyboard hook, tray, theme, start-up,
+    Services/            SMTC media, Core Audio volume and mixer, keyboard hook, tray, theme, start-up,
                          flyout presenter, taskbar widget
     Interop/             Win32 declarations, display/DPI lookup
     Views/               FlyoutWindowBase, the flyout windows, taskbar widget, settings window

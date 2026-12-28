@@ -30,7 +30,7 @@
 ## ✨ Điểm nổi bật
 
 <p align="center">
-  <img src="docs/promo/media.png" alt="Flyout media: ảnh bìa, tên bài, nghệ sĩ, trình phát, thanh tiến trình và nút điều khiển" width="49%">
+  <img src="docs/promo/media.png" alt="Flyout media: ảnh bìa, tên bài, nghệ sĩ, thanh tiến trình, nút điều khiển, phát ngẫu nhiên, lặp lại và chọn trình phát" width="49%">
   <img src="docs/promo/widget.png" alt="Widget trên thanh tác vụ: ảnh bìa, bài hát và nút điều khiển kèm hiệu ứng sóng nhạc" width="49%">
 </p>
 <p align="center">
@@ -38,17 +38,17 @@
   <img src="docs/promo/upnext.png" alt="Flyout Up Next báo bài tiếp theo" width="49%">
 </p>
 <p align="center">
-  <img src="docs/promo/volume.png" alt="Flyout âm lượng thay cho lớp phủ của Windows" width="49%">
+  <img src="docs/promo/volume.png" alt="Flyout âm lượng với bộ trộn đang mở: thiết bị phát và âm lượng từng ứng dụng" width="49%">
   <img src="docs/promo/lockkeys.png" alt="Flyout phím khóa cho thấy Caps Lock đang bật" width="49%">
 </p>
 <p align="center">
-  <img src="docs/promo/settings.png" alt="Cài đặt giao diện: chủ đề, chất liệu nền, độ trong suốt, vị trí flyout, màn hình, bố cục gọn và tốc độ hiệu ứng" width="98%">
+  <img src="docs/promo/settings.png" alt="Cài đặt, trang Giao diện: chủ đề, chất liệu nền, độ trong suốt, bố cục gọn và tốc độ hiệu ứng" width="98%">
 </p>
 
 ## 🔋 Mức pin trên thanh tác vụ
 
 <p align="center">
-  <img src="docs/promo/battery.png" alt="Mức pin trên thanh tác vụ: tai nghe Bluetooth 100% và chuột không dây 56%, cạnh CPU, RAM, GPU và ổ đĩa" width="80%">
+  <img src="docs/promo/battery.png" alt="Mức pin trên thanh tác vụ: chuột không dây 76%, cạnh CPU, RAM, GPU và mạng" width="80%">
 </p>
 
 Xem chuột không dây, tai nghe và bàn phím còn bao nhiêu pin mà không cần mở phần mềm của từng
