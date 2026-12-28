@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NxtHUD cho Windows</title>
+<meta name="description" content="Thông số máy, pin chuột, nhạc và bộ trộn âm lượng ngay trên taskbar. Ứng dụng miễn phí, mã nguồn mở cho Windows 10 và 11.">
+<meta property="og:title" content="NxtHUD cho Windows">
+<meta property="og:description" content="Thông số máy, pin chuột, nhạc và bộ trộn âm lượng ngay trên taskbar. Miễn phí và mã nguồn mở.">
+<meta name="theme-color" content="#2ec3d3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b3a45" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://exa1t.github.io/NxtHUD/vi/">
+<link rel="alternate" hreflang="en" href="https://exa1t.github.io/NxtHUD/">
+<link rel="alternate" hreflang="vi" href="https://exa1t.github.io/NxtHUD/vi/">
+<link rel="alternate" hreflang="x-default" href="https://exa1t.github.io/NxtHUD/">
+<script>try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="icon" href="../img/logo.png">
+<link rel="preload" href="../fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/chakra-petch-700-vi.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung chính</a>
+
+<svg hidden>
+  <symbol id="i-prev" viewBox="0 0 20 20"><path d="M4 3v14M16.5 3.5v13L7 10z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="M16 3v14M3.5 3.5v13L13 10z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 3.5v13L16.5 10z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M5 3.5h3v13H5zM12 3.5h3v13h-3z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 20 20"><path d="M2.5 7.5v5h3l4.5 4v-13l-4.5 4zM13 7.300a4 4 0 0 1 0 5.400M15.300 5a7 7 0 0 1 0 10"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 20 20"><path d="M2.5 7.5v5h3l4.5 4v-13l-4.5 4zM13 7.500l5 5M18 7.500l-5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M4 7.500l6 6 6-6"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 20 20"><path d="M4 10.500l4 4 8-9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.500 9h11v8h-11zM7 9V6a3 3 0 0 1 6 0v3M10 12.500v1.500"/></symbol>
+  <symbol id="i-speakers" viewBox="0 0 20 20"><path d="M5.500 2.500h9v15h-9zM10 5.500v.1M10 15a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600z"/></symbol>
+  <symbol id="i-phones" viewBox="0 0 20 20"><path d="M3 12.500V10a7 7 0 0 1 14 0v2.500M3 12h2.500v5H4a1 1 0 0 1-1-1zM17 12h-2.500v5H16a1 1 0 0 0 1-1z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 20 20"><path d="M2.500 3.500h15v10h-15zM7 17h6M10 13.500V17"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16.500 12A7 7 0 0 1 8 3.500 7 7 0 1 0 16.500 12z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 20 20"><path d="M10 6.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM10 1.500v2M10 16.500v2M1.500 10h2M16.500 10h2M4 4l1.400 1.400M14.600 14.600L16 16M4 16l1.400-1.400M14.600 5.400L16 4"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 20 20"><path d="M10 2.500a4.500 4.500 0 0 1 4.500 4.500v6a4.500 4.500 0 0 1-9 0V7A4.500 4.500 0 0 1 10 2.500zM10 5.500v3"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 20 20"><path d="M2 6h3l8 8h5M2 14h3l2.500-2.500M10.500 8.500L13 6h5M15.500 3.500L18 6l-2.500 2.500M15.500 11.500L18 14l-2.500 2.500"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 20 20"><path d="M3 10V8a3 3 0 0 1 3-3h10M13.500 2.500L16 5l-2.500 2.500M17 10v2a3 3 0 0 1-3 3H4M6.500 12.500L4 15l2.500 2.500"/></symbol>
+</svg>
+
+<header class="hero">
+  <nav aria-label="Menu chính">
+    <a class="brand" href="#main"><img src="../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+    <div>
+      <a href="#features">Tính năng</a>
+      <a href="#mice">Pin</a>
+      <a href="#install">Cài đặt</a>
+      <a href="https://github.com/exa1t/NxtHUD">GitHub</a>
+      <a href="../" hreflang="en" lang="en">English</a>
+      <button id="theme" aria-label="Chuyển sang giao diện tối"><svg><use href="#i-moon"/></svg></button>
+    </div>
+  </nav>
+
+  <div class="stage">
+    <div class="pitch" id="main">
+      <h1>Thông số máy, nhạc và pin chuột ngay trên taskbar</h1>
+      <p>NxtHUD là ứng dụng nhỏ gọn, miễn phí cho Windows 10 và 11. Chỗ trống trên taskbar sẽ hiện những thứ bạn hay xem, còn các widget có sẵn của Windows được thay bằng bản đẹp hơn.</p>
+      <a class="get" href="https://github.com/exa1t/NxtHUD/releases/latest">Tải về cho Windows</a>
+      <span class="fine">Bản 2.0.0, 60 MB. Không cần quyền quản trị.</span>
+    </div>
+
+    <section class="fly volume" aria-label="Bộ trộn âm lượng, bản mô phỏng với ứng dụng mẫu">
+      <div class="row main">
+        <button class="ib" id="mute" aria-label="Tắt tiếng"><svg><use href="#i-vol"/></svg></button>
+        <input id="vol" type="range" min="0" max="100" value="42" aria-label="Âm lượng">
+        <output for="vol" id="volnum">42</output>
+        <button class="ib" id="more" aria-expanded="true" aria-controls="mixer" aria-label="Âm lượng từng ứng dụng"><svg><use href="#i-down"/></svg></button>
+      </div>
+      <div id="mixer">
+        <button class="out" id="out" aria-expanded="false" aria-controls="outs"><svg><use href="#i-speakers"/></svg><span></span><svg class="chev"><use href="#i-down"/></svg></button>
+        <div id="outs" hidden></div>
+        <div id="apps"></div>
+      </div>
+    </section>
+  </div>
+
+  <img class="taskbar" src="../img/taskbar.webp" width="3084" height="270" fetchpriority="high" alt="Góc phải taskbar của Windows. NxtHUD hiện CPU 12%, RAM 67%, GPU 37%, tốc độ mạng và pin chuột 73%, cạnh khay hệ thống và đồng hồ.">
+</header>
+
+<main>
+  <section class="band dark" id="features">
+    <h2>Mọi thứ bên trái mũi tên là NxtHUD</h2>
+    <div class="three">
+      <p><b>Liếc là biết máy đang thế nào</b>CPU, RAM, GPU, mạng và ổ đĩa, cập nhật mỗi giây. Bấm vào để mở Task Manager.</p>
+      <p><b>Pin của các thiết bị</b>Chuột không dây, tai nghe và thiết bị Bluetooth khác. Sắp hết pin thì NxtHUD báo một lần.</p>
+      <p><b>Hiện gì là tùy bạn</b>Chọn dòng trên hoặc dòng dưới cho từng mục, hoặc tắt đi. Khi taskbar hết chỗ, mục ít quan trọng hơn sẽ tạm ẩn.</p>
+    </div>
+  </section>
+
+  <section class="band pair">
+    <div class="words">
+      <h2>Bấm phím media là thấy bài đang phát</h2>
+      <p>Dùng được với Spotify, trình duyệt và mọi trình phát mà Windows nhận ra. Kéo thanh tiến trình để tua đến chỗ bạn muốn.</p>
+      <p>Đang mở nhiều trình phát? Chọn một cái, phím media sẽ luôn điều khiển nó. Nút phát ngẫu nhiên và lặp lại chỉ hiện khi trình phát hỗ trợ; trang web thì không bao giờ có.</p>
+    </div>
+    <div class="tile">
+      <section class="fly media" aria-label="Widget nhạc, bản mô phỏng với bài hát tự đặt">
+        <div class="now">
+          <svg class="cover" id="cover" viewBox="0 0 80 80" aria-hidden="true"></svg>
+          <div>
+            <b id="title">Night Drive</b><span id="artist">Aurora Lane</span>
+            <div class="keys">
+              <button class="ib" data-do="prev" aria-label="Bài trước"><svg><use href="#i-prev"/></svg></button>
+              <button class="ib big" data-do="play" aria-label="Tạm dừng"><svg><use href="#i-pause"/></svg></button>
+              <button class="ib" data-do="next" aria-label="Bài sau"><svg><use href="#i-next"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="seek">
+          <button class="ib tog" aria-pressed="false" aria-label="Phát ngẫu nhiên"><svg><use href="#i-shuffle"/></svg></button>
+          <span id="pos">1:24</span><input id="seek" type="range" min="0" max="214" value="84" aria-label="Vị trí trong bài"><span id="len">3:34</span>
+          <button class="ib tog" aria-pressed="false" aria-label="Lặp lại"><svg><use href="#i-repeat"/></svg></button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="band pair flip">
+    <div class="words">
+      <h2>Mỗi ứng dụng một mức âm lượng</h2>
+      <p>Giảm tiếng game mà cuộc gọi vẫn nghe rõ. Mũi tên trên widget âm lượng mở bộ trộn, mỗi ứng dụng có thanh trượt và nút tắt tiếng riêng.</p>
+      <p>Dòng trên cùng cho biết âm thanh đang phát ở đâu. Bấm vào để đổi giữa loa, tai nghe và màn hình. Mỗi thiết bị giữ mức âm lượng riêng.</p>
+    </div>
+    <div class="tile">
+      <div class="fly devices" role="group" aria-label="Thiết bị phát, bản mô phỏng">
+        <div class="row"><svg class="cur"><use href="#i-vol"/></svg><span class="track"><i id="echo"></i></span><b id="echonum">42</b></div>
+        <div class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mice" id="mice">
+    <div>
+      <h2>Xem pin chuột mà không cần phần mềm của hãng</h2>
+      <p>NxtHUD đọc thẳng từ một số đầu thu 2.4 GHz. Chưa có chuột của bạn? <a href="https://github.com/exa1t/NxtHUD/issues">Mở một issue</a> và ghi tên chuột.</p>
+      <div class="fly small"><svg><use href="#i-mouse"/></svg><b>Pin chuột yếu: 18%</b></div>
+      <div class="fly small" aria-live="polite"><svg><use href="#i-lock"/></svg><b id="caps">Caps Lock đang bật</b></div>
+      <p class="hint">Phím khóa cũng có widget riêng. Thử bấm Caps Lock trên bàn phím của bạn.</p>
+    </div>
+    <table>
+      <thead><tr><th>Thiết bị</th><th>Kết nối</th><th>Trạng thái</th></tr></thead>
+      <tbody>
+        <tr><td>Tai nghe, chuột, bàn phím và tay cầm Bluetooth</td><td>Bluetooth</td><td>Dùng được nếu Windows đọc được pin</td></tr>
+        <tr><td>AJAZZ AJ159 Pro</td><td>Đầu thu 2.4 GHz</td><td>Đã thử</td></tr>
+        <tr><td>ATK Zero</td><td>Đầu thu 2.4 GHz</td><td>Đã thử</td></tr>
+        <tr><td>Attack Shark R2 và chuột khác cùng đầu thu</td><td>Đầu thu 2.4 GHz</td><td>Có thể dùng được, chưa thử</td></tr>
+        <tr><td>Chuột không dây Razer</td><td>Đầu thu hoặc đế sạc</td><td>Thử nghiệm</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="band dark look">
+    <h2>Trông như có sẵn trong Windows</h2>
+    <p>Mica và Acrylic trên Windows 11, giao diện sáng hoặc tối, tiếng Việt hoặc tiếng Anh.</p>
+    <img src="../img/settings-vi.webp" width="2200" height="1308" loading="lazy" alt="Cửa sổ cài đặt NxtHUD ở trang Taskbar, với các tùy chọn cho widget đang phát và sóng nhạc">
+    <div class="three">
+      <p><b>Không làm phiền bạn</b>Widget không bao giờ chiếm bàn phím, và tự ẩn khi bạn chơi game toàn màn hình.</p>
+      <p><b>Kín đáo</b>Cài đặt nằm trên máy bạn. NxtHUD chỉ lên mạng để tìm bản mới trên GitHub, và bạn có thể tắt việc đó.</p>
+      <p><b>Mã nguồn mở</b>Miễn phí theo giấy phép MIT. <a href="https://github.com/exa1t/NxtHUD">Xem mã nguồn trên GitHub</a>.</p>
+    </div>
+  </section>
+
+  <section class="band teal" id="install">
+    <div>
+      <h2>Cài trong một phút</h2>
+      <ol>
+        <li><a href="https://github.com/exa1t/NxtHUD/releases/latest">Tải trình cài đặt</a> rồi mở lên.</li>
+        <li>Windows có thể báo đã bảo vệ PC của bạn, vì trình cài đặt chưa có chữ ký số. Chọn <b>More info</b>, rồi <b>Run anyway</b>.</li>
+        <li>NxtHUD mở phần cài đặt. Sau đó bạn tìm nó ở khay hệ thống, có khi nằm sau mũi tên <b>^</b>.</li>
+      </ol>
+      <p>Không muốn cài đặt? Trang đó cũng có bản zip chạy ngay. Bạn cần Windows 10 bản 2004 trở lên, máy 64-bit.</p>
+    </div>
+    <div>
+      <h2>Có gì mới</h2>
+      <dl>
+        <dt>2.0.0</dt><dd>Bộ trộn âm lượng, đổi thiết bị phát, và phần cài đặt gọn hơn.</dd>
+        <dt>1.10.1</dt><dd>Widget trên taskbar không còn bị cắt mất khi chương trình khác điều khiển màn hình.</dd>
+        <dt>1.10.0</dt><dd>Tua nhạc, phát ngẫu nhiên, lặp lại, chọn trình phát, và cập nhật ngay trong ứng dụng.</dd>
+      </dl>
+      <a href="https://github.com/exa1t/NxtHUD/blob/main/CHANGELOG.md">Xem mọi phiên bản</a>
+    </div>
+  </section>
+</main>
+
+<footer class="band dark">
+  <a class="brand" href="#main"><img src="../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+  <p>Do exa1t làm. Không phải sản phẩm của Microsoft và không liên quan đến Microsoft.</p>
+  <a href="https://github.com/exa1t/NxtHUD/issues">Báo lỗi</a>
+</footer>
+
+<script src="../demo.js"></script>
+</body>
+</html>

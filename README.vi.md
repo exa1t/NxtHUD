@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Tiếng Việt</b> · <a href="https://exa1t.github.io/NxtHUD/">Trang web</a>
+  <a href="README.md">English</a> · <b>Tiếng Việt</b> · <a href="https://exa1t.github.io/NxtHUD/vi/">Trang web</a>
 </p>
 
 <p align="center">

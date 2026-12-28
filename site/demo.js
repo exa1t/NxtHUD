@@ -1,19 +1,36 @@
 // The working pop-ups on the page. Every app, device and song in them is made up.
 {
+  const vi = document.documentElement.lang === "vi";
+  const say = (en, viet) => (vi ? viet : en);
   const $ = (s, root = document) => root.querySelector(s);
   const icon = (el, name) => $("use", el).setAttribute("href", "#i-" + name);
   const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const paint = (r) => r.style.setProperty("--at", `${((r.value - r.min) / (r.max - r.min)) * 100}%`);
 
+  // ---- Light and dark: follows the system until the visitor picks one ----
+  const root = document.documentElement, night = matchMedia("(prefers-color-scheme: dark)"), theme = $("#theme");
+  const isDark = () => (root.dataset.theme || (night.matches ? "dark" : "light")) === "dark";
+  function showTheme() {
+    icon(theme, isDark() ? "sun" : "moon");
+    theme.setAttribute("aria-label", isDark() ? say("Switch to light mode", "Chuyển sang giao diện sáng") : say("Switch to dark mode", "Chuyển sang giao diện tối"));
+  }
+  theme.onclick = () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+    showTheme();
+  };
+  night.addEventListener("change", showTheme);
+  showTheme();
+
   // ---- Volume, output device and mixer ----
   const vol = $("#vol"), mute = $("#mute");
-  const devices = [{ name: "Desk speakers", icon: "speakers", level: 42 }, { name: "Wireless headphones", icon: "phones", level: 65 }, { name: "Monitor", icon: "monitor", level: 30 }];
+  const devices = [{ name: say("Desk speakers", "Loa để bàn"), icon: "speakers", level: 42 }, { name: say("Wireless headphones", "Tai nghe không dây"), icon: "phones", level: 65 }, { name: say("Monitor", "Màn hình"), icon: "monitor", level: 30 }];
   let device = devices[0], muted = false;
   function volume() {
     $("#volnum").textContent = $("#echonum").textContent = vol.value; paint(vol);
     $("#echo").style.width = vol.value + "%";
     icon(mute, muted || vol.value === "0" ? "mute" : "vol");
-    mute.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+    mute.setAttribute("aria-label", muted ? say("Unmute", "Bật tiếng") : say("Mute", "Tắt tiếng"));
     mute.parentElement.classList.toggle("muted", muted);
   }
   const setVolume = (v) => { vol.value = v; muted = false; device.level = vol.value; volume(); };
@@ -36,8 +53,8 @@
   open.forEach((b, i) => (b.onclick = () => pick(devices[i])));
   pick(device);
 
-  const apps = [["Music", 80, "#c2408f"], ["Game", 100, "#15803d"], ["Voice chat", 62, "#c2410c"], ["Browser", 45, "#1d6fd1"]];
-  $("#apps").innerHTML = apps.map(([name, level, colour], i) => `<div class="app"><i style="background:${colour}" aria-hidden="true">${name[0]}</i><div><label for="app${i}">${name}</label><input id="app${i}" type="range" min="0" max="100" value="${level}"></div><span class="num">${level}</span><button class="ib" aria-label="Mute ${name}" aria-pressed="false"><svg><use href="#i-vol"/></svg></button></div>`).join("");
+  const apps = [[say("Music", "Nhạc"), 80, "#c2408f"], ["Game", 100, "#15803d"], [say("Voice chat", "Gọi thoại"), 62, "#c2410c"], [say("Browser", "Trình duyệt"), 45, "#1d6fd1"]];
+  $("#apps").innerHTML = apps.map(([name, level, colour], i) => `<div class="app"><i style="background:${colour}" aria-hidden="true">${name[0]}</i><div><label for="app${i}">${name}</label><input id="app${i}" type="range" min="0" max="100" value="${level}"></div><span class="num">${level}</span><button class="ib" aria-label="${say("Mute", "Tắt tiếng")} ${name}" aria-pressed="false"><svg><use href="#i-vol"/></svg></button></div>`).join("");
   document.querySelectorAll(".app").forEach((row) => {
     const r = $("input", row), b = $("button", row);
     const set = (off) => { row.classList.toggle("muted", off); icon(b, off ? "mute" : "vol"); b.setAttribute("aria-pressed", off); };
@@ -62,7 +79,7 @@
     $("#title").textContent = title; $("#artist").textContent = artist; $("#cover").innerHTML = covers[track];
     seek.max = length; $("#len").textContent = time(length); place(at);
   }
-  play.onclick = () => { playing = !playing; icon(play, playing ? "pause" : "play"); play.setAttribute("aria-label", playing ? "Pause" : "Play"); };
+  play.onclick = () => { playing = !playing; icon(play, playing ? "pause" : "play"); play.setAttribute("aria-label", playing ? say("Pause", "Tạm dừng") : say("Play", "Phát")); };
   $("[data-do=next]").onclick = () => load(1);
   $("[data-do=prev]").onclick = () => load(-1);
   seek.oninput = () => place(seek.value);
@@ -71,5 +88,5 @@
   setInterval(() => { if (playing && !seek.matches(":active")) +seek.value >= +seek.max ? load(1) : place(+seek.value + 1); }, 1000);
 
   // ---- The visitor's own Caps Lock key ----
-  addEventListener("keyup", (e) => { if (e.key === "CapsLock") $("#caps").textContent = `Caps Lock is ${e.getModifierState("CapsLock") ? "on" : "off"}`; });
+  addEventListener("keyup", (e) => { if (e.key === "CapsLock") $("#caps").textContent = say("Caps Lock is ", "Caps Lock đang ") + (e.getModifierState("CapsLock") ? say("on", "bật") : say("off", "tắt")); });
 }
