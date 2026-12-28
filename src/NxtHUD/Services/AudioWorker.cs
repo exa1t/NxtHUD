@@ -2,10 +2,11 @@ using System.Collections.Concurrent;
 
 namespace NxtHUD.Services;
 
-/// <summary>Runs the mixer's calls into Windows' audio service one after another on a thread of its own.</summary>
+/// <summary>Runs calls into Windows' audio service one after another on a thread of its own.</summary>
 /// <remarks>
 /// The calls normally take a few milliseconds, but one has been seen to take 30 seconds while a
 /// headset woke up. On the UI thread that would freeze the app, and with it the keyboard hook.
+/// The volume keys have a worker to themselves, so that a slow mixer does not hold them up.
 /// </remarks>
 internal sealed class AudioWorker : IDisposable
 {
@@ -47,7 +48,7 @@ internal sealed class AudioWorker : IDisposable
             }
             catch (Exception ex)
             {
-                Log.Error("Changing the volume of an app failed unexpectedly.", ex);
+                Log.Error("A call to the audio service failed unexpectedly.", ex);
             }
         });
     }

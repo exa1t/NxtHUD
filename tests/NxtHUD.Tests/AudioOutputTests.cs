@@ -80,7 +80,7 @@ public sealed class AudioOutputTests : IDisposable
     {
         // Answers are then dealt with at once instead of on one of the test runner's threads.
         SynchronizationContext.SetSynchronizationContext(null);
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _viewModel.ToggleMixerCommand.Execute(null);
     }
 
@@ -89,7 +89,7 @@ public sealed class AudioOutputTests : IDisposable
     [Fact]
     public void Devices_are_not_read_while_the_mixer_is_closed()
     {
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _viewModel.RefreshMixer();
 
         Assert.Equal(0, _outputs.Reads);

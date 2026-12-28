@@ -16,24 +16,52 @@ internal sealed class FakeVolumeService : IVolumeService
     /// <summary>How coarse the device is: a level is rounded to a multiple of this. 0 takes any level.</summary>
     public double Step { get; set; }
 
-    public VolumeState? GetState() => State;
+    /// <summary>When set, calls stay under way until <see cref="Answer"/>.</summary>
+    public bool IsSlow { get; set; }
 
-    public bool SetLevel(double level)
+    /// <summary>Every level that was sent.</summary>
+    public List<double> Levels { get; } = new();
+
+    private readonly Queue<Action> _waiting = new();
+
+    public Task<VolumeState?> GetStateAsync() => Reply();
+
+    public Task<VolumeState?> SetLevelAsync(double level)
     {
-        if (State is null)
+        Levels.Add(level);
+        if (State is not null)
         {
-            return false;
+            State = new VolumeState(Step > 0 ? Math.Round(level / Step) * Step : level, false);
         }
 
-        State = new VolumeState(Step > 0 ? Math.Round(level / Step) * Step : level, false);
-        return true;
+        return Reply();
     }
 
-    public bool StepUp() => true;
+    public Task<VolumeState?> StepUpAsync() => Reply();
 
-    public bool StepDown() => true;
+    public Task<VolumeState?> StepDownAsync() => Reply();
 
-    public bool ToggleMute() => true;
+    public Task<VolumeState?> ToggleMuteAsync()
+    {
+        State = State is { } state ? state with { IsMuted = !state.IsMuted } : null;
+        return Reply();
+    }
+
+    /// <summary>Ends the oldest call under way, with the volume as it was when it was made.</summary>
+    public void Answer() => _waiting.Dequeue()();
+
+    private Task<VolumeState?> Reply()
+    {
+        var state = State;
+        if (!IsSlow)
+        {
+            return Task.FromResult(state);
+        }
+
+        var answer = new TaskCompletionSource<VolumeState?>();
+        _waiting.Enqueue(() => answer.SetResult(state));
+        return answer.Task;
+    }
 }
 
 public class VolumeFlyoutViewModelTests
@@ -57,7 +85,7 @@ public class VolumeFlyoutViewModelTests
         var viewModel = CreateViewModel();
         _volume.State = new VolumeState(0.42, false);
 
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.True(viewModel.IsVisible);
         Assert.True(viewModel.IsAvailable);
@@ -118,7 +146,7 @@ public class VolumeFlyoutViewModelTests
         var viewModel = CreateViewModel();
         _volume.State = null;
 
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.False(viewModel.IsAvailable);
         Assert.False(viewModel.IsVisible);
@@ -130,7 +158,7 @@ public class VolumeFlyoutViewModelTests
         _settings.Update(s => s.VolumeFlyoutEnabled = false);
         var viewModel = CreateViewModel();
 
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.False(viewModel.IsVisible);
     }
@@ -141,7 +169,7 @@ public class VolumeFlyoutViewModelTests
         var viewModel = CreateViewModel();
         _fullscreen = true;
 
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.False(viewModel.IsVisible);
     }
@@ -150,10 +178,10 @@ public class VolumeFlyoutViewModelTests
     public void RepeatedKeys_KeepTheFlyoutOpenAndFollowTheLevel()
     {
         var viewModel = CreateViewModel();
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         _volume.State = new VolumeState(0.52, false);
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.True(viewModel.IsVisible);
         Assert.Equal(52, viewModel.Percent);
@@ -164,7 +192,7 @@ public class VolumeFlyoutViewModelTests
     public void TheCountdown_HidesTheFlyout()
     {
         var viewModel = CreateViewModel();
-        viewModel.OnVolumeKeyHandled();
+        viewModel.OnVolumeKeyHandled(_volume.State);
 
         _timer.Fire();
 
@@ -555,7 +583,7 @@ public class FlyoutCoordinatorTests
         Assert.True(media.IsVisible);
         Assert.True(coordinator.IsAnyVisible);
 
-        volume.OnVolumeKeyHandled();
+        volume.OnVolumeKeyHandled(new VolumeState(0.5, false));
         Assert.True(volume.IsVisible);
         Assert.False(media.IsVisible);
 
@@ -570,7 +598,7 @@ public class FlyoutCoordinatorTests
         var media = new MediaFlyoutViewModel(_media, _settings, new FakeDelayTimer());
         var volume = new VolumeFlyoutViewModel(_volume, _settings, new FakeDelayTimer());
         using var coordinator = new FlyoutCoordinator(media, volume);
-        volume.OnVolumeKeyHandled();
+        volume.OnVolumeKeyHandled(new VolumeState(0.5, false));
 
         media.Hide();
 
@@ -586,7 +614,7 @@ public class FlyoutCoordinatorTests
         coordinator.Dispose();
 
         media.OnMediaKeyPressed(MediaKey.PlayPause);
-        volume.OnVolumeKeyHandled();
+        volume.OnVolumeKeyHandled(new VolumeState(0.5, false));
 
         Assert.True(media.IsVisible);
         Assert.True(volume.IsVisible);

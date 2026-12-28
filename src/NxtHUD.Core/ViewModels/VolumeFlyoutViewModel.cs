@@ -33,6 +33,13 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
     private int _changes;
 
     private bool _isReading;
+
+    /// <summary>The same for the system volume.</summary>
+    private int _volumeChanges;
+
+    private bool _isReadingVolume;
+    private bool _isSendingLevel;
+    private int? _nextLevel;
     private bool _isMixerOpen;
     private bool _isMixerEmpty;
     private bool _isOutputListOpen;
@@ -126,13 +133,11 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
                 return;
             }
 
-            _volume.SetLevel(percent / 100.0);
-            Refresh();
-            if (_percent != percent)
-            {
-                // Some devices only have a few steps, and a device can be gone: show what it really has.
-                OnPropertyChanged();
-            }
+            // Follow the pointer at once; what the device made of it comes with the answer.
+            _percent = percent;
+            OnPropertyChanged();
+            Glyph = GetGlyph(percent, IsMuted);
+            SendLevel(percent);
         }
     }
 
@@ -149,15 +154,17 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         private set => SetProperty(ref _glyph, value);
     }
 
-    /// <summary>Call after a volume key has taken effect: re-reads the volume and shows the flyout.</summary>
-    public void OnVolumeKeyHandled()
+    /// <summary>Call after a volume key: shows the flyout with the volume that is the result of it.</summary>
+    /// <param name="state">The volume after the key, or null when it could not be read.</param>
+    public void OnVolumeKeyHandled(VolumeState? state)
     {
-        Refresh();
+        _volumeChanges++;
+        Apply(state);
         TryShow();
     }
 
     /// <summary>Shows the flyout with the mixer open, or hides it if that is what is showing. For the tray menu.</summary>
-    public void ToggleMixerFlyout()
+    public async Task ToggleMixerFlyoutAsync()
     {
         if (IsVisible && IsMixerOpen)
         {
@@ -165,7 +172,7 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
             return;
         }
 
-        Refresh();
+        Apply(await _volume.GetStateAsync());
         if (!IsAvailable)
         {
             return;
@@ -179,10 +186,60 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
     /// Re-reads the volume. The window calls this on a fast tick while the flyout is visible,
     /// so it also follows changes made elsewhere (a held key, the taskbar slider).
     /// </summary>
-    public void Refresh()
+    public async void Refresh()
     {
-        var state = _volume.GetState();
-        if (state is not VolumeState current)
+        if (_isReadingVolume || _isSendingLevel)
+        {
+            return;
+        }
+
+        _isReadingVolume = true;
+        var changes = _volumeChanges;
+        var state = await _volume.GetStateAsync();
+        _isReadingVolume = false;
+        if (changes == _volumeChanges)
+        {
+            // Otherwise it was read before the user changed it.
+            Apply(state);
+        }
+    }
+
+    /// <summary>
+    /// Sends the level the bar is dragged to. While one is under way only the newest is kept, so
+    /// that a slow device does not have to work through every position in between.
+    /// </summary>
+    private async void SendLevel(int percent)
+    {
+        _volumeChanges++;
+        _nextLevel = percent;
+        if (_isSendingLevel)
+        {
+            return;
+        }
+
+        _isSendingLevel = true;
+        try
+        {
+            while (_nextLevel is { } next)
+            {
+                _nextLevel = null;
+                var state = await _volume.SetLevelAsync(next / 100.0);
+                if (_nextLevel is null)
+                {
+                    // Some devices only have a few steps, and a device can be gone: show what it really has.
+                    Apply(state);
+                }
+            }
+        }
+        finally
+        {
+            _isSendingLevel = false;
+        }
+    }
+
+    private void Apply(VolumeState? state)
+    {
+        if (state is not { } current)
         {
             IsAvailable = false;
             return;
@@ -398,6 +455,8 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         var switched = await _outputs.SetDefaultAsync(id);
 
         // Each device has its own level, and its own apps. After a refusal the device may be gone.
+        _volumeChanges++;
+        _isReadingVolume = false;
         Refresh();
         DropReading();
         RefreshMixer();
@@ -407,10 +466,10 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         }
     }
 
-    private void ToggleMute()
+    private async void ToggleMute()
     {
-        _volume.ToggleMute();
-        Refresh();
+        _volumeChanges++;
+        Apply(await _volume.ToggleMuteAsync());
     }
 
     private static string NameOf(AppVolume app) =>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (in development)
+
+- **Fixed: a slow audio device could freeze NxtHUD.** The volume keys and the volume bar no longer
+  wait for Windows. If a device takes longer than a second, Windows gets the volume keys back until
+  it answers.
+
 ## 2.0.0
 
 - **Volume mixer.** The arrow in the volume flyout opens a list of every app with sound, each with

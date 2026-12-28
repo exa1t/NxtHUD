@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using NxtHUD.Core.Audio;
 using NxtHUD.Core.Flyouts;
 using NxtHUD.Core.Input;
 using NxtHUD.Core.Localization;
@@ -43,6 +44,9 @@ internal sealed class AppHost : IDisposable
     /// <summary>Longest wait before taking the volume keys back after changing the volume failed.</summary>
     private static readonly TimeSpan LongestVolumeRetry = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long a volume key may take before Windows gets the keys back.</summary>
+    private static readonly TimeSpan VolumeKeyPatience = TimeSpan.FromSeconds(1);
+
     /// <summary>How often to try a settings file again that could not be read at start-up.</summary>
     private static readonly TimeSpan SettingsRetryInterval = TimeSpan.FromSeconds(5);
 
@@ -53,6 +57,14 @@ internal sealed class AppHost : IDisposable
     private readonly DispatcherTimer _volumeRetryTimer;
     private readonly DispatcherTimer _settingsRetryTimer;
     private readonly AudioWorker _audioWorker = new();
+
+    /// <summary>The system volume has a worker of its own, so that nothing holds up the volume keys.</summary>
+    private readonly AudioWorker _volumeWorker = new();
+
+    /// <summary>Whether the app can change the volume; until it is known, the keys stay with Windows.</summary>
+    private bool _volumeWorks;
+    private bool _volumeKeysLost;
+
     private TimeSpan _nextVolumeRetry = VolumeRetryInterval;
     private SettingsWindow? _settingsWindow;
     private bool _disposed;
@@ -82,7 +94,7 @@ internal sealed class AppHost : IDisposable
         SettingsViewModel = new SettingsViewModel(Settings, Startup, AppInfo.Version, AppInfo.SettingsPath, Updates, OpenReleasePage, UpdateInstallation);
 
         Media = new SmtcMediaService(dispatcher);
-        Volume = new CoreAudioVolumeService();
+        Volume = new CoreAudioVolumeService(_volumeWorker);
 
         // Windows sends the media keys to the player it considers current. Once the user has picked
         // another one, the keys should go there too.
@@ -223,6 +235,7 @@ internal sealed class AppHost : IDisposable
         KeyboardHook.VolumeKeyPressed += OnVolumeKeyPressed;
         KeyboardHook.LockKeyPressed += OnLockKeyPressed;
         UpdateKeyboardHook();
+        _ = CheckVolumeAsync();
 
         TaskbarWidgetHost.Start();
         TaskbarStatsHost.Start();
@@ -397,6 +410,7 @@ internal sealed class AppHost : IDisposable
         MediaFlyout.Dispose();
         VolumeFlyout.Dispose();
         _audioWorker.Dispose();
+        _volumeWorker.Dispose();
         LockKeysFlyout.Dispose();
         UpNextFlyout.Dispose();
         MouseBatteryFlyout.Dispose();
@@ -517,14 +531,14 @@ internal sealed class AppHost : IDisposable
 
         // Only take the volume keys away from Windows if the app can actually change the volume.
         var wanted = settings.VolumeFlyoutEnabled && settings.ReplaceNativeVolumeOverlay;
-        KeyboardHook.SuppressVolumeKeys = wanted && Volume.GetState() is not null;
-        if (wanted && !KeyboardHook.SuppressVolumeKeys)
-        {
-            RetryVolumeKeysIn(VolumeRetryInterval);
-        }
-        else
+        KeyboardHook.SuppressVolumeKeys = wanted && _volumeWorks;
+        if (!wanted)
         {
             _volumeRetryTimer.Stop();
+        }
+        else if (!_volumeWorks && !_volumeRetryTimer.IsEnabled)
+        {
+            RetryVolumeKeysIn(VolumeRetryInterval);
         }
 
         try
@@ -554,10 +568,33 @@ internal sealed class AppHost : IDisposable
     /// <summary>Takes the volume keys over again once there is a playback device whose volume can be read.</summary>
     private void OnVolumeRetryTimerTick(object? sender, EventArgs e)
     {
-        UpdateKeyboardHook();
-        if (KeyboardHook.SuppressVolumeKeys)
+        _volumeRetryTimer.Stop();
+        _ = CheckVolumeAsync();
+    }
+
+    /// <summary>Finds out whether the volume can be read, and takes the volume keys over if so.</summary>
+    private async Task CheckVolumeAsync()
+    {
+        try
         {
-            Log.Info("The volume can be changed again; took the volume keys back from Windows.");
+            var works = await Volume.GetStateAsync() is not null;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _volumeWorks = works;
+            var hadKeys = KeyboardHook.SuppressVolumeKeys;
+            UpdateKeyboardHook();
+            if (_volumeKeysLost && KeyboardHook.SuppressVolumeKeys && !hadKeys)
+            {
+                _volumeKeysLost = false;
+                Log.Info("The volume can be changed again; took the volume keys back from Windows.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Checking the volume failed.", ex);
         }
     }
 
@@ -582,25 +619,30 @@ internal sealed class AppHost : IDisposable
     {
         try
         {
+            VolumeState? state;
             if (KeyboardHook.SuppressVolumeKeys)
             {
                 // Windows never saw the key, so the app applies it.
-                var applied = key switch
+                var change = key switch
                 {
-                    VolumeKey.Up => Volume.StepUp(),
-                    VolumeKey.Down => Volume.StepDown(),
-                    _ => Volume.ToggleMute(),
+                    VolumeKey.Up => Volume.StepUpAsync(),
+                    VolumeKey.Down => Volume.StepDownAsync(),
+                    _ => Volume.ToggleMuteAsync(),
                 };
 
-                if (applied)
+                // A device that is waking up can keep Windows busy for many seconds.
+                state = await Task.WhenAny(change, Task.Delay(VolumeKeyPatience)) == change ? await change : null;
+                if (state is not null)
                 {
                     _nextVolumeRetry = VolumeRetryInterval;
                 }
-                else
+                else if (!_disposed && KeyboardHook.SuppressVolumeKeys)
                 {
                     // Never leave the user with dead volume keys: hand them back to Windows.
+                    _volumeWorks = false;
+                    _volumeKeysLost = true;
                     KeyboardHook.SuppressVolumeKeys = false;
-                    Log.Error("Changing the volume failed; the volume keys were handed back to Windows for now.");
+                    Log.Error("Changing the volume failed or took too long; the volume keys were handed back to Windows for now.");
 
                     // Wait longer each time, or a device that never works would eat a key press every few seconds.
                     RetryVolumeKeysIn(_nextVolumeRetry);
@@ -610,11 +652,13 @@ internal sealed class AppHost : IDisposable
             else
             {
                 await Task.Delay(KeySettleDelay);
+                var reading = Volume.GetStateAsync();
+                state = await Task.WhenAny(reading, Task.Delay(VolumeKeyPatience)) == reading ? await reading : null;
             }
 
             if (!_disposed)
             {
-                VolumeFlyout.OnVolumeKeyHandled();
+                VolumeFlyout.OnVolumeKeyHandled(state);
             }
         }
         catch (Exception ex)
@@ -881,7 +925,7 @@ internal sealed class AppHost : IDisposable
 
     private void OnOpenSettingsRequested(object? sender, EventArgs e) => ShowSettings();
 
-    private void OnMixerRequested(object? sender, EventArgs e) => VolumeFlyout.ToggleMixerFlyout();
+    private void OnMixerRequested(object? sender, EventArgs e) => _ = VolumeFlyout.ToggleMixerFlyoutAsync();
 
     private void OnQuitRequested(object? sender, EventArgs e)
     {

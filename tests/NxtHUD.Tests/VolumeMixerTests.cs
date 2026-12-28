@@ -86,14 +86,14 @@ public sealed class VolumeMixerTests : IDisposable
     {
         // Answers are then dealt with at once instead of on one of the test runner's threads.
         SynchronizationContext.SetSynchronizationContext(null);
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _viewModel.ToggleMixerCommand.Execute(null);
     }
 
     [Fact]
     public void Closed_by_default_and_costs_nothing()
     {
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _viewModel.RefreshMixer();
 
         Assert.True(_viewModel.HasMixer);
@@ -121,7 +121,7 @@ public sealed class VolumeMixerTests : IDisposable
         Assert.True(_mixer.Releases > 0);
 
         _mixer.Apps = [Chat with { IsPlaying = true }, Game with { IsPlaying = false }];
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
 
         Assert.Equal(["chat", "game"], _viewModel.Apps.Select(a => a.Id));
 
@@ -247,6 +247,43 @@ public sealed class VolumeMixerTests : IDisposable
     }
 
     [Fact]
+    public void Dragging_faster_than_the_device_sends_only_the_newest_level()
+    {
+        Open();
+        _volume.IsSlow = true;
+
+        foreach (var percent in new[] { 51, 60, 70, 80 })
+        {
+            _viewModel.Percent = percent;
+            Assert.Equal(percent, _viewModel.Percent);
+        }
+
+        Assert.Equal([0.51], _volume.Levels);
+        _volume.Answer();
+        Assert.Equal([0.51, 0.80], _volume.Levels);
+        Assert.Equal(80, _viewModel.Percent);
+
+        _volume.Answer();
+        Assert.Equal(80, _viewModel.Percent);
+    }
+
+    [Fact]
+    public void A_volume_read_before_a_change_does_not_undo_it()
+    {
+        Open();
+        _volume.IsSlow = true;
+        _viewModel.Refresh();
+        _viewModel.Refresh();
+
+        _viewModel.ToggleMuteCommand.Execute(null);
+        _volume.Answer();
+        Assert.False(_viewModel.IsMuted);
+
+        _volume.Answer();
+        Assert.True(_viewModel.IsMuted);
+    }
+
+    [Fact]
     public void A_late_answer_does_not_fill_a_closed_mixer()
     {
         _mixer.IsSlow = true;
@@ -261,7 +298,7 @@ public sealed class VolumeMixerTests : IDisposable
     [Fact]
     public void Dragging_the_main_bar_sets_the_system_volume()
     {
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _viewModel.Percent = 72;
 
         Assert.Equal(0.72, _volume.State!.Value.Level, 3);
@@ -272,7 +309,7 @@ public sealed class VolumeMixerTests : IDisposable
     public void A_device_with_few_steps_shows_the_level_it_took()
     {
         _volume.Step = 0.1;
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         var changed = new List<string?>();
         _viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -287,7 +324,7 @@ public sealed class VolumeMixerTests : IDisposable
     {
         _settings.Update(s => s.VolumeFlyoutEnabled = false);
 
-        _viewModel.ToggleMixerFlyout();
+        _ = _viewModel.ToggleMixerFlyoutAsync();
         Assert.True(_viewModel is { IsVisible: true, IsMixerOpen: true });
         Assert.Equal(3, _viewModel.Apps.Count);
 
@@ -295,15 +332,15 @@ public sealed class VolumeMixerTests : IDisposable
         _viewModel.ToggleMixerCommand.Execute(null);
         Assert.True(_viewModel is { IsVisible: true, IsMixerOpen: false });
 
-        _viewModel.ToggleMixerFlyout();
-        _viewModel.ToggleMixerFlyout();
+        _ = _viewModel.ToggleMixerFlyoutAsync();
+        _ = _viewModel.ToggleMixerFlyoutAsync();
         Assert.False(_viewModel.IsVisible);
     }
 
     [Fact]
     public void Switching_the_flyout_off_while_it_shows_still_hides_it()
     {
-        _viewModel.OnVolumeKeyHandled();
+        _viewModel.OnVolumeKeyHandled(_volume.State);
         _settings.Update(s => s.VolumeFlyoutEnabled = false);
         Assert.False(_viewModel.IsVisible);
     }
@@ -312,7 +349,7 @@ public sealed class VolumeMixerTests : IDisposable
     public void Without_a_playback_device_the_tray_menu_opens_nothing()
     {
         _volume.State = null;
-        _viewModel.ToggleMixerFlyout();
+        _ = _viewModel.ToggleMixerFlyoutAsync();
         Assert.False(_viewModel.IsVisible);
     }
 
