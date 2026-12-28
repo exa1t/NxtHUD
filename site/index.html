@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NxtHUD for Windows</title>
+<meta name="description" content="PC stats, mouse battery, music and a volume mixer on the Windows taskbar. A free, open-source tray app for Windows 10 and 11.">
+<meta property="og:title" content="NxtHUD for Windows">
+<meta property="og:description" content="PC stats, mouse battery, music and a volume mixer on the Windows taskbar. Free and open source.">
+<meta name="theme-color" content="#2ec3d3">
+<link rel="icon" href="img/logo.png">
+<link rel="preload" href="fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg hidden>
+  <symbol id="i-prev" viewBox="0 0 20 20"><path d="M4 3v14M16.5 3.5v13L7 10z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 20 20"><path d="M16 3v14M3.5 3.5v13L13 10z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 3.5v13L16.5 10z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 20 20"><path d="M5 3.5h3v13H5zM12 3.5h3v13h-3z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 20 20"><path d="M2.5 7.5v5h3l4.5 4v-13l-4.5 4zM13 7.300a4 4 0 0 1 0 5.400M15.300 5a7 7 0 0 1 0 10"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 20 20"><path d="M2.5 7.5v5h3l4.5 4v-13l-4.5 4zM13 7.500l5 5M18 7.500l-5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M4 7.500l6 6 6-6"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 20 20"><path d="M4 10.500l4 4 8-9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 20 20"><path d="M4.500 9h11v8h-11zM7 9V6a3 3 0 0 1 6 0v3M10 12.500v1.500"/></symbol>
+  <symbol id="i-speakers" viewBox="0 0 20 20"><path d="M5.500 2.500h9v15h-9zM10 5.500v.1M10 15a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600z"/></symbol>
+  <symbol id="i-phones" viewBox="0 0 20 20"><path d="M3 12.500V10a7 7 0 0 1 14 0v2.500M3 12h2.500v5H4a1 1 0 0 1-1-1zM17 12h-2.500v5H16a1 1 0 0 0 1-1z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 20 20"><path d="M2.500 3.500h15v10h-15zM7 17h6M10 13.500V17"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 20 20"><path d="M10 2.500a4.500 4.500 0 0 1 4.500 4.500v6a4.500 4.500 0 0 1-9 0V7A4.500 4.500 0 0 1 10 2.500zM10 5.500v3"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 20 20"><path d="M2 6h3l8 8h5M2 14h3l2.500-2.500M10.500 8.500L13 6h5M15.500 3.500L18 6l-2.500 2.500M15.500 11.500L18 14l-2.500 2.500"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 20 20"><path d="M3 10V8a3 3 0 0 1 3-3h10M13.500 2.500L16 5l-2.500 2.500M17 10v2a3 3 0 0 1-3 3H4M6.500 12.500L4 15l2.500 2.500"/></symbol>
+</svg>
+
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="brand" href="#main"><img src="img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+    <div>
+      <a href="#features">Features</a>
+      <a href="#mice">Batteries</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/exa1t/NxtHUD">GitHub</a>
+    </div>
+  </nav>
+
+  <div class="stage">
+    <div class="pitch" id="main">
+      <h1>PC stats, music and mouse battery on your taskbar</h1>
+      <p>NxtHUD is a small, free app for Windows 10 and 11. It fills the empty part of your taskbar with things you keep checking, and swaps the stock pop-ups for better ones.</p>
+      <a class="get" href="https://github.com/exa1t/NxtHUD/releases/latest">Download for Windows</a>
+      <span class="fine">Version 2.0.0, 60 MB. No admin rights needed.</span>
+    </div>
+
+    <section class="fly volume" aria-label="Volume mixer, working mock-up with sample apps">
+      <div class="row main">
+        <button class="ib" id="mute" aria-label="Mute"><svg><use href="#i-vol"/></svg></button>
+        <input id="vol" type="range" min="0" max="100" value="42" aria-label="Volume">
+        <output for="vol" id="volnum">42</output>
+        <button class="ib" id="more" aria-expanded="true" aria-controls="mixer" aria-label="Volume of each app"><svg><use href="#i-down"/></svg></button>
+      </div>
+      <div id="mixer">
+        <button class="out" id="out" aria-expanded="false" aria-controls="outs"><svg><use href="#i-speakers"/></svg><span></span><svg class="chev"><use href="#i-down"/></svg></button>
+        <div id="outs" hidden></div>
+        <div id="apps"></div>
+      </div>
+    </section>
+  </div>
+
+  <img class="taskbar" src="img/taskbar.webp" width="3084" height="270" fetchpriority="high" alt="The right end of a Windows taskbar. NxtHUD shows CPU 12%, RAM 67%, GPU 37%, network speed and a mouse battery at 73%, next to the tray icons and the clock.">
+</header>
+
+<main>
+  <section class="band dark" id="features">
+    <h2>Everything left of the arrow is NxtHUD</h2>
+    <div class="three">
+      <p><b>Your PC at a glance</b>CPU, memory, GPU, network and disk, updated every second. Click them to open Task Manager.</p>
+      <p><b>Your batteries</b>Wireless mouse, headphones and other Bluetooth devices, with one warning when something runs low.</p>
+      <p><b>Your choice</b>Put each figure on the top or bottom line, or switch it off. When space runs out, the less important ones step aside.</p>
+    </div>
+  </section>
+
+  <section class="band pair">
+    <div class="words">
+      <h2>Press a media key and see what's playing</h2>
+      <p>It works with Spotify, browsers and any player that shows up in Windows' own media controls. Drag the bar to jump to a spot.</p>
+      <p>Several players open? Pick one, and your media keys stay with it. Shuffle and repeat appear when the player offers them; websites never do.</p>
+    </div>
+    <div class="tile">
+      <section class="fly media" aria-label="Media flyout, working mock-up with made-up songs">
+        <div class="now">
+          <svg class="cover" id="cover" viewBox="0 0 80 80" aria-hidden="true"></svg>
+          <div>
+            <b id="title">Night Drive</b><span id="artist">Aurora Lane</span>
+            <div class="keys">
+              <button class="ib" data-do="prev" aria-label="Previous track"><svg><use href="#i-prev"/></svg></button>
+              <button class="ib big" data-do="play" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+              <button class="ib" data-do="next" aria-label="Next track"><svg><use href="#i-next"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="seek">
+          <button class="ib tog" aria-pressed="false" aria-label="Shuffle"><svg><use href="#i-shuffle"/></svg></button>
+          <span id="pos">1:24</span><input id="seek" type="range" min="0" max="214" value="84" aria-label="Position in the track"><span id="len">3:34</span>
+          <button class="ib tog" aria-pressed="false" aria-label="Repeat"><svg><use href="#i-repeat"/></svg></button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="band pair flip">
+    <div class="words">
+      <h2>Give every app its own volume</h2>
+      <p>Turn a game down without touching your call. The arrow in the volume pop-up opens a mixer with a slider and mute button for each app.</p>
+      <p>The top row shows where sound is going. Click it to switch between speakers, headphones and your monitor. Each one keeps its own volume.</p>
+    </div>
+    <div class="tile">
+      <div class="fly devices" role="group" aria-label="Output devices, working mock-up">
+        <div class="row"><svg class="cur"><use href="#i-vol"/></svg><span class="track"><i id="echo"></i></span><b id="echonum">42</b></div>
+        <div class="list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mice" id="mice">
+    <div>
+      <h2>See your mouse battery without the maker's app</h2>
+      <p>NxtHUD reads some 2.4 GHz receivers directly. Is your mouse missing? <a href="https://github.com/exa1t/NxtHUD/issues">Open an issue</a> with its model.</p>
+      <div class="fly small"><svg><use href="#i-mouse"/></svg><b>Mouse battery low: 18%</b></div>
+      <div class="fly small" aria-live="polite"><svg><use href="#i-lock"/></svg><b id="caps">Caps Lock is on</b></div>
+      <p class="hint">Lock keys get a pop-up too. Press Caps Lock on your keyboard.</p>
+    </div>
+    <table>
+      <thead><tr><th>Device</th><th>Connection</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Bluetooth headphones, mice, keyboards and gamepads</td><td>Bluetooth</td><td>Works if Windows can read the battery</td></tr>
+        <tr><td>AJAZZ AJ159 Pro</td><td>2.4 GHz receiver</td><td>Tested</td></tr>
+        <tr><td>ATK Zero</td><td>2.4 GHz receiver</td><td>Tested</td></tr>
+        <tr><td>Attack Shark R2 and other mice on the same receiver</td><td>2.4 GHz receiver</td><td>Should work, not tested</td></tr>
+        <tr><td>Razer wireless mice</td><td>Receiver or dock</td><td>Experimental</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="band dark look">
+    <h2>It looks like it came with Windows</h2>
+    <p>Mica and Acrylic on Windows 11, light or dark, in English or Vietnamese.</p>
+    <img src="img/settings.webp" width="2200" height="1308" loading="lazy" alt="The NxtHUD settings window on the Taskbar page, with options for the now-playing widget and its visualizer">
+    <div class="three">
+      <p><b>Stays out of your way</b>Pop-ups never take the keyboard, and they hide while you play in fullscreen.</p>
+      <p><b>Keeps to itself</b>Your settings stay on your PC. NxtHUD only goes online to look for updates on GitHub, and you can switch that off.</p>
+      <p><b>Open source</b>Free under the MIT licence. <a href="https://github.com/exa1t/NxtHUD">Read the code on GitHub</a>.</p>
+    </div>
+  </section>
+
+  <section class="band teal" id="install">
+    <div>
+      <h2>Install it in a minute</h2>
+      <ol>
+        <li><a href="https://github.com/exa1t/NxtHUD/releases/latest">Download the installer</a> and run it.</li>
+        <li>Windows may say it protected your PC, because the installer isn't code-signed. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>NxtHUD opens its settings. After that you'll find it in the tray, sometimes behind the <b>^</b> arrow.</li>
+      </ol>
+      <p>Don't want to install anything? The same page has a portable zip. You need Windows 10 version 2004 or later, on a 64-bit PC.</p>
+    </div>
+    <div>
+      <h2>What's new</h2>
+      <dl>
+        <dt>2.0.0</dt><dd>A volume mixer, a switch for the output device, and tidier settings.</dd>
+        <dt>1.10.1</dt><dd>The taskbar panels stay whole when another program takes over the screen.</dd>
+        <dt>1.10.0</dt><dd>Seek, shuffle and repeat, a choice of player, and updates from inside the app.</dd>
+      </dl>
+      <a href="https://github.com/exa1t/NxtHUD/blob/main/CHANGELOG.md">See every version</a>
+    </div>
+  </section>
+</main>
+
+<footer class="band dark">
+  <a class="brand" href="#main"><img src="img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+  <p>Made by exa1t. Not made by or connected to Microsoft.</p>
+  <a href="https://github.com/exa1t/NxtHUD/issues">Report a problem</a>
+</footer>
+
+<script src="demo.js"></script>
+</body>
+</html>
