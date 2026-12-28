@@ -108,8 +108,12 @@ rồi chạy `NxtHUD.exe`.
   thêm nữa. Bạn cũng có thể kéo thanh âm lượng hoặc lăn chuột trên đó.
 - **Bộ trộn âm lượng** – mũi tên trên flyout âm lượng, hoặc mục *Bộ trộn âm lượng* trong menu khay,
   hiện mọi ứng dụng có âm thanh, mỗi ứng dụng có thanh âm lượng và nút tắt tiếng riêng.
-- **Thiết bị phát** – ở đầu bộ trộn, đổi giữa loa, tai nghe và thiết bị khác mà không cần mở cài đặt
-  của Windows.
+- **Thiết bị phát và micro** – ở đầu bộ trộn, đổi giữa loa, tai nghe và thiết bị khác, và chọn micro,
+  mà không cần mở cài đặt của Windows.
+- **Tắt micro** (tùy chọn) – phím tắt do bạn chọn sẽ tắt micro trong mọi ứng dụng và game. Icon đỏ
+  hiện trên thanh tác vụ cho tới khi micro bật lại.
+- **Mọi màn hình** – widget và thông số có thể nằm trên thanh tác vụ của màn hình chính, các màn hình
+  khác, hoặc tất cả. Ứng dụng toàn màn hình chỉ ẩn chúng trên màn hình của nó.
 - **Flyout phím khóa** – hiện trạng thái mới khi bạn bật/tắt Caps Lock, Num Lock hoặc Scroll Lock.
 - **Flyout Up Next** (tùy chọn) – thông báo ngắn bài mới khi bài hát tự chuyển.
 - **Widget trên thanh tác vụ** (tùy chọn) – widget đang phát gọn gàng trên thanh tác vụ với ảnh
@@ -214,8 +218,8 @@ Chung, Widget, Giao diện và Giới thiệu.
 | Trang | Tùy chọn |
 | --- | --- |
 | General | Khởi động cùng Windows, ngôn ngữ, tạm dừng khi chơi game toàn màn hình |
-| Flyouts | Bật/tắt và vị trí từng flyout; thay lớp phủ âm lượng của Windows; màn hình sử dụng; thời gian tự ẩn |
-| Taskbar | Widget đang phát và độ lệch của nó; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số, dòng cho từng mục và tốc độ cập nhật |
+| Flyouts | Bật/tắt và vị trí từng flyout; thay lớp phủ âm lượng của Windows; phím tắt và icon micro; màn hình sử dụng; thời gian tự ẩn |
+| Taskbar | Widget đang phát, màn hình và độ lệch của nó; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số, màn hình, dòng cho từng mục và tốc độ cập nhật |
 | Battery | Chuột cần đọc pin, cảnh báo pin yếu, thiết bị Bluetooth cần hiện |
 | Appearance | Chủ đề, chất liệu nền và độ trong suốt, bố cục gọn, tốc độ hiệu ứng |
 | About | Phiên bản, kiểm tra cập nhật (bật/tắt, kiểm tra ngay, cập nhật ngay), thư mục cài đặt, khôi phục mặc định |
@@ -305,7 +309,7 @@ lại.
   đang có tiêu điểm, trừ khi NxtHUD cũng chạy quyền quản trị; lúc đó flyout không hiện, và nếu đang bật
   thay lớp phủ thì lớp phủ của Windows sẽ hiện thay.
 - **Widget trên thanh tác vụ.** Windows không có API để thêm nội dung vào thanh tác vụ. Widget là một
-  cửa sổ riêng đặt trên thanh tác vụ chính nằm ngang. Nó đọc vị trí các nút của thanh tác vụ qua UI
+  cửa sổ riêng đặt trên thanh tác vụ nằm ngang. Ở màn hình khác, cần bật *Show my taskbar on all displays* trong cài đặt của Windows. Nó đọc vị trí các nút của thanh tác vụ qua UI
   Automation và chỉ dùng khoảng trống giữa chúng: ở đầu trái khi biểu tượng căn giữa, sau biểu tượng
   cuối khi căn trái. Khi thiếu chỗ, nó rút gọn tên bài, rồi ẩn hiệu ứng sóng nhạc, rồi ẩn chữ, và tự ẩn
   nếu ngay cả ảnh bìa và nút cũng không vừa. Nó kiểm tra lại mỗi 1,5 giây, nên ngay sau khi mở một ứng

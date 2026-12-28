@@ -110,8 +110,10 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   as well. You can also drag the bar or turn the mouse wheel over it.
 - **Volume mixer** – the arrow in the volume flyout, or *Volume mixer* in the tray menu, shows every
   app with sound, each with its own level and mute button.
-- **Output device** – at the top of the mixer, switch between your speakers, headphones and other
-  devices without opening Windows' settings.
+- **Output device and microphone** – at the top of the mixer, switch between your speakers, headphones
+  and other devices, and pick your microphone, without opening Windows' settings.
+- **Microphone mute** (optional) – a shortcut of your choice mutes the microphone in every app and
+  game. A red icon stays on the taskbar until it is on again.
 - **Lock keys flyout** – shows the new state when you toggle Caps Lock, Num Lock or Scroll Lock.
 - **Up Next flyout** (optional) – briefly announces the new track when the song changes on its own.
 - **Taskbar widget** (optional) – a compact now-playing widget on the taskbar with cover, title,
@@ -127,6 +129,8 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
 - **Battery levels** (optional) – the charge of your wireless mouse and connected Bluetooth
   devices in the taskbar stats, with a one-time warning when one runs low. See
   [which devices work](#-battery-levels-on-the-taskbar).
+- **Every display** – the taskbar widget and the stats go on the main display's taskbar, the other
+  displays' or all of them. A fullscreen app only hides them on its own display.
 - **Per-flyout position** – each flyout has its own on/off switch and screen position.
 - **Mica / Acrylic** – flyouts and the settings window use the Windows 11 materials (or a solid
   themed card when you choose "None" or run an older Windows).
@@ -215,8 +219,8 @@ that cannot be parsed is copied to `settings.corrupt.json` and defaults are used
 | Page | Options |
 | --- | --- |
 | General | Start with Windows, language, pause in fullscreen games |
-| Flyouts | On/off and position for each flyout; replace the Windows volume overlay; which display to use; hide-after delay |
-| Taskbar | The now-playing widget and its offset; visualizer on/off, bar count, direction and colour; the stats, with a line for each figure, and how often they update |
+| Flyouts | On/off and position for each flyout; replace the Windows volume overlay; microphone shortcut and taskbar icon; which display to use; hide-after delay |
+| Taskbar | The now-playing widget, its displays and its offset; visualizer on/off, bar count, direction and colour; the stats, their displays, a line for each figure, and how often they update |
 | Battery | Which mouse to read, low battery warnings, which Bluetooth devices to show |
 | Appearance | Theme, backdrop material and its opacity, compact layout, animation speed |
 | About | Version, check for updates (on/off, check now, update now), settings folder, reset to defaults |
@@ -306,7 +310,8 @@ The language picker then offers it, and switching applies without a restart.
   has focus unless NxtHUD is elevated too, so flyouts do not appear then, and with the overlay
   replacement on, the Windows overlay appears instead.
 - **Taskbar widget.** Windows has no API for adding content to the taskbar. The widget is a
-  separate window over a horizontal primary taskbar. It reads where the taskbar's own buttons are
+  separate window over a horizontal taskbar. On displays other than the main one it needs *Show my
+  taskbar on all displays* in Windows' taskbar settings. It reads where the taskbar's own buttons are
   through UI Automation and only uses the free space between them: at the left end with centred
   icons, after the last icon with left-aligned ones. When space runs short it drops to a narrower
   title, then hides the visualizer, then the text, and it hides itself if even the cover and
