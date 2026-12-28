@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (in development)
+## 2.0.0
 
 - **Volume mixer.** The arrow in the volume flyout opens a list of every app with sound, each with
   its own level and mute button. It opens the way you left it, and *Volume mixer* in the tray menu
