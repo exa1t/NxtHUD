@@ -622,7 +622,7 @@
     <value>Phím tắt micro</value>
   </data>
   <data name="Flyouts_MicHotkey_Description" xml:space="preserve">
-    <value>Tắt micro trong mọi ứng dụng và cho biết micro đang bật hay tắt. Bấm vào ô rồi nhấn tổ hợp phím; phím Backspace để xóa.</value>
+    <value>Tắt micro trong mọi ứng dụng và cho biết micro đang bật hay tắt. Bấm vào ô rồi nhấn tổ hợp phím; phím Backspace để xóa. Nếu ô không hiện gì, ứng dụng khác đang dùng tổ hợp đó.</value>
   </data>
   <data name="Flyouts_MicHotkey_Taken" xml:space="preserve">
     <value>Ứng dụng khác đang dùng phím tắt này. Bạn chọn phím khác nhé.</value>

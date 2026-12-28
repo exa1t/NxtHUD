@@ -44,7 +44,15 @@ internal sealed class HotkeyService : IDisposable
 
         if (_source is null)
         {
-            _source = new HwndSource(new HwndSourceParameters("NxtHUD shortcut") { ParentWindow = MessageOnly });
+            // No style: by default the window is "visible", and creating it would take the keyboard
+            // away from the box in the settings that the user is typing the shortcut in.
+            _source = new HwndSource(new HwndSourceParameters("NxtHUD shortcut")
+            {
+                ParentWindow = MessageOnly,
+                WindowStyle = 0,
+                Width = 0,
+                Height = 0,
+            });
             _source.AddHook(OnMessage);
         }
 

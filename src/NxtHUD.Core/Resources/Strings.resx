@@ -624,7 +624,7 @@
     <value>Mute shortcut</value>
   </data>
   <data name="Flyouts_MicHotkey_Description" xml:space="preserve">
-    <value>Mutes your microphone in every app, and shows whether it is on. Click the box and press the keys; Backspace clears it.</value>
+    <value>Mutes your microphone in every app, and shows whether it is on. Click the box and press the keys; Backspace clears it. If nothing appears, another app already uses those keys.</value>
   </data>
   <data name="Flyouts_MicHotkey_Taken" xml:space="preserve">
     <value>Another app already uses this shortcut. Pick a different one.</value>
