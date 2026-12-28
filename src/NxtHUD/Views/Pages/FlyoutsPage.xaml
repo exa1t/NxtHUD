@@ -13,7 +13,6 @@
             Style="{StaticResource SectionHeaderStyle}"
             Text="{loc:Loc Flyouts_Section_Flyouts}" />
 
-        <!-- Media flyout (its position is on the Appearance page) -->
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE768;" Style="{StaticResource CardIconStyle}" />
@@ -27,7 +26,31 @@
             <ui:ToggleSwitch IsChecked="{Binding MediaFlyoutEnabled, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <!-- Volume flyout -->
+        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding MediaFlyoutEnabled, Mode=OneWay}">
+            <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE7C2;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Appearance_Position_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Appearance_Position_Description}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ComboBox
+                    MinWidth="120"
+                    Margin="0,0,8,0"
+                    ItemTemplate="{StaticResource OptionItemTemplate}"
+                    ItemsSource="{Binding VerticalPositions, Mode=OneTime}"
+                    SelectedItem="{Binding VerticalPosition, Mode=TwoWay}" />
+                <ComboBox
+                    MinWidth="120"
+                    ItemTemplate="{StaticResource OptionItemTemplate}"
+                    ItemsSource="{Binding HorizontalPositions, Mode=OneTime}"
+                    SelectedItem="{Binding HorizontalPosition, Mode=TwoWay}" />
+            </StackPanel>
+        </ui:CardControl>
+
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE767;" Style="{StaticResource CardIconStyle}" />
@@ -63,7 +86,6 @@
             <ui:ToggleSwitch IsChecked="{Binding ReplaceNativeVolumeOverlay, Mode=TwoWay}" />
         </ui:CardControl>
 
-        <!-- Lock keys flyout -->
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE765;" Style="{StaticResource CardIconStyle}" />
@@ -86,115 +108,6 @@
             </StackPanel>
         </ui:CardControl>
 
-        <!-- Low mouse battery flyout -->
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE851;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MouseBattery_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MouseBattery_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock
-                    MinWidth="40"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding MouseLowBatteryPercent, Mode=OneWay, StringFormat='{}{0:0}%'}"
-                    TextAlignment="Right" />
-                <Slider
-                    Width="140"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    IsEnabled="{Binding MouseLowBatteryAlert, Mode=OneWay}"
-                    IsSnapToTickEnabled="True"
-                    Maximum="{Binding MaxMouseLowBatteryPercent, Mode=OneTime}"
-                    Minimum="{Binding MinMouseLowBatteryPercent, Mode=OneTime}"
-                    TickFrequency="5"
-                    ToolTip="{loc:Loc Flyouts_MouseBattery_Threshold_Tooltip}"
-                    Value="{Binding MouseLowBatteryPercent, Mode=TwoWay}" />
-                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding MouseLowBatteryAlert, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <!-- Which mouse to read the battery from -->
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE962;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MouseBrand_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MouseBrand_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <ComboBox
-                MinWidth="190"
-                ItemTemplate="{StaticResource OptionItemTemplate}"
-                ItemsSource="{Binding MouseBrands, Mode=OneTime}"
-                SelectedItem="{Binding MouseBrand, Mode=TwoWay}" />
-        </ui:CardControl>
-
-        <!-- Bluetooth batteries: warning level, and which connected devices to show -->
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE702;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_BluetoothBattery_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_BluetoothBattery_Description}" />
-                    <TextBlock
-                        Margin="0,10,0,0"
-                        Style="{StaticResource CardDescriptionStyle}"
-                        Text="{loc:Loc Flyouts_BluetoothBattery_None}"
-                        Visibility="{Binding HasNoBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    <ItemsControl
-                        Margin="0,8,0,0"
-                        ItemsSource="{Binding BluetoothDevices}"
-                        Visibility="{Binding HasBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox
-                                    MinWidth="0"
-                                    Margin="0,0,0,4"
-                                    IsChecked="{Binding IsShown, Mode=TwoWay}"
-                                    ToolTip="{loc:Loc Flyouts_BluetoothBattery_Device_Tooltip}">
-                                    <TextBlock>
-                                        <Run Text="{Binding Name, Mode=OneWay}" />
-                                        <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding PercentText, Mode=OneWay}" />
-                                    </TextBlock>
-                                </CheckBox>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel VerticalAlignment="Top" Orientation="Horizontal">
-                <TextBlock
-                    MinWidth="40"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding BluetoothLowBatteryPercent, Mode=OneWay, StringFormat='{}{0:0}%'}"
-                    TextAlignment="Right" />
-                <Slider
-                    Width="140"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    IsEnabled="{Binding BluetoothLowBatteryAlert, Mode=OneWay}"
-                    IsSnapToTickEnabled="True"
-                    Maximum="{Binding MaxMouseLowBatteryPercent, Mode=OneTime}"
-                    Minimum="{Binding MinMouseLowBatteryPercent, Mode=OneTime}"
-                    TickFrequency="5"
-                    ToolTip="{loc:Loc Flyouts_MouseBattery_Threshold_Tooltip}"
-                    Value="{Binding BluetoothLowBatteryPercent, Mode=TwoWay}" />
-                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding BluetoothLowBatteryAlert, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <!-- Up Next flyout -->
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE893;" Style="{StaticResource CardIconStyle}" />
@@ -217,257 +130,24 @@
             </StackPanel>
         </ui:CardControl>
 
-        <!-- Taskbar widget -->
+        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_Behavior}" />
+
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE90E;" Style="{StaticResource CardIconStyle}" />
+                <ui:FontIcon Glyph="&#xE7F4;" Style="{StaticResource CardIconStyle}" />
             </ui:CardControl.Icon>
             <ui:CardControl.Header>
                 <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_TaskbarWidget_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_TaskbarWidget_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding TaskbarWidgetEnabled, Mode=TwoWay}" />
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE7C2;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_WidgetOffset_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_WidgetOffset_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock
-                    MinWidth="48"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding TaskbarWidgetOffset, Mode=OneWay, StringFormat='{}{0:0} px'}"
-                    TextAlignment="Right" />
-                <Slider
-                    Width="220"
-                    VerticalAlignment="Center"
-                    IsSnapToTickEnabled="True"
-                    Maximum="{Binding MaxTaskbarWidgetOffset, Mode=OneTime}"
-                    Minimum="0"
-                    TickFrequency="10"
-                    Value="{Binding TaskbarWidgetOffset, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <!-- Taskbar visualizer -->
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE9D9;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_Visualizer_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_Visualizer_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding TaskbarVisualizerEnabled, Mode=TwoWay}" />
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarVisualizerEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE8FD;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_VisualizerBars_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_VisualizerBars_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock
-                    MinWidth="32"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding VisualizerBarCount, Mode=OneWay, StringFormat='{}{0:0}'}"
-                    TextAlignment="Right" />
-                <Slider
-                    Width="220"
-                    VerticalAlignment="Center"
-                    IsSnapToTickEnabled="True"
-                    Maximum="{Binding MaxVisualizerBars, Mode=OneTime}"
-                    Minimum="{Binding MinVisualizerBars, Mode=OneTime}"
-                    TickFrequency="1"
-                    Value="{Binding VisualizerBarCount, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarVisualizerEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE8CB;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_VisualizerDirection_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_VisualizerDirection_Description}" />
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Appearance_Display_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Appearance_Display_Description}" />
                 </StackPanel>
             </ui:CardControl.Header>
             <ComboBox
-                MinWidth="150"
+                MinWidth="200"
                 ItemTemplate="{StaticResource OptionItemTemplate}"
-                ItemsSource="{Binding VisualizerAlignments, Mode=OneTime}"
-                SelectedItem="{Binding VisualizerAlignment, Mode=TwoWay}" />
+                ItemsSource="{Binding Displays, Mode=OneTime}"
+                SelectedItem="{Binding Display, Mode=TwoWay}" />
         </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarVisualizerEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE790;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_VisualizerColor_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_VisualizerColor_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <ComboBox
-                    MinWidth="150"
-                    Margin="0,0,12,0"
-                    ItemTemplate="{StaticResource OptionItemTemplate}"
-                    ItemsSource="{Binding VisualizerColorModes, Mode=OneTime}"
-                    SelectedItem="{Binding VisualizerColorMode, Mode=TwoWay}" />
-                <TextBox
-                    Width="110"
-                    VerticalAlignment="Center"
-                    IsEnabled="{Binding IsCustomVisualizerColor, Mode=OneWay}"
-                    MaxLength="9"
-                    Text="{Binding VisualizerCustomColor, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <!-- Taskbar stats -->
-        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_TaskbarStats}" />
-
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE9D2;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_TaskbarStats_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_TaskbarStats_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <ui:ToggleSwitch IsChecked="{Binding TaskbarStatsEnabled, Mode=TwoWay}" />
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarStatsEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE762;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_StatsItems_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_StatsItems_Description}" />
-                    <Grid Margin="0,12,0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="230" />
-                            <ColumnDefinition Width="72" />
-                            <ColumnDefinition Width="72" />
-                            <ColumnDefinition Width="72" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="1" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Off}" />
-                        <TextBlock Grid.Column="2" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Line1}" />
-                        <TextBlock Grid.Column="3" HorizontalAlignment="Center" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Stats_Place_Line2}" />
-                    </Grid>
-                    <!-- One row per figure; connected Bluetooth devices are indented under theirs. -->
-                    <ItemsControl Focusable="False" ItemsSource="{Binding StatsItems, Mode=OneTime}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Height="30">
-                                    <Grid.Resources>
-                                        <Style BasedOn="{StaticResource {x:Type RadioButton}}" TargetType="RadioButton">
-                                            <Setter Property="HorizontalAlignment" Value="Center" />
-                                            <Setter Property="VerticalAlignment" Value="Center" />
-                                            <Setter Property="MinWidth" Value="0" />
-                                            <Setter Property="MinHeight" Value="0" />
-                                            <Setter Property="Margin" Value="0" />
-                                            <Setter Property="Padding" Value="0" />
-                                        </Style>
-                                    </Grid.Resources>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="230" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="72" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock
-                                        VerticalAlignment="Center"
-                                        Text="{Binding Name}"
-                                        TextTrimming="CharacterEllipsis"
-                                        ToolTip="{Binding Name}">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsDevice, Mode=OneTime}" Value="True">
-                                                        <Setter Property="Margin" Value="20,0,0,0" />
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <RadioButton
-                                        Grid.Column="1"
-                                        AutomationProperties.HelpText="{Binding Name}"
-                                        AutomationProperties.Name="{loc:Loc Stats_Place_Off}"
-                                        IsChecked="{Binding IsOff, Mode=TwoWay}" />
-                                    <RadioButton
-                                        Grid.Column="2"
-                                        AutomationProperties.HelpText="{Binding Name}"
-                                        AutomationProperties.Name="{loc:Loc Stats_Place_Line1}"
-                                        IsChecked="{Binding IsOnFirstLine, Mode=TwoWay}" />
-                                    <RadioButton
-                                        Grid.Column="3"
-                                        AutomationProperties.HelpText="{Binding Name}"
-                                        AutomationProperties.Name="{loc:Loc Stats_Place_Line2}"
-                                        IsChecked="{Binding IsOnSecondLine, Mode=TwoWay}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </ui:CardControl.Header>
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarStatsEnabled, Mode=OneWay}">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE916;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_StatsInterval_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_StatsInterval_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock
-                    MinWidth="40"
-                    Margin="0,0,12,0"
-                    VerticalAlignment="Center"
-                    Text="{Binding StatsIntervalSeconds, Mode=OneWay, StringFormat='{}{0:0.0} s'}"
-                    TextAlignment="Right" />
-                <Slider
-                    Width="220"
-                    VerticalAlignment="Center"
-                    IsSnapToTickEnabled="True"
-                    Maximum="{Binding MaxStatsIntervalSeconds, Mode=OneTime}"
-                    Minimum="{Binding MinStatsIntervalSeconds, Mode=OneTime}"
-                    TickFrequency="0.5"
-                    Value="{Binding StatsIntervalSeconds, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_Behavior}" />
 
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>

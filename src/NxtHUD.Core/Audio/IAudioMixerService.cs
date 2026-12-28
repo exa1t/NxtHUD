@@ -18,17 +18,21 @@ public sealed record AppVolume(
     bool IsSystemSounds = false);
 
 /// <summary>Reads and changes the volume of single apps on the default playback device.</summary>
+/// <remarks>
+/// Nothing here waits for Windows, which can take its time while a device wakes up. Calls are
+/// carried out in the order they were made.
+/// </remarks>
 public interface IAudioMixerService
 {
     /// <summary>Every app with sound open right now, each listed once. Empty when it cannot be read.</summary>
-    IReadOnlyList<AppVolume> GetApps();
+    Task<IReadOnlyList<AppVolume>> GetAppsAsync();
 
-    /// <summary>Sets an app's level, 0.0 to 1.0. Returns false when the app is gone or refused.</summary>
-    bool SetLevel(string id, double level);
+    /// <summary>Sets an app's level, 0.0 to 1.0. Does nothing when the app is gone; the next read tells.</summary>
+    void SetLevel(string id, double level);
 
-    /// <summary>Mutes or unmutes an app. Returns false when the app is gone or refused.</summary>
-    bool SetMuted(string id, bool muted);
+    /// <summary>Mutes or unmutes an app. Does nothing when the app is gone; the next read tells.</summary>
+    void SetMuted(string id, bool muted);
 
-    /// <summary>Lets go of what the last <see cref="GetApps"/> held on to; call when the mixer closes.</summary>
+    /// <summary>Lets go of what the last <see cref="GetAppsAsync"/> held on to; call when the mixer closes.</summary>
     void Release();
 }

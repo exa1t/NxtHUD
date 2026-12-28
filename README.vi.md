@@ -63,7 +63,7 @@ hãng. NxtHUD hiện mức pin cạnh đồng hồ và báo một lần khi có 
 | Chuột không dây **Razer** | Đầu thu hoặc đế sạc | Thử nghiệm |
 | **Mọi thiết bị Bluetooth** mà Windows đọc được pin: tai nghe, chuột, bàn phím, tay cầm | Bluetooth | Dùng được |
 
-Để bật, mở **Cài đặt → Widget → Thông số trên taskbar**, bật thông số rồi chọn dòng cho
+Để bật, mở **Cài đặt → Taskbar**, bật thông số rồi chọn dòng cho
 **Pin chuột** và **Pin Bluetooth**.
 
 Chuột của bạn không có trong danh sách hoặc không hiện pin?
@@ -108,6 +108,8 @@ rồi chạy `NxtHUD.exe`.
   thêm nữa. Bạn cũng có thể kéo thanh âm lượng hoặc lăn chuột trên đó.
 - **Bộ trộn âm lượng** – mũi tên trên flyout âm lượng, hoặc mục *Bộ trộn âm lượng* trong menu khay,
   hiện mọi ứng dụng có âm thanh, mỗi ứng dụng có thanh âm lượng và nút tắt tiếng riêng.
+- **Thiết bị phát** – ở đầu bộ trộn, đổi giữa loa, tai nghe và thiết bị khác mà không cần mở cài đặt
+  của Windows.
 - **Flyout phím khóa** – hiện trạng thái mới khi bạn bật/tắt Caps Lock, Num Lock hoặc Scroll Lock.
 - **Flyout Up Next** (tùy chọn) – thông báo ngắn bài mới khi bài hát tự chuyển.
 - **Widget trên thanh tác vụ** (tùy chọn) – widget đang phát gọn gàng trên thanh tác vụ với ảnh
@@ -212,8 +214,10 @@ Chung, Widget, Giao diện và Giới thiệu.
 | Trang | Tùy chọn |
 | --- | --- |
 | General | Khởi động cùng Windows, ngôn ngữ, tạm dừng khi chơi game toàn màn hình |
-| Flyouts | Bật/tắt từng flyout và widget trên thanh tác vụ; vị trí flyout âm lượng, phím khóa và Up Next; thay lớp phủ âm lượng của Windows; độ lệch của widget; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số trên thanh tác vụ và dòng cho từng mục; thời gian tự ẩn |
-| Appearance | Chủ đề, chất liệu nền, màn hình sử dụng, vị trí flyout media, bố cục gọn, tốc độ hiệu ứng |
+| Flyouts | Bật/tắt và vị trí từng flyout; thay lớp phủ âm lượng của Windows; màn hình sử dụng; thời gian tự ẩn |
+| Taskbar | Widget đang phát và độ lệch của nó; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số, dòng cho từng mục và tốc độ cập nhật |
+| Battery | Chuột cần đọc pin, cảnh báo pin yếu, thiết bị Bluetooth cần hiện |
+| Appearance | Chủ đề, chất liệu nền và độ trong suốt, bố cục gọn, tốc độ hiệu ứng |
 | About | Phiên bản, kiểm tra cập nhật (bật/tắt, kiểm tra ngay, cập nhật ngay), thư mục cài đặt, khôi phục mặc định |
 
 Lỗi được ghi vào `%AppData%\NxtHUD\logs\nxthud.log`.
@@ -323,9 +327,11 @@ lại.
 - **Nhận diện toàn màn hình** dựa vào trạng thái thông báo của Windows, vốn cũng coi trình duyệt ở chế
   độ toàn màn hình F11 là đang bận. Tắt "Pause in fullscreen games" để thấy flyout trong trường hợp đó.
 - **Khởi động cùng Windows** dùng khóa Run trong registry của người dùng.
-- **Hiệu ứng sóng nhạc.** Nó lắng nghe thiết bị phát mặc định tại thời điểm bắt đầu phát; sau khi đổi
-  thiết bị đầu ra, nó có thể đứng yên cho tới lần tạm dừng/phát tiếp theo. Nó phản ứng với mọi âm thanh
-  của hệ thống, không chỉ trình phát nhạc.
+- **Hiệu ứng sóng nhạc.** Nó phản ứng với mọi âm thanh trên thiết bị phát mặc định, không chỉ trình
+  phát nhạc.
+- **Đổi thiết bị phát.** Windows không có cách chính thức để ứng dụng làm việc này, nên NxtHUD dùng
+  giao diện mà chính phần cài đặt âm thanh của Windows dùng, như các ứng dụng đổi thiết bị khác. Ứng
+  dụng được chỉ định phát ở một thiết bị riêng sẽ giữ nguyên, và vài ứng dụng cũ phải mở lại mới đổi theo.
 
 ## 🙌 Ghi công
 

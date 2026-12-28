@@ -5,8 +5,12 @@
 - **Volume mixer.** The arrow in the volume flyout opens a list of every app with sound, each with
   its own level and mute button. It opens the way you left it, and *Volume mixer* in the tray menu
   gets you there without a volume key.
+- **Switch between speakers and headphones.** The top of the mixer shows where sound goes. Click it to
+  pick another device. Calls follow along, unless you gave them a device of their own in Windows.
 - **Drag the volume bar.** Click or drag it, or turn the mouse wheel over it. Click the speaker to
   mute.
+- **Tidier settings.** The long Flyouts page is now three: *Flyouts*, *Taskbar* and *Battery*. Where
+  flyouts appear has moved there from *Appearance*. All your settings stay as they are.
 - **Fixed: a flyout closed itself after a click.** With the media flyout switched off but opened from
   the taskbar widget, picking a player closed it.
 

@@ -52,6 +52,7 @@ internal sealed class AppHost : IDisposable
     private readonly DispatcherTimer _updateTimer;
     private readonly DispatcherTimer _volumeRetryTimer;
     private readonly DispatcherTimer _settingsRetryTimer;
+    private readonly AudioWorker _audioWorker = new();
     private TimeSpan _nextVolumeRetry = VolumeRetryInterval;
     private SettingsWindow? _settingsWindow;
     private bool _disposed;
@@ -90,7 +91,7 @@ internal sealed class AppHost : IDisposable
         Func<bool> isFullscreen = FullscreenDetector.IsFullscreenAppActive;
 
         MediaFlyout = new MediaFlyoutViewModel(Media, Settings, new DispatcherDelayTimer(dispatcher), null, isFullscreen);
-        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService());
+        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), new AudioOutputService(_audioWorker));
         LockKeysFlyout = new LockKeysFlyoutViewModel(
             IsLockKeyOn,
             Settings,
@@ -395,6 +396,7 @@ internal sealed class AppHost : IDisposable
 
         MediaFlyout.Dispose();
         VolumeFlyout.Dispose();
+        _audioWorker.Dispose();
         LockKeysFlyout.Dispose();
         UpNextFlyout.Dispose();
         MouseBatteryFlyout.Dispose();

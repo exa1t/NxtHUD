@@ -79,48 +79,6 @@
 
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE7C2;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Appearance_Position_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Appearance_Position_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <StackPanel Orientation="Horizontal">
-                <ComboBox
-                    MinWidth="120"
-                    Margin="0,0,8,0"
-                    ItemTemplate="{StaticResource OptionItemTemplate}"
-                    ItemsSource="{Binding VerticalPositions, Mode=OneTime}"
-                    SelectedItem="{Binding VerticalPosition, Mode=TwoWay}" />
-                <ComboBox
-                    MinWidth="120"
-                    ItemTemplate="{StaticResource OptionItemTemplate}"
-                    ItemsSource="{Binding HorizontalPositions, Mode=OneTime}"
-                    SelectedItem="{Binding HorizontalPosition, Mode=TwoWay}" />
-            </StackPanel>
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE7F4;" Style="{StaticResource CardIconStyle}" />
-            </ui:CardControl.Icon>
-            <ui:CardControl.Header>
-                <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Appearance_Display_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Appearance_Display_Description}" />
-                </StackPanel>
-            </ui:CardControl.Header>
-            <ComboBox
-                MinWidth="200"
-                ItemTemplate="{StaticResource OptionItemTemplate}"
-                ItemsSource="{Binding Displays, Mode=OneTime}"
-                SelectedItem="{Binding Display, Mode=TwoWay}" />
-        </ui:CardControl>
-
-        <ui:CardControl Margin="0,0,0,8">
-            <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE73F;" Style="{StaticResource CardIconStyle}" />
             </ui:CardControl.Icon>
             <ui:CardControl.Header>

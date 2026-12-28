@@ -34,6 +34,12 @@
   <data name="Nav_Flyouts" xml:space="preserve">
     <value>Widget</value>
   </data>
+  <data name="Nav_Taskbar" xml:space="preserve">
+    <value>Taskbar</value>
+  </data>
+  <data name="Nav_Battery" xml:space="preserve">
+    <value>Pin</value>
+  </data>
   <data name="Nav_Appearance" xml:space="preserve">
     <value>Giao diện</value>
   </data>
@@ -74,6 +80,9 @@
   <data name="Flyouts_Section_Behavior" xml:space="preserve">
     <value>Hoạt động</value>
   </data>
+  <data name="Taskbar_Section_Widget" xml:space="preserve">
+    <value>Đang phát</value>
+  </data>
   <data name="Flyouts_Media_Title" xml:space="preserve">
     <value>Widget nhạc</value>
   </data>
@@ -84,7 +93,7 @@
     <value>Widget âm lượng</value>
   </data>
   <data name="Flyouts_Volume_Description" xml:space="preserve">
-    <value>Hiện thanh âm lượng kiểu Fluent khi bạn bấm phím âm lượng hoặc tắt tiếng. Bấm mũi tên trên đó để chỉnh âm lượng từng ứng dụng.</value>
+    <value>Hiện thanh âm lượng kiểu Fluent khi bạn bấm phím âm lượng hoặc tắt tiếng. Bấm mũi tên trên đó để chỉnh âm lượng từng ứng dụng và chọn thiết bị phát.</value>
   </data>
   <data name="Flyouts_UpNext_Title" xml:space="preserve">
     <value>Bài tiếp theo</value>
@@ -145,7 +154,7 @@
     <value>Vị trí widget nhạc</value>
   </data>
   <data name="Appearance_Position_Description" xml:space="preserve">
-    <value>Chỗ widget nhạc hiện ra. Các widget khác chỉnh vị trí riêng ở trang Widget.</value>
+    <value>Chỗ widget nhạc hiện ra.</value>
   </data>
   <data name="Appearance_Compact_Title" xml:space="preserve">
     <value>Bố cục gọn</value>
@@ -569,6 +578,9 @@
   </data>
   <data name="Mixer_Mute" xml:space="preserve">
     <value>Tắt / bật tiếng</value>
+  </data>
+  <data name="Mixer_Output" xml:space="preserve">
+    <value>Chọn thiết bị phát âm thanh</value>
   </data>
   <data name="Tray_Mixer" xml:space="preserve">
     <value>Bộ trộn âm lượng</value>

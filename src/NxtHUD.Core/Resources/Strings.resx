@@ -36,6 +36,12 @@
   <data name="Nav_Flyouts" xml:space="preserve">
     <value>Flyouts</value>
   </data>
+  <data name="Nav_Taskbar" xml:space="preserve">
+    <value>Taskbar</value>
+  </data>
+  <data name="Nav_Battery" xml:space="preserve">
+    <value>Battery</value>
+  </data>
   <data name="Nav_Appearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
@@ -76,6 +82,9 @@
   <data name="Flyouts_Section_Behavior" xml:space="preserve">
     <value>Behavior</value>
   </data>
+  <data name="Taskbar_Section_Widget" xml:space="preserve">
+    <value>Now playing</value>
+  </data>
   <data name="Flyouts_Media_Title" xml:space="preserve">
     <value>Media flyout</value>
   </data>
@@ -86,7 +95,7 @@
     <value>Volume flyout</value>
   </data>
   <data name="Flyouts_Volume_Description" xml:space="preserve">
-    <value>Show a Fluent volume indicator when you press the volume or mute keys. The arrow in it opens a mixer with a level for each app.</value>
+    <value>Show a Fluent volume indicator when you press the volume or mute keys. The arrow in it opens a mixer with a level for each app and a choice of output device.</value>
   </data>
   <data name="Flyouts_UpNext_Title" xml:space="preserve">
     <value>Up Next</value>
@@ -147,7 +156,7 @@
     <value>Media flyout position</value>
   </data>
   <data name="Appearance_Position_Description" xml:space="preserve">
-    <value>Where the media flyout appears. The other flyouts have their own setting on the Flyouts page.</value>
+    <value>Where the media flyout appears.</value>
   </data>
   <data name="Appearance_Compact_Title" xml:space="preserve">
     <value>Compact layout</value>
@@ -571,6 +580,9 @@
   </data>
   <data name="Mixer_Mute" xml:space="preserve">
     <value>Mute or unmute</value>
+  </data>
+  <data name="Mixer_Output" xml:space="preserve">
+    <value>Choose where sound plays</value>
   </data>
   <data name="Tray_Mixer" xml:space="preserve">
     <value>Volume mixer</value>

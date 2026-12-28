@@ -84,13 +84,100 @@
             </Button>
         </Grid>
 
-        <!-- The mixer: every app with sound open. -->
+        <!-- The mixer: where sound goes, and every app with sound open. -->
         <StackPanel Visibility="{Binding IsMixerOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Border
                 Height="1"
                 Margin="4,8,6,6"
                 Background="{DynamicResource TextFillColorPrimaryBrush}"
                 Opacity="0.12" />
+
+            <!-- Where sound goes: the current device, which unfolds into the list of all of them. -->
+            <StackPanel Margin="0,0,0,4" Visibility="{Binding HasOutputChoice, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Button
+                    AutomationProperties.HelpText="{Binding CurrentOutput.Name}"
+                    AutomationProperties.Name="{loc:Loc Mixer_Output}"
+                    Command="{Binding ToggleOutputListCommand, Mode=OneTime}"
+                    Style="{StaticResource RowButtonStyle}"
+                    ToolTip="{loc:Loc Mixer_Output}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="32" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="32" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock FontSize="17" Style="{StaticResource GlyphStyle}" Text="{Binding CurrentOutput.Glyph, FallbackValue=&#xE7F5;}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Margin="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Text="{Binding CurrentOutput.Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                            <TextBlock.Style>
+                                <Style BasedOn="{StaticResource GlyphStyle}" TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE70D;" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOutputListOpen}" Value="True">
+                                            <Setter Property="Text" Value="&#xE70E;" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </Button>
+                <ScrollViewer
+                    MaxHeight="168"
+                    Margin="0,0,-8,0"
+                    Focusable="False"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Visibility="{Binding IsOutputListOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <ItemsControl Margin="0,0,8,0" Focusable="False" ItemsSource="{Binding Outputs, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button
+                                    AutomationProperties.Name="{Binding Name}"
+                                    Command="{Binding SelectCommand, Mode=OneTime}"
+                                    Style="{StaticResource RowButtonStyle}"
+                                    ToolTip="{Binding Name}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="32" />
+                                            <ColumnDefinition Width="28" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <!-- A tick in front of the one in use. -->
+                                        <TextBlock
+                                            FontSize="12"
+                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                            Style="{StaticResource GlyphStyle}"
+                                            Text="&#xE73E;"
+                                            Visibility="{Binding IsDefault, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Margin="8,0,0,0"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource GlyphStyle}"
+                                            Text="{Binding Glyph, Mode=OneTime}" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Margin="8,0,6,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+
             <TextBlock
                 Margin="6,4,6,8"
                 Style="{StaticResource CaptionStyle}"

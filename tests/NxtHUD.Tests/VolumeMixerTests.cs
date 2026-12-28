@@ -17,36 +17,49 @@ public sealed class VolumeMixerTests : IDisposable
 
         public List<string> Changes { get; } = new();
 
-        public IReadOnlyList<AppVolume> GetApps()
+        /// <summary>When set, reads stay under way until <see cref="Answer"/>.</summary>
+        public bool IsSlow { get; set; }
+
+        private readonly Queue<Action> _waiting = new();
+
+        public Task<IReadOnlyList<AppVolume>> GetAppsAsync()
         {
             Reads++;
-            return Apps.ToList();
+            IReadOnlyList<AppVolume> apps = Apps.ToList();
+            if (!IsSlow)
+            {
+                return Task.FromResult(apps);
+            }
+
+            var answer = new TaskCompletionSource<IReadOnlyList<AppVolume>>();
+            _waiting.Enqueue(() => answer.SetResult(apps));
+            return answer.Task;
         }
 
-        public bool SetLevel(string id, double level)
+        /// <summary>Ends the oldest read under way, with the apps as they were when it began.</summary>
+        public void Answer() => _waiting.Dequeue()();
+
+        public void SetLevel(string id, double level)
         {
             Changes.Add($"{id} level {level:0.00}");
-            return Change(id, app => app with { Level = level });
+            Change(id, app => app with { Level = level });
         }
 
-        public bool SetMuted(string id, bool muted)
+        public void SetMuted(string id, bool muted)
         {
             Changes.Add($"{id} muted {muted}");
-            return Change(id, app => app with { IsMuted = muted });
+            Change(id, app => app with { IsMuted = muted });
         }
 
         public void Release() => Releases++;
 
-        private bool Change(string id, Func<AppVolume, AppVolume> change)
+        private void Change(string id, Func<AppVolume, AppVolume> change)
         {
             var index = Apps.FindIndex(app => app.Id == id);
-            if (index < 0)
+            if (index >= 0)
             {
-                return false;
+                Apps[index] = change(Apps[index]);
             }
-
-            Apps[index] = change(Apps[index]);
-            return true;
         }
     }
 
@@ -71,6 +84,8 @@ public sealed class VolumeMixerTests : IDisposable
 
     private void Open()
     {
+        // Answers are then dealt with at once instead of on one of the test runner's threads.
+        SynchronizationContext.SetSynchronizationContext(null);
         _viewModel.OnVolumeKeyHandled();
         _viewModel.ToggleMixerCommand.Execute(null);
     }
@@ -115,7 +130,7 @@ public sealed class VolumeMixerTests : IDisposable
     }
 
     [Fact]
-    public void Nothing_moves_while_the_mixer_is_open()
+    public void No_app_moves_while_the_mixer_is_open()
     {
         Open();
         var chat = _viewModel.Apps[1];
@@ -123,8 +138,8 @@ public sealed class VolumeMixerTests : IDisposable
         _mixer.Apps = [new AppVolume("music", "A music app", null, 1, false, true), Chat with { Level = 0.3, IsPlaying = true }, System];
         _viewModel.RefreshMixer();
 
-        // The game is gone, the rest keeps its place and the newcomer goes last.
-        Assert.Equal(["chat", "sys", "music"], _viewModel.Apps.Select(a => a.Id));
+        // The game is gone, and the newcomer goes last but for the system sounds.
+        Assert.Equal(["chat", "music", "sys"], _viewModel.Apps.Select(a => a.Id));
         Assert.Same(chat, _viewModel.Apps[0]);
         Assert.Equal(30, chat.Percent);
         Assert.Empty(_mixer.Changes);
@@ -171,22 +186,76 @@ public sealed class VolumeMixerTests : IDisposable
     }
 
     [Fact]
-    public void An_app_that_closed_puts_its_slider_back()
+    public void An_app_that_closed_leaves_with_the_next_read()
+    {
+        Open();
+        _mixer.Apps.Clear();
+
+        _viewModel.Apps[0].Percent = 20;
+        _viewModel.RefreshMixer();
+
+        Assert.Empty(_viewModel.Apps);
+        Assert.True(_viewModel.IsMixerEmpty);
+    }
+
+    [Fact]
+    public void An_app_that_did_not_take_the_level_gets_its_slider_back()
     {
         Open();
         var game = _viewModel.Apps[0];
-        _mixer.Apps.Clear();
-        var changed = new List<string?>();
-        game.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         game.Percent = 20;
+        _mixer.Apps = [Game, Chat, System];
+        _viewModel.RefreshMixer();
 
         Assert.Equal(100, game.Percent);
-        Assert.Contains(nameof(AppVolumeViewModel.Percent), changed);
+    }
+
+    [Fact]
+    public void A_slow_audio_service_does_not_hold_up_the_flyout()
+    {
+        _mixer.IsSlow = true;
+        Open();
+
+        Assert.True(_viewModel is { IsVisible: true, IsMixerOpen: true, IsMixerEmpty: false });
+        Assert.Empty(_viewModel.Apps);
+
+        // Asking again and again must not pile up.
+        _viewModel.RefreshMixer();
+        _viewModel.RefreshMixer();
+        Assert.Equal(1, _mixer.Reads);
+
+        _mixer.Answer();
+        Assert.Equal(3, _viewModel.Apps.Count);
+    }
+
+    [Fact]
+    public void A_read_from_before_a_change_does_not_undo_it()
+    {
+        Open();
+        var game = _viewModel.Apps[0];
+        _mixer.IsSlow = true;
+        _viewModel.RefreshMixer();
+
+        game.Percent = 40;
+        _mixer.Answer();
+        Assert.Equal(40, game.Percent);
 
         _viewModel.RefreshMixer();
+        _mixer.Answer();
+        Assert.Equal(40, game.Percent);
+    }
+
+    [Fact]
+    public void A_late_answer_does_not_fill_a_closed_mixer()
+    {
+        _mixer.IsSlow = true;
+        Open();
+        _viewModel.Hide();
+
+        _mixer.Answer();
+
         Assert.Empty(_viewModel.Apps);
-        Assert.True(_viewModel.IsMixerEmpty);
     }
 
     [Fact]

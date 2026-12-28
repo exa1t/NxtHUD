@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using NxtHUD.Core.Audio;
+using static NxtHUD.Interop.CoreAudio;
 
 namespace NxtHUD.Services;
 
@@ -14,14 +15,11 @@ namespace NxtHUD.Services;
 /// <remarks>
 /// An app can have several sessions (a browser has one per process that plays). They are shown as
 /// one app and changed together. The sessions' volume controls are kept from one
-/// <see cref="GetApps"/> to the next, so that dragging a slider does not look everything up again
-/// for every step. UI thread only.
+/// <see cref="GetAppsAsync"/> to the next, so that dragging a slider does not look everything up again
+/// for every step. Everything runs on the <see cref="AudioWorker"/>'s thread.
 /// </remarks>
-internal sealed class CoreAudioMixerService : IAudioMixerService
+internal sealed class CoreAudioMixerService(AudioWorker worker) : IAudioMixerService
 {
-    private const int DataFlowRender = 0;
-    private const int RoleConsole = 0;
-    private const int ClsCtxAll = 23;
     private const int SessionStateActive = 1;
     private const int SessionStateExpired = 2;
     private const string SystemSoundsId = "system-sounds";
@@ -35,22 +33,42 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
 
     private bool _failureLogged;
 
-    public IReadOnlyList<AppVolume> GetApps()
+    public Task<IReadOnlyList<AppVolume>> GetAppsAsync() => worker.Run(GetApps);
+
+    public void SetLevel(string id, double level) =>
+        worker.Post(() => Change(id, control =>
+        {
+            var context = Guid.Empty;
+            return control.SetMasterVolume((float)Math.Clamp(level, 0.0, 1.0), ref context);
+        }));
+
+    public void SetMuted(string id, bool muted) =>
+        worker.Post(() => Change(id, control =>
+        {
+            var context = Guid.Empty;
+            return control.SetMute(muted, ref context);
+        }));
+
+    public void Release() =>
+        worker.Post(() =>
+        {
+            ReleaseControls();
+            _processes.Clear();
+        });
+
+    private IReadOnlyList<AppVolume> GetApps()
     {
         ReleaseControls();
 
         var apps = new List<AppVolume>();
-        object? enumerator = null;
+        IMMDeviceEnumerator? enumerator = null;
         IMMDevice? device = null;
         object? manager = null;
         IAudioSessionEnumerator? sessions = null;
         try
         {
-            // CoCreateInstance rather than `new`: see CoreAudioVolumeService.
-            var classId = MMDeviceEnumeratorClassId;
-            var enumeratorId = typeof(IMMDeviceEnumerator).GUID;
-            Marshal.ThrowExceptionForHR(CoCreateInstance(ref classId, IntPtr.Zero, ClsCtxAll, ref enumeratorId, out enumerator));
-            if (((IMMDeviceEnumerator)enumerator!).GetDefaultAudioEndpoint(DataFlowRender, RoleConsole, out device) != 0 || device is null)
+            enumerator = CreateDeviceEnumerator();
+            if (enumerator.GetDefaultAudioEndpoint(DataFlowRender, RoleConsole, out device) != 0 || device is null)
             {
                 // No playback device at the moment.
                 return apps;
@@ -81,57 +99,34 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
         }
         finally
         {
-            Release(sessions);
-            Release(manager);
-            Release(device);
-            Release(enumerator);
+            ReleaseCom(sessions);
+            ReleaseCom(manager);
+            ReleaseCom(device);
+            ReleaseCom(enumerator);
         }
 
         return apps;
     }
 
-    public bool SetLevel(string id, double level) =>
-        Change(id, control =>
-        {
-            var context = Guid.Empty;
-            return control.SetMasterVolume((float)Math.Clamp(level, 0.0, 1.0), ref context);
-        });
-
-    public bool SetMuted(string id, bool muted) =>
-        Change(id, control =>
-        {
-            var context = Guid.Empty;
-            return control.SetMute(muted, ref context);
-        });
-
-    public void Release()
-    {
-        ReleaseControls();
-        _processes.Clear();
-    }
-
-    /// <summary>Applies a change to all of an app's sessions; true when at least one took it.</summary>
-    private bool Change(string id, Func<ISimpleAudioVolume, int> change)
+    /// <summary>Applies a change to all of an app's sessions.</summary>
+    private void Change(string id, Func<ISimpleAudioVolume, int> change)
     {
         if (!_controls.TryGetValue(id, out var controls))
         {
-            return false;
+            return;
         }
 
-        var changed = false;
         foreach (var control in controls)
         {
             try
             {
-                changed |= change(control) >= 0;
+                change(control);
             }
             catch (Exception ex) when (IsExpected(ex))
             {
                 // This one session ended just now; the next refresh drops it.
             }
         }
-
-        return changed;
     }
 
     /// <summary>Adds a session to the app it belongs to. Takes over <paramref name="session"/>.</summary>
@@ -202,7 +197,7 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
         {
             if (!keep)
             {
-                Release(session);
+                ReleaseCom(session);
             }
         }
     }
@@ -269,7 +264,7 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
     {
         foreach (var control in _controls.Values.SelectMany(controls => controls))
         {
-            Release(control);
+            ReleaseCom(control);
         }
 
         _controls.Clear();
@@ -278,27 +273,9 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
     private static bool IsExpected(Exception ex) =>
         ex is COMException or InvalidCastException or InvalidComObjectException or UnauthorizedAccessException or Win32Exception;
 
-    private static void Release(object? comObject)
-    {
-        if (comObject is not null && Marshal.IsComObject(comObject))
-        {
-            Marshal.ReleaseComObject(comObject);
-        }
-    }
-
     // ----- Windows (only the members used here are named; the order must match the native vtables) -----
 
     private const uint ProcessQueryLimitedInformation = 0x1000;
-
-    private static readonly Guid MMDeviceEnumeratorClassId = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
-
-    [DllImport("ole32.dll", ExactSpelling = true)]
-    private static extern int CoCreateInstance(
-        ref Guid classId,
-        IntPtr outer,
-        int classContext,
-        ref Guid interfaceId,
-        [MarshalAs(UnmanagedType.IUnknown)] out object? instance);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
@@ -310,27 +287,6 @@ internal sealed class CoreAudioMixerService : IAudioMixerService
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
-
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        [PreserveSig]
-        int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-
-        [PreserveSig]
-        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? endpoint);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        [PreserveSig]
-        int Activate(ref Guid interfaceId, int classContext, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object? instance);
-    }
 
     [ComImport]
     [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F")]

@@ -64,7 +64,7 @@ device runs low.
 | **Razer** wireless mice | Receiver or dock | Experimental |
 | **Any Bluetooth device** whose battery Windows can read: headphones, earbuds, mice, keyboards, gamepads | Bluetooth | Works |
 
-To turn it on, open **Settings → Flyouts → Taskbar stats**, switch the stats on and pick
+To turn it on, open **Settings → Taskbar**, switch the stats on and pick
 a line for **Mouse battery** and **Bluetooth batteries**.
 
 Mouse not listed, or not showing up? [Open an issue](https://github.com/exa1t/NxtHUD/issues) with
@@ -110,6 +110,8 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   as well. You can also drag the bar or turn the mouse wheel over it.
 - **Volume mixer** – the arrow in the volume flyout, or *Volume mixer* in the tray menu, shows every
   app with sound, each with its own level and mute button.
+- **Output device** – at the top of the mixer, switch between your speakers, headphones and other
+  devices without opening Windows' settings.
 - **Lock keys flyout** – shows the new state when you toggle Caps Lock, Num Lock or Scroll Lock.
 - **Up Next flyout** (optional) – briefly announces the new track when the song changes on its own.
 - **Taskbar widget** (optional) – a compact now-playing widget on the taskbar with cover, title,
@@ -213,8 +215,10 @@ that cannot be parsed is copied to `settings.corrupt.json` and defaults are used
 | Page | Options |
 | --- | --- |
 | General | Start with Windows, language, pause in fullscreen games |
-| Flyouts | On/off for each flyout and the taskbar widget; position of the volume, lock keys and Up Next flyouts; replace the Windows volume overlay; taskbar widget offset; visualizer on/off, bar count, direction and colour; taskbar stats, with a line for each figure; hide-after delay |
-| Appearance | Theme, backdrop material, which display to use, media flyout position, compact layout, animation speed |
+| Flyouts | On/off and position for each flyout; replace the Windows volume overlay; which display to use; hide-after delay |
+| Taskbar | The now-playing widget and its offset; visualizer on/off, bar count, direction and colour; the stats, with a line for each figure, and how often they update |
+| Battery | Which mouse to read, low battery warnings, which Bluetooth devices to show |
+| Appearance | Theme, backdrop material and its opacity, compact layout, animation speed |
 | About | Version, check for updates (on/off, check now, update now), settings folder, reset to defaults |
 
 Errors are logged to `%AppData%\NxtHUD\logs\nxthud.log`.
@@ -324,9 +328,10 @@ The language picker then offers it, and switching applies without a restart.
 - **Fullscreen detection** relies on the Windows notification state, which also reports a
   browser in F11 fullscreen as busy. Turn "Pause in fullscreen games" off to see flyouts there.
 - **Start with Windows** uses the per-user registry Run key.
-- **Visualizer.** It listens to the default playback device as it was when playback started; after
-  switching output devices it may stay flat until the next pause/play. It reacts to all system
-  audio, not only the media player.
+- **Visualizer.** It reacts to all sound on the default playback device, not only the media player.
+- **Switching the output device.** Windows has no official way for an app to do this, so NxtHUD uses
+  the interface of Windows' own sound settings, like other audio switchers do. Apps that were told to
+  play on one particular device stay there, and a few old ones need a restart to follow.
 
 ## 🙌 Credits
 

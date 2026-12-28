@@ -8,16 +8,23 @@ namespace NxtHUD.Core.ViewModels;
 public sealed class AppVolumeViewModel : ObservableObject
 {
     private readonly IAudioMixerService _mixer;
+    private readonly Action _changed;
     private string _name;
     private int _percent;
     private bool _isMuted;
 
-    public AppVolumeViewModel(IAudioMixerService mixer, AppVolume app, string name)
+    /// <param name="mixer">Carries out the changes.</param>
+    /// <param name="app">What the app has now.</param>
+    /// <param name="name">What the user reads.</param>
+    /// <param name="changed">Called when the user changes something here.</param>
+    public AppVolumeViewModel(IAudioMixerService mixer, AppVolume app, string name, Action changed)
     {
         ArgumentNullException.ThrowIfNull(mixer);
+        ArgumentNullException.ThrowIfNull(changed);
         ArgumentNullException.ThrowIfNull(app);
 
         _mixer = mixer;
+        _changed = changed;
         _name = name;
         Id = app.Id;
         ExecutablePath = app.ExecutablePath;
@@ -51,18 +58,12 @@ public sealed class AppVolumeViewModel : ObservableObject
                 return;
             }
 
-            if (_mixer.SetLevel(Id, percent / 100.0))
+            _changed();
+            _mixer.SetLevel(Id, percent / 100.0);
+            Show(percent, _isMuted);
+            if (_isMuted && percent > 0)
             {
-                Show(percent, _isMuted);
-                if (_isMuted && percent > 0)
-                {
-                    SetMuted(false);
-                }
-            }
-            else
-            {
-                // Put the slider back to what the app really has.
-                OnPropertyChanged();
+                SetMuted(false);
             }
         }
     }
@@ -83,10 +84,9 @@ public sealed class AppVolumeViewModel : ObservableObject
 
     private void SetMuted(bool muted)
     {
-        if (_mixer.SetMuted(Id, muted))
-        {
-            Show(_percent, muted);
-        }
+        _changed();
+        _mixer.SetMuted(Id, muted);
+        Show(_percent, muted);
     }
 
     private void Show(int percent, bool isMuted)

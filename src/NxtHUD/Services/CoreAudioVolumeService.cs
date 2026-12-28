@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using NxtHUD.Core.Audio;
+using static NxtHUD.Interop.CoreAudio;
 
 namespace NxtHUD.Services;
 
@@ -14,10 +15,6 @@ namespace NxtHUD.Services;
 /// </remarks>
 internal sealed class CoreAudioVolumeService : IVolumeService
 {
-    private const int DataFlowRender = 0;
-    private const int RoleConsole = 0;
-    private const int ClsCtxAll = 23;
-
     private bool _failureLogged;
 
     public VolumeState? GetState()
@@ -88,26 +85,14 @@ internal sealed class CoreAudioVolumeService : IVolumeService
     /// <summary>Runs an action against the default playback device. Returns false if there is none or it failed.</summary>
     private bool Use(Action<IAudioEndpointVolume> action)
     {
-        object? enumerator = null;
+        IMMDeviceEnumerator? enumerator = null;
         IMMDevice? device = null;
         object? endpoint = null;
 
         try
         {
-            // Not `new` on a [ComImport] coclass: NAudio (used for the spectrum capture) declares its
-            // own coclass with the same CLSID, and the runtime maps a CLSID to only one managed class
-            // per process. Once NAudio's is loaded, `new` here yields NAudio's RCW type and the cast
-            // fails. CoCreateInstance hands back a plain RCW typed only by the interface we ask for.
-            var classId = MMDeviceEnumeratorClassId;
-            var enumeratorId = typeof(IMMDeviceEnumerator).GUID;
-            var hr = CoCreateInstance(ref classId, IntPtr.Zero, ClsCtxAll, ref enumeratorId, out enumerator);
-            if (hr != 0 || enumerator is null)
-            {
-                Marshal.ThrowExceptionForHR(hr);
-                return false;
-            }
-
-            hr = ((IMMDeviceEnumerator)enumerator).GetDefaultAudioEndpoint(DataFlowRender, RoleConsole, out device);
+            enumerator = CreateDeviceEnumerator();
+            var hr = enumerator.GetDefaultAudioEndpoint(DataFlowRender, RoleConsole, out device);
             if (hr != 0 || device is null)
             {
                 // Typically "element not found": no playback device at the moment.
@@ -138,51 +123,10 @@ internal sealed class CoreAudioVolumeService : IVolumeService
         }
         finally
         {
-            Release(endpoint);
-            Release(device);
-            Release(enumerator);
+            ReleaseCom(endpoint);
+            ReleaseCom(device);
+            ReleaseCom(enumerator);
         }
-    }
-
-    private static void Release(object? comObject)
-    {
-        if (comObject is not null && Marshal.IsComObject(comObject))
-        {
-            Marshal.ReleaseComObject(comObject);
-        }
-    }
-
-    // ----- Core Audio COM interfaces (only the members used here are named) -----
-
-    private static readonly Guid MMDeviceEnumeratorClassId = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
-
-    [DllImport("ole32.dll", ExactSpelling = true)]
-    private static extern int CoCreateInstance(
-        ref Guid classId,
-        IntPtr outer,
-        int classContext,
-        ref Guid interfaceId,
-        [MarshalAs(UnmanagedType.IUnknown)] out object? instance);
-
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        [PreserveSig]
-        int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
-
-        [PreserveSig]
-        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice? endpoint);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        [PreserveSig]
-        int Activate(ref Guid interfaceId, int classContext, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object? instance);
     }
 
     /// <summary>Method order must match the native vtable exactly; do not reorder.</summary>

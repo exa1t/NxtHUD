@@ -1,0 +1,116 @@
+<Page
+    x:Class="NxtHUD.Views.Pages.BatteryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:NxtHUD.Localization"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <StackPanel Margin="0,24,0,24">
+        <TextBlock Style="{StaticResource PageTitleStyle}" Text="{loc:Loc Nav_Battery}" />
+
+        <ui:CardControl Margin="0,0,0,8">
+            <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE962;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MouseBrand_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MouseBrand_Description}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ComboBox
+                MinWidth="190"
+                ItemTemplate="{StaticResource OptionItemTemplate}"
+                ItemsSource="{Binding MouseBrands, Mode=OneTime}"
+                SelectedItem="{Binding MouseBrand, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="0,0,0,8">
+            <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE851;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MouseBattery_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MouseBattery_Description}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock
+                    MinWidth="40"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding MouseLowBatteryPercent, Mode=OneWay, StringFormat='{}{0:0}%'}"
+                    TextAlignment="Right" />
+                <Slider
+                    Width="140"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    IsEnabled="{Binding MouseLowBatteryAlert, Mode=OneWay}"
+                    IsSnapToTickEnabled="True"
+                    Maximum="{Binding MaxMouseLowBatteryPercent, Mode=OneTime}"
+                    Minimum="{Binding MinMouseLowBatteryPercent, Mode=OneTime}"
+                    TickFrequency="5"
+                    ToolTip="{loc:Loc Flyouts_MouseBattery_Threshold_Tooltip}"
+                    Value="{Binding MouseLowBatteryPercent, Mode=TwoWay}" />
+                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding MouseLowBatteryAlert, Mode=TwoWay}" />
+            </StackPanel>
+        </ui:CardControl>
+
+        <ui:CardControl Margin="0,0,0,8">
+            <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE702;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_BluetoothBattery_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_BluetoothBattery_Description}" />
+                    <TextBlock
+                        Margin="0,10,0,0"
+                        Style="{StaticResource CardDescriptionStyle}"
+                        Text="{loc:Loc Flyouts_BluetoothBattery_None}"
+                        Visibility="{Binding HasNoBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <ItemsControl
+                        Margin="0,8,0,0"
+                        ItemsSource="{Binding BluetoothDevices}"
+                        Visibility="{Binding HasBluetoothDevices, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox
+                                    MinWidth="0"
+                                    Margin="0,0,0,4"
+                                    IsChecked="{Binding IsShown, Mode=TwoWay}"
+                                    ToolTip="{loc:Loc Flyouts_BluetoothBattery_Device_Tooltip}">
+                                    <TextBlock>
+                                        <Run Text="{Binding Name, Mode=OneWay}" />
+                                        <Run Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding PercentText, Mode=OneWay}" />
+                                    </TextBlock>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ui:CardControl.Header>
+            <StackPanel VerticalAlignment="Top" Orientation="Horizontal">
+                <TextBlock
+                    MinWidth="40"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Text="{Binding BluetoothLowBatteryPercent, Mode=OneWay, StringFormat='{}{0:0}%'}"
+                    TextAlignment="Right" />
+                <Slider
+                    Width="140"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    IsEnabled="{Binding BluetoothLowBatteryAlert, Mode=OneWay}"
+                    IsSnapToTickEnabled="True"
+                    Maximum="{Binding MaxMouseLowBatteryPercent, Mode=OneTime}"
+                    Minimum="{Binding MinMouseLowBatteryPercent, Mode=OneTime}"
+                    TickFrequency="5"
+                    ToolTip="{loc:Loc Flyouts_MouseBattery_Threshold_Tooltip}"
+                    Value="{Binding BluetoothLowBatteryPercent, Mode=TwoWay}" />
+                <ui:ToggleSwitch VerticalAlignment="Center" IsChecked="{Binding BluetoothLowBatteryAlert, Mode=TwoWay}" />
+            </StackPanel>
+        </ui:CardControl>
+    </StackPanel>
+</Page>

@@ -125,6 +125,13 @@
                 </Setter>
             </Style>
 
+            <!-- A row across the whole flyout that works as a button. -->
+            <Style x:Key="RowButtonStyle" BasedOn="{StaticResource TransportButtonStyle}" TargetType="Button">
+                <Setter Property="Width" Value="Auto" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
             <!-- Play / pause: the one accent-coloured element, so the eye lands on it. -->
             <Style x:Key="PlayPauseButtonStyle" TargetType="Button">
                 <Setter Property="OverridesDefaultStyle" Value="True" />
