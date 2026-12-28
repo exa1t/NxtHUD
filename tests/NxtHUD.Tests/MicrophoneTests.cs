@@ -85,7 +85,7 @@ public sealed class MicrophoneTests : IDisposable
     [Fact]
     public async Task The_taskbar_shows_a_muted_microphone_even_with_the_stats_off()
     {
-        _settings.Update(s => s.TaskbarStatsEnabled = false);
+        _settings.Update(s => (s.TaskbarStatsEnabled, s.ShowMutedMicrophone) = (false, true));
         using var stats = new TaskbarStatsViewModel(_settings, new FakeStatsSource(), () => { }, microphone: _viewModel);
         Assert.False(stats.IsVisible);
 
@@ -97,9 +97,9 @@ public sealed class MicrophoneTests : IDisposable
     }
 
     [Fact]
-    public async Task The_taskbar_icon_can_be_switched_off()
+    public async Task The_taskbar_icon_is_off_until_asked_for()
     {
-        _settings.Update(s => (s.TaskbarStatsEnabled, s.ShowMutedMicrophone) = (true, false));
+        _settings.Update(s => s.TaskbarStatsEnabled = true);
         using var stats = new TaskbarStatsViewModel(_settings, new FakeStatsSource(), () => { }, microphone: _viewModel);
 
         await _viewModel.ToggleAsync(showFlyout: false);

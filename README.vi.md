@@ -110,8 +110,8 @@ rồi chạy `NxtHUD.exe`.
   hiện mọi ứng dụng có âm thanh, mỗi ứng dụng có thanh âm lượng và nút tắt tiếng riêng.
 - **Thiết bị phát và micro** – ở đầu bộ trộn, đổi giữa loa, tai nghe và thiết bị khác, và chọn micro,
   mà không cần mở cài đặt của Windows.
-- **Tắt micro** (tùy chọn) – phím tắt do bạn chọn sẽ tắt micro trong mọi ứng dụng và game. Icon đỏ
-  hiện trên thanh tác vụ cho tới khi micro bật lại.
+- **Tắt micro** (tùy chọn) – phím tắt do bạn chọn sẽ tắt micro trong mọi ứng dụng và game. Nếu
+  muốn, icon đỏ sẽ hiện trên thanh tác vụ cho tới khi micro bật lại.
 - **Mọi màn hình** – widget và thông số có thể nằm trên thanh tác vụ của màn hình chính, các màn hình
   khác, hoặc tất cả. Ứng dụng toàn màn hình chỉ ẩn chúng trên màn hình của nó.
 - **Flyout phím khóa** – hiện trạng thái mới khi bạn bật/tắt Caps Lock, Num Lock hoặc Scroll Lock.

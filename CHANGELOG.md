@@ -8,8 +8,8 @@
 - **A fullscreen app only hides the panels on its own display.** The stats stay on the second screen
   while you play on the first.
 - **Mute your microphone anywhere.** Pick a shortcut in Settings → Flyouts, such as Ctrl+Alt+M, and it
-  works in every app and game. A small flyout says whether the microphone is on, and a red icon stays
-  on the taskbar while it is muted. Click the icon to unmute. The tray menu has it too.
+  works in every app and game. A small flyout says whether the microphone is on, and the tray menu has
+  it too. If you like, a red icon stays on the taskbar while it is muted; click it to unmute.
 - **Pick your microphone in the volume mixer.** It sits below the output device, with a mute button.
 - **Fixed: a slow audio device could freeze NxtHUD.** The volume keys and the volume bar no longer
   wait for Windows. If a device takes longer than a second, Windows gets the volume keys back until

@@ -113,7 +113,7 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
 - **Output device and microphone** – at the top of the mixer, switch between your speakers, headphones
   and other devices, and pick your microphone, without opening Windows' settings.
 - **Microphone mute** (optional) – a shortcut of your choice mutes the microphone in every app and
-  game. A red icon stays on the taskbar until it is on again.
+  game. If you like, a red icon stays on the taskbar until it is on again.
 - **Lock keys flyout** – shows the new state when you toggle Caps Lock, Num Lock or Scroll Lock.
 - **Up Next flyout** (optional) – briefly announces the new track when the song changes on its own.
 - **Taskbar widget** (optional) – a compact now-playing widget on the taskbar with cover, title,

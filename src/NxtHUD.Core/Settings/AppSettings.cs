@@ -117,8 +117,11 @@ public sealed record AppSettings
     /// <summary>Key combination that mutes the microphone in every app, such as "Ctrl+Alt+M"; empty for none.</summary>
     public string MicrophoneHotkey { get; set; } = string.Empty;
 
-    /// <summary>Show an icon on the taskbar while the microphone is muted.</summary>
-    public bool ShowMutedMicrophone { get; set; } = true;
+    /// <summary>
+    /// Show an icon on the taskbar while the microphone is muted. Off by default: Windows has a
+    /// microphone icon of its own there, even though that one does not show the mute.
+    /// </summary>
+    public bool ShowMutedMicrophone { get; set; }
 
     // ----- Taskbar widget -----
 
