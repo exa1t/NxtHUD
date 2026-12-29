@@ -345,6 +345,10 @@ Mã nguồn, biểu tượng và thương hiệu của NxtHUD là nguyên bản.
 [NAudio](https://github.com/naudio/NAudio) (MIT). Thông báo bản quyền và giấy phép của chúng nằm trong
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), tệp này cũng được cài cạnh `NxtHUD.exe`.
 
+NxtHUD lấy cảm hứng từ [FluentFlyout](https://github.com/unchihugo/FluentFlyout), một ứng dụng rất
+hay về flyout nhạc trên Windows. NxtHUD là một dự án riêng với mã nguồn riêng, và có thêm thông số
+máy cùng mức pin ngay trên thanh tác vụ.
+
 ## 📄 Giấy phép
 
 NxtHUD được phát hành theo [Giấy phép MIT](LICENSE).

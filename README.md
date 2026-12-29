@@ -347,6 +347,10 @@ NxtHUD's code, icon and branding are original. It builds on
 [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which is also installed next to
 `NxtHUD.exe`.
 
+NxtHUD was inspired by [FluentFlyout](https://github.com/unchihugo/FluentFlyout), a great app for
+media flyouts on Windows. NxtHUD is a separate project with its own code, and adds PC stats and
+battery levels on the taskbar.
+
 ## 📄 License
 
 NxtHUD is released under the [MIT License](LICENSE).
