@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 (in development)
+
+- **Fixed: a Bluetooth device could show its old battery level for up to a minute after connecting.**
+  Windows remembers the level from last time and gives that out first. NxtHUD now waits for the device
+  to report, so charged headphones no longer show up as nearly empty or set off a low battery warning.
+
 ## 2.1.0
 
 - **The taskbar panels work on every display.** Put the now-playing widget and the stats on the main

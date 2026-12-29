@@ -17,6 +17,8 @@ namespace NxtHUD.Services;
 /// so a device that goes away leaves the taskbar within a second or two instead of a minute.
 /// Some headphones stay on those lists after they are switched off, so the device nodes of each
 /// shown device are watched as well: they leave the moment it does.
+/// Right after connecting, Windows still gives the level from last time; see
+/// <see cref="BluetoothBatterySettling"/>.
 /// </remarks>
 internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposable
 {
@@ -29,6 +31,9 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
     private static readonly TimeSpan ReadInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan AfterConnectionChange = TimeSpan.FromSeconds(1);
 
+    /// <summary>How often to read while a device that just connected may still report its real level.</summary>
+    private static readonly TimeSpan AfterArrival = TimeSpan.FromSeconds(3);
+
     private static readonly string[] Selectors =
     [
         BluetoothLEDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected),
@@ -40,6 +45,7 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
     private Timer? _timer;
     private readonly List<DeviceWatcher> _watchers = [];
     private readonly Dictionary<Guid, DeviceWatcher> _nodeWatchers = [];
+    private BluetoothBatterySettling _settling = new();
     private bool _readPending;
     private bool _reading;
     private bool _loggedFailure;
@@ -75,6 +81,7 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
             StopWatchers();
             _timer?.Dispose();
             _timer = null;
+            _settling = new BluetoothBatterySettling();
         }
 
         Publish([]);
@@ -199,6 +206,7 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
 
     private void ReadOnce()
     {
+        BluetoothBatterySettling settling;
         lock (_gate)
         {
             if (_reading || _timer is null)
@@ -208,13 +216,15 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
 
             _reading = true;
             _readPending = false;
+            settling = _settling;
         }
 
         IReadOnlyList<BluetoothBatteryDevice>? devices = null;
         IReadOnlyCollection<Guid> containers = [];
         try
         {
-            (devices, containers) = Read();
+            (var read, containers) = Read();
+            devices = settling.Update(read, TimeSpan.FromMilliseconds(Environment.TickCount64));
             LogDevices(devices);
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
@@ -242,6 +252,10 @@ internal sealed class BluetoothBatterySource : IBluetoothBatterySource, IDisposa
                 if (_readPending)
                 {
                     _timer?.Change(AfterConnectionChange, ReadInterval);
+                }
+                else if (settling.ReadOften)
+                {
+                    _timer?.Change(AfterArrival, ReadInterval);
                 }
             }
         }
