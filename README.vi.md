@@ -42,6 +42,9 @@
   <img src="docs/promo/lockkeys.png" alt="Flyout phím khóa cho thấy Caps Lock đang bật" width="49%">
 </p>
 <p align="center">
+  <img src="docs/promo/panel.png" alt="Bảng thông số: biểu đồ CPU, RAM, GPU và mạng, thời gian pin còn lại, và các ứng dụng dùng nhiều CPU và RAM nhất" width="80%">
+</p>
+<p align="center">
   <img src="docs/promo/settings.png" alt="Cài đặt, trang Giao diện: chủ đề, chất liệu nền, độ trong suốt, bố cục gọn và tốc độ hiệu ứng" width="98%">
 </p>
 

@@ -42,6 +42,9 @@
   <img src="docs/promo/lockkeys.png" alt="Lock keys flyout showing Caps Lock is on" width="49%">
 </p>
 <p align="center">
+  <img src="docs/promo/panel.png" alt="Stats panel: graphs of CPU, memory, GPU and network, battery time left, and the apps using the most CPU and memory" width="80%">
+</p>
+<p align="center">
   <img src="docs/promo/settings.png" alt="Settings, open on the Appearance page: theme, backdrop material, opacity, compact layout and animation speed" width="98%">
 </p>
 

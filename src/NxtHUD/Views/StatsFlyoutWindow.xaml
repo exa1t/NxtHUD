@@ -104,7 +104,7 @@
                                 Text="{Binding Name, Mode=OneTime}" />
                             <TextBlock
                                 Grid.Column="1"
-                                Margin="8,0"
+                                Margin="8,1,8,0"
                                 Style="{StaticResource CaptionStyle}"
                                 Text="{Binding Detail}"
                                 TextTrimming="CharacterEllipsis"
@@ -120,10 +120,10 @@
                                 Orientation="Horizontal"
                                 Visibility="Collapsed">
                                 <Rectangle Fill="{DynamicResource GraphFirstBrush}" Style="{StaticResource KeyStyle}" />
-                                <TextBlock x:Name="FirstLabel" Margin="6,0,4,0" Style="{StaticResource CaptionStyle}" />
+                                <TextBlock x:Name="FirstLabel" Margin="6,1,4,0" Style="{StaticResource CaptionStyle}" />
                                 <TextBlock Style="{StaticResource ValueStyle}" Text="{Binding Value}" />
                                 <Rectangle Margin="12,0,0,0" Fill="{DynamicResource GraphSecondBrush}" Style="{StaticResource KeyStyle}" />
-                                <TextBlock x:Name="SecondLabel" Margin="6,0,4,0" Style="{StaticResource CaptionStyle}" />
+                                <TextBlock x:Name="SecondLabel" Margin="6,1,4,0" Style="{StaticResource CaptionStyle}" />
                                 <TextBlock Style="{StaticResource ValueStyle}" Text="{Binding SecondValue}" />
                             </StackPanel>
                         </Grid>
@@ -187,7 +187,7 @@
                             FontWeight="SemiBold"
                             Text="{Binding Name, Mode=OneTime}"
                             TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="2" Style="{StaticResource CaptionStyle}" Text="{Binding Detail, Mode=OneTime}" />
+                        <TextBlock Grid.Column="2" Margin="0,1,0,0" Style="{StaticResource CaptionStyle}" Text="{Binding Detail, Mode=OneTime}" />
                         <TextBlock
                             Grid.Column="3"
                             HorizontalAlignment="Right"
