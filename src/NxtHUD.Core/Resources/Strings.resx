@@ -704,4 +704,22 @@
   <data name="Taskbar_StatsApps_Description" xml:space="preserve">
     <value>Lists the apps using the most CPU and memory below the graphs. Point at a spike to see what caused it.</value>
   </data>
+  <data name="BatteryTime_Days" xml:space="preserve">
+    <value>about {0} days</value>
+  </data>
+  <data name="BatteryTime_Hours" xml:space="preserve">
+    <value>about {0} h</value>
+  </data>
+  <data name="BatteryTime_Minutes" xml:space="preserve">
+    <value>about {0} min</value>
+  </data>
+  <data name="BatteryTime_Left" xml:space="preserve">
+    <value>{0} left</value>
+  </data>
+  <data name="StatsFlyout_Mouse" xml:space="preserve">
+    <value>Mouse</value>
+  </data>
+  <data name="StatsFlyout_Charging" xml:space="preserve">
+    <value>Charging</value>
+  </data>
 </root>

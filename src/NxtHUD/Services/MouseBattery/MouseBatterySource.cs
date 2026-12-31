@@ -59,6 +59,9 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
     public bool IsCharging => _isCharging;
 
+    /// <summary>The mouse that answered last, to tell mice apart; null before one did.</summary>
+    public string? Device { get; private set; }
+
     public void SetActive(bool active)
     {
         lock (_gate)
@@ -110,6 +113,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
 
         int? percent = null;
         var charging = false;
+        string? device = null;
         int? asleep = null;
         try
         {
@@ -154,6 +158,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
                 {
                     percent = reading.Percent;
                     charging = reading.IsCharging;
+                    device = reading.Device;
                     break;
                 }
             }
@@ -170,6 +175,7 @@ internal sealed class MouseBatterySource : IMouseBatterySource, IDisposable
         {
             if (_timer is not null)
             {
+                Device = device ?? Device;
                 Publish(percent ?? asleep, charging);
             }
         });

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using NxtHUD.Core.Devices;
 using NxtHUD.Core.Localization;
 using NxtHUD.Core.Media;
 using NxtHUD.Core.Settings;
@@ -32,10 +33,14 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
     private readonly Action _openTaskManager;
     private readonly Localizer _localizer;
     private readonly Func<TimeSpan> _clock;
+    private readonly IMouseBatterySource? _mouse;
+    private readonly IBluetoothBatterySource? _bluetooth;
+    private readonly IBatteryTimes? _batteryTimes;
     private readonly StatsHistory _history = new();
     private SystemStatsKinds _kinds;
     private double? _pointedAt;
     private bool _showsApps;
+    private IReadOnlyList<BatteryRow> _batteries = [];
     private string _caption = string.Empty;
 
     /// <param name="settings">App settings.</param>
@@ -44,13 +49,19 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
     /// <param name="openTaskManager">Opens Task Manager.</param>
     /// <param name="localizer">Source of the texts.</param>
     /// <param name="clock">Time on a clock that never goes back.</param>
+    /// <param name="mouse">Battery of a mouse on a 2.4 GHz receiver.</param>
+    /// <param name="bluetooth">Batteries of connected Bluetooth devices.</param>
+    /// <param name="batteryTimes">How long they will last.</param>
     public StatsFlyoutViewModel(
         ISettingsService settings,
         ISystemStatsSource source,
         IDelayTimer hideTimer,
         Action openTaskManager,
         Localizer localizer,
-        Func<TimeSpan> clock)
+        Func<TimeSpan> clock,
+        IMouseBatterySource? mouse = null,
+        IBluetoothBatterySource? bluetooth = null,
+        IBatteryTimes? batteryTimes = null)
         : base(settings, hideTimer, null)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -62,6 +73,9 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         _openTaskManager = openTaskManager;
         _localizer = localizer;
         _clock = clock;
+        _mouse = mouse;
+        _bluetooth = bluetooth;
+        _batteryTimes = batteryTimes;
         _kinds = KindsFor(settings.Current);
         OpenTaskManagerCommand = new RelayCommand(OpenTaskManager);
         _source.Updated += OnUpdated;
@@ -85,6 +99,24 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         private set => SetProperty(ref _showsApps, value);
     }
 
+    /// <summary>The batteries that are on the taskbar. Always as they are now: they hardly change in a few minutes.</summary>
+    public IReadOnlyList<BatteryRow> Batteries
+    {
+        get => _batteries;
+        private set
+        {
+            // Not at every reading: a new list would take the tooltip away from under the pointer.
+            if (!_batteries.SequenceEqual(value))
+            {
+                _batteries = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasBatteries));
+            }
+        }
+    }
+
+    public bool HasBatteries => Batteries.Count > 0;
+
     /// <summary>What the graphs cover, such as "Last 3 minutes", or how long ago the place under the pointer was.</summary>
     public string Caption
     {
@@ -100,8 +132,8 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
     }
 
     /// <summary>
-    /// Opens or closes it, for a click on the taskbar stats. Without a figure that has a graph
-    /// (only batteries, say) there is nothing to show, and Task Manager opens instead.
+    /// Opens or closes it, for a click on the taskbar stats. When there is nothing to show (only
+    /// batteries, and none is connected) Task Manager opens instead.
     /// </summary>
     public void ToggleAtPointer()
     {
@@ -133,9 +165,10 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
 
     protected override bool HidesByItself => false;
 
-    protected override bool HasContent => _kinds != SystemStatsKinds.None;
+    protected override bool HasContent => _kinds != SystemStatsKinds.None || ReadBatteries().Count > 0;
 
-    protected override bool IsEnabled(AppSettings settings) => KindsFor(settings) != SystemStatsKinds.None;
+    protected override bool IsEnabled(AppSettings settings) =>
+        settings.TaskbarStatsEnabled && StatsFormatter.KindsFor(settings) != SystemStatsKinds.None;
 
     protected override void OnShowing()
     {
@@ -197,7 +230,45 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         {
             ShowGraphs();
             ShowValues();
+            Batteries = ReadBatteries();
         }
+    }
+
+    /// <summary>The batteries the taskbar shows, the mouse first as there.</summary>
+    private List<BatteryRow> ReadBatteries()
+    {
+        var settings = Settings.Current;
+        var rows = new List<BatteryRow>();
+        if (!settings.TaskbarStatsEnabled)
+        {
+            return rows;
+        }
+
+        var culture = CultureInfo.CurrentCulture;
+        string Left(TimeSpan? time) => time is { } left ? BatteryTimeText.Left(left, _localizer) : string.Empty;
+
+        if (settings.StatsShowMouseBattery && _mouse?.Percent is { } level)
+        {
+            rows.Add(new BatteryRow(
+                BluetoothBattery.Glyph(BluetoothDeviceKind.Mouse),
+                _localizer.Get("StatsFlyout_Mouse"),
+                _mouse.IsCharging ? _localizer.Get("StatsFlyout_Charging") : Left(_batteryTimes?.MouseTimeLeft),
+                StatsFormatter.Percent(level, culture)));
+        }
+
+        if (settings.StatsShowBluetoothBattery && _bluetooth is not null)
+        {
+            var places = StatsPlacement.Parse(settings.StatsBatteryLines);
+            rows.AddRange(BluetoothBattery.Visible(_bluetooth.Devices, settings.HiddenBluetoothDevices)
+                .Where(device => StatsPlacement.PlaceOf(places, device.Id, settings.StatsBatteryLine) != StatsPlace.Off)
+                .Select(device => new BatteryRow(
+                    BluetoothBattery.Glyph(device.Kind),
+                    device.Name,
+                    Left(_batteryTimes?.TimeLeft(device.Id)),
+                    StatsFormatter.Percent(device.Percent, culture))));
+        }
+
+        return rows;
     }
 
     private void BuildRows()
@@ -209,6 +280,7 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         }
 
         ShowsApps = _kinds.HasFlag(SystemStatsKinds.Apps);
+        Batteries = ReadBatteries();
 
         ShowGraphs();
         ShowValues();
@@ -245,7 +317,10 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         }
         else
         {
-            Caption = string.Format(CultureInfo.CurrentCulture, _localizer.Get("StatsFlyout_Last"), StatsHistory.Length.TotalMinutes);
+            // Without graphs there are only batteries, as they are now.
+            Caption = Rows.Count == 0
+                ? string.Empty
+                : string.Format(CultureInfo.CurrentCulture, _localizer.Get("StatsFlyout_Last"), StatsHistory.Length.TotalMinutes);
         }
 
         foreach (var row in Rows)

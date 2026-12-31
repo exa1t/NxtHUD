@@ -702,4 +702,22 @@
   <data name="Taskbar_StatsApps_Description" xml:space="preserve">
     <value>Liệt kê các ứng dụng dùng nhiều CPU và RAM nhất bên dưới biểu đồ. Chỉ chuột vào chỗ tăng vọt để biết ứng dụng nào gây ra.</value>
   </data>
+  <data name="BatteryTime_Days" xml:space="preserve">
+    <value>khoảng {0} ngày</value>
+  </data>
+  <data name="BatteryTime_Hours" xml:space="preserve">
+    <value>khoảng {0} giờ</value>
+  </data>
+  <data name="BatteryTime_Minutes" xml:space="preserve">
+    <value>khoảng {0} phút</value>
+  </data>
+  <data name="BatteryTime_Left" xml:space="preserve">
+    <value>còn {0}</value>
+  </data>
+  <data name="StatsFlyout_Mouse" xml:space="preserve">
+    <value>Chuột</value>
+  </data>
+  <data name="StatsFlyout_Charging" xml:space="preserve">
+    <value>Đang sạc</value>
+  </data>
 </root>

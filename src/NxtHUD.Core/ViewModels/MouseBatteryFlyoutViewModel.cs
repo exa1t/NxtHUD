@@ -28,6 +28,7 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
     private const string MouseKey = "MOUSE";
 
     private readonly IDelayTimer? _retryTimer;
+    private readonly IBatteryTimes? _times;
 
     /// <summary>Devices whose warning is due but has not been on screen yet, in order.</summary>
     private readonly List<string> _due = new();
@@ -48,6 +49,7 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
     /// <param name="isFullscreenAppActive">Returns true while a fullscreen app is in the foreground.</param>
     /// <param name="bluetooth">Battery levels of connected Bluetooth devices, when they should be watched too.</param>
     /// <param name="retryTimer">Timer that tries again when a fullscreen app held a warning back.</param>
+    /// <param name="times">How long the batteries will last, to say so in the warning.</param>
     public MouseBatteryFlyoutViewModel(
         IMouseBatterySource source,
         ISettingsService settings,
@@ -55,7 +57,8 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
         Localizer localizer,
         Func<bool>? isFullscreenAppActive = null,
         IBluetoothBatterySource? bluetooth = null,
-        IDelayTimer? retryTimer = null)
+        IDelayTimer? retryTimer = null,
+        IBatteryTimes? times = null)
         : base(settings, hideTimer, isFullscreenAppActive)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -63,6 +66,7 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
 
         _source = source;
         _localizer = localizer;
+        _times = times;
         _source.Changed += OnBatteryChanged;
         _bluetooth = bluetooth;
         if (_bluetooth is not null)
@@ -206,8 +210,11 @@ public sealed class MouseBatteryFlyoutViewModel : FlyoutViewModelBase
             return null;
         }
 
-        return key == MouseKey
+        var warning = key == MouseKey
             ? string.Format(_localizer.Culture, _localizer.Get("MouseBattery_Low"), level)
             : string.Format(_localizer.Culture, _localizer.Get("BluetoothBattery_Low"), BluetoothBattery.ShortName(FindBluetooth(key)!.Name, 22), level);
+        return (key == MouseKey ? _times?.MouseTimeLeft : _times?.TimeLeft(key)) is { } left
+            ? warning + "\n" + BatteryTimeText.Left(left, _localizer)
+            : warning;
     }
 }

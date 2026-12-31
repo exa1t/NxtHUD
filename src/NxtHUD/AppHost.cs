@@ -142,6 +142,7 @@ internal sealed class AppHost : IDisposable
         MouseBattery = new MouseBatterySource(dispatcher, () => Settings.Current.MouseBrand);
         BluetoothBattery = new BluetoothBatterySource(dispatcher);
         ReceiverMouseBattery = new NxtHUD.Core.Devices.ReceiverMouseBatterySource(MouseBattery, BluetoothBattery);
+        BatteryUse = new BatteryUseService(Path.Combine(AppInfo.DataDirectory, "battery-use.json"), MouseBattery, BluetoothBattery, dispatcher);
         SettingsViewModel.AttachBluetooth(BluetoothBattery);
         MouseBatteryFlyout = new MouseBatteryFlyoutViewModel(
             ReceiverMouseBattery,
@@ -150,7 +151,8 @@ internal sealed class AppHost : IDisposable
             Localizer.Instance,
             isFullscreen,
             BluetoothBattery,
-            new DispatcherDelayTimer(dispatcher));
+            new DispatcherDelayTimer(dispatcher),
+            BatteryUse);
 
         Stats = new SystemStatsSource(dispatcher);
         StatsFlyout = new StatsFlyoutViewModel(
@@ -159,7 +161,10 @@ internal sealed class AppHost : IDisposable
             new DispatcherDelayTimer(dispatcher),
             OpenTaskManager,
             Localizer.Instance,
-            () => TimeSpan.FromMilliseconds(Environment.TickCount64));
+            () => TimeSpan.FromMilliseconds(Environment.TickCount64),
+            ReceiverMouseBattery,
+            BluetoothBattery,
+            BatteryUse);
 
         _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone, OutputFlyout, StatsFlyout);
         _presenters = new[]
@@ -220,6 +225,9 @@ internal sealed class AppHost : IDisposable
 
     /// <summary>Battery levels of connected Bluetooth devices, for the stats panel, the warning and settings.</summary>
     internal BluetoothBatterySource BluetoothBattery { get; }
+
+    /// <summary>Learns how long the batteries last.</summary>
+    internal BatteryUseService BatteryUse { get; }
 
     public MouseBatteryFlyoutViewModel MouseBatteryFlyout { get; }
 
@@ -282,6 +290,7 @@ internal sealed class AppHost : IDisposable
         _ = Microphone.RefreshAsync();
 
         TaskbarPanels.Start();
+        BatteryUse.Start();
         UpdateMouseBattery();
         UpdateBluetoothBattery();
         DisplayWake.RebuildRequested += OnRebuildTaskbarWindows;
@@ -438,6 +447,7 @@ internal sealed class AppHost : IDisposable
         TaskbarPanels.Dispose();
         TaskbarStats.Dispose();
         Stats.Dispose();
+        BatteryUse.Dispose();
         ReceiverMouseBattery.Dispose();
         MouseBattery.Dispose();
         BluetoothBattery.Dispose();
