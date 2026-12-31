@@ -223,6 +223,9 @@ public sealed record AppSettings
     /// </summary>
     public string HiddenBluetoothDevices { get; set; } = string.Empty;
 
+    /// <summary>List the apps that use the most processor time and memory below the graphs.</summary>
+    public bool StatsShowApps { get; set; } = true;
+
     /// <summary>How often the figures refresh, in milliseconds.</summary>
     public int StatsIntervalMs { get; set; } = DefaultStatsIntervalMs;
 

@@ -620,6 +620,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.TaskbarStatsEnabled = value);
     }
 
+    public bool StatsShowApps
+    {
+        get => _settings.Current.StatsShowApps;
+        set => Apply(s => s.StatsShowApps = value);
+    }
+
     /// <summary>Key of the row that places every Bluetooth device at once.</summary>
     private const string AllBluetoothKey = "BLUETOOTH";
 

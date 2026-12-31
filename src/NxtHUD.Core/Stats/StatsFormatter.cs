@@ -35,6 +35,7 @@ public static class StatsFormatter
         if (settings.StatsShowDisk) kinds |= SystemStatsKinds.Disk;
         if (settings.StatsShowMouseBattery) kinds |= SystemStatsKinds.MouseBattery;
         if (settings.StatsShowBluetoothBattery) kinds |= SystemStatsKinds.BluetoothBattery;
+        if (settings.StatsShowApps && (settings.StatsShowCpu || settings.StatsShowRam)) kinds |= SystemStatsKinds.Apps;
         return kinds;
     }
 

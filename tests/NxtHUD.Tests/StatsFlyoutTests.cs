@@ -277,6 +277,45 @@ public class StatsFlyoutViewModelTests
     }
 
     [Fact]
+    public void The_busiest_apps_are_listed_now_and_at_the_moment_pointed_at()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        using var flyout = Create();
+        Emit(new SystemStats { CpuPercent = 95, TopCpu = [new("game.exe", "Game", @"C:\game.exe", 91.26)], TopMemory = [] });
+        for (var i = 0; i < 90; i++)
+        {
+            Emit(new SystemStats
+            {
+                CpuPercent = 5,
+                TopCpu = [new("svchost.exe", "Host Process for Windows Services", null, 3), new("a.exe", "A", null, 1)],
+                TopMemory = [new("b.exe", "B", null, 2.0 * 1024 * 1024 * 1024)],
+            });
+        }
+
+        flyout.ToggleAtPointer();
+
+        Assert.True(flyout.ShowsApps);
+        Assert.Equal(TopApps.Count, flyout.TopCpu.Count);
+        Assert.Equal([Localizer.Instance.Get("StatsFlyout_Services"), "A", string.Empty], flyout.TopCpu.Select(row => row.Name));
+        Assert.Equal(StatsFormatter.Size(2.0 * 1024 * 1024 * 1024, culture), flyout.TopMemory[0].Value);
+
+        flyout.PointAt(0.5);
+        Assert.Equal(["Game", string.Empty, string.Empty], flyout.TopCpu.Select(row => row.Name));
+        Assert.Equal(string.Format(culture, "{0:0.0}%", 91.26), flyout.TopCpu[0].Value);
+        Assert.Equal(@"C:\game.exe", flyout.TopCpu[0].Path);
+        Assert.Equal(string.Empty, flyout.TopMemory[0].Name);
+    }
+
+    [Fact]
+    public void The_lists_of_apps_can_be_switched_off()
+    {
+        using var flyout = Create(s => s.StatsShowApps = false);
+        flyout.ToggleAtPointer();
+
+        Assert.False(flyout.ShowsApps);
+    }
+
+    [Fact]
     public void Switching_a_figure_off_takes_its_graph_away()
     {
         using var flyout = Create();

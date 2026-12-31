@@ -689,4 +689,19 @@
   <data name="Taskbar_WidgetScroll_Description" xml:space="preserve">
     <value>Turn the mouse wheel over the widget to make everything louder or quieter.</value>
   </data>
+  <data name="StatsFlyout_TopCpu" xml:space="preserve">
+    <value>Most CPU</value>
+  </data>
+  <data name="StatsFlyout_TopMemory" xml:space="preserve">
+    <value>Most memory</value>
+  </data>
+  <data name="StatsFlyout_Services" xml:space="preserve">
+    <value>Windows services</value>
+  </data>
+  <data name="Taskbar_StatsApps_Title" xml:space="preserve">
+    <value>Show the busiest apps</value>
+  </data>
+  <data name="Taskbar_StatsApps_Description" xml:space="preserve">
+    <value>Lists the apps using the most CPU and memory below the graphs. Point at a spike to see what caused it.</value>
+  </data>
 </root>

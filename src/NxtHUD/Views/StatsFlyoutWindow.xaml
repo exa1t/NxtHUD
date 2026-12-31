@@ -5,6 +5,35 @@
     xmlns:loc="clr-namespace:NxtHUD.Localization"
     xmlns:stats="clr-namespace:NxtHUD.Core.Stats;assembly=NxtHUD.Core"
     xmlns:views="clr-namespace:NxtHUD.Views">
+    <views:FlyoutWindowBase.Resources>
+        <DataTemplate x:Key="TopAppTemplate">
+            <Grid Height="22" ToolTip="{Binding Name}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="22" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Image
+                    Width="16"
+                    Height="16"
+                    HorizontalAlignment="Left"
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="{Binding Path, Converter={StaticResource PathToIconConverter}}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Text="{Binding Name}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    Grid.Column="2"
+                    Style="{StaticResource CaptionStyle}"
+                    Text="{Binding Value}"
+                    Typography.NumeralAlignment="Tabular" />
+            </Grid>
+        </DataTemplate>
+    </views:FlyoutWindowBase.Resources>
     <StackPanel Margin="16,10,16,14">
         <Grid Margin="0,0,-8,4">
             <Grid.ColumnDefinitions>
@@ -133,5 +162,22 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- The busiest apps, now or at the moment the pointer is at. -->
+        <Grid Margin="0,6,0,0" Visibility="{Binding ShowsApps, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold" Text="{loc:Loc StatsFlyout_TopCpu}" />
+                <ItemsControl Focusable="False" ItemTemplate="{StaticResource TopAppTemplate}" ItemsSource="{Binding TopCpu, Mode=OneTime}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold" Text="{loc:Loc StatsFlyout_TopMemory}" />
+                <ItemsControl Focusable="False" ItemTemplate="{StaticResource TopAppTemplate}" ItemsSource="{Binding TopMemory, Mode=OneTime}" />
+            </StackPanel>
+        </Grid>
     </StackPanel>
 </views:FlyoutWindowBase>

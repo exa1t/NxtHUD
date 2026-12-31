@@ -18,6 +18,7 @@ namespace NxtHUD.Services;
 /// <item>Network rates from the byte counts of the physical network adapters.</item>
 /// <item>GPU temperature from the graphics driver's performance data (<c>D3DKMTQueryAdapterInfo</c>),
 /// which only recent drivers fill in; when it is missing the figure is left out.</item>
+/// <item>The busiest apps from the list of processes, see <see cref="ProcessReader"/>.</item>
 /// </list>
 /// <para>Rates are worked out from the difference between two readings, so the first reading
 /// after starting has no rates and no CPU figure yet.</para>
@@ -39,6 +40,8 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
 
     private Pdh? _pdh;
     private GpuTemperatureReader? _gpuTemperature;
+    private ProcessReader? _processes;
+    private readonly TopApps _topApps = new(Environment.ProcessorCount, ProcessReader.Describe);
 
     private ulong _lastIdle;
     private ulong _lastKernel;
@@ -105,6 +108,9 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
         _pdh = null;
         _gpuTemperature?.Dispose();
         _gpuTemperature = null;
+        _processes?.Dispose();
+        _processes = null;
+        _topApps.Reset();
         _haveCpuBaseline = false;
         _haveNetworkBaseline = false;
     }
@@ -208,6 +214,13 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
         {
             _gpuTemperature ??= new GpuTemperatureReader();
             stats = stats with { GpuTemperatureC = _gpuTemperature.Read() };
+        }
+
+        if (kinds.HasFlag(SystemStatsKinds.Apps))
+        {
+            _processes ??= new ProcessReader();
+            var (cpu, memory) = _topApps.Read(_processes.Read(), TimeSpan.FromMilliseconds(Environment.TickCount64));
+            stats = stats with { TopCpu = cpu, TopMemory = memory };
         }
 
         return stats;

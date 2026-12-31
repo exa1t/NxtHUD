@@ -18,6 +18,9 @@ public enum SystemStatsKinds
 
     /// <summary>Battery levels of connected Bluetooth devices (read by their own source).</summary>
     BluetoothBattery = 256,
+
+    /// <summary>The apps that use the most processor time and memory.</summary>
+    Apps = 512,
 }
 
 /// <summary>
@@ -54,6 +57,12 @@ public sealed record SystemStats
     public double? DiskReadBytesPerSecond { get; init; }
 
     public double? DiskWriteBytesPerSecond { get; init; }
+
+    /// <summary>The apps that use the most processor time, in percent, most first.</summary>
+    public IReadOnlyList<AppUsage>? TopCpu { get; init; }
+
+    /// <summary>The apps that use the most memory, in bytes, most first.</summary>
+    public IReadOnlyList<AppUsage>? TopMemory { get; init; }
 
     /// <summary>Battery of a supported wireless mouse, 1 to 100.</summary>
     public int? MouseBatteryPercent { get; init; }

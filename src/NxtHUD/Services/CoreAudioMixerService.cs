@@ -210,8 +210,8 @@ internal sealed class CoreAudioMixerService(AudioWorker worker) : IAudioMixerSer
     {
         if (!_processes.TryGetValue(processId, out var known))
         {
-            var path = GetPath(processId);
-            known = (path, path is null ? string.Empty : GetFileDescription(path));
+            var path = ProcessReader.GetPath(processId);
+            known = (path, path is null ? string.Empty : ProcessReader.GetFileDescription(path));
             _processes[processId] = known;
         }
 
@@ -219,45 +219,6 @@ internal sealed class CoreAudioMixerService(AudioWorker worker) : IAudioMixerSer
         return control.GetDisplayName(out var own) == 0 && !string.IsNullOrWhiteSpace(own) && !own.StartsWith('@')
             ? (known.Path, own.Trim())
             : known;
-    }
-
-    private static string GetFileDescription(string path)
-    {
-        try
-        {
-            var description = FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim();
-            if (!string.IsNullOrEmpty(description))
-            {
-                return description;
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            // Fall back to the file name.
-        }
-
-        return Path.GetFileNameWithoutExtension(path);
-    }
-
-    private static string? GetPath(uint processId)
-    {
-        // The limited right is granted for elevated apps too, unlike what Process.MainModule needs.
-        var process = OpenProcess(ProcessQueryLimitedInformation, false, processId);
-        if (process == IntPtr.Zero)
-        {
-            return null;
-        }
-
-        try
-        {
-            var buffer = new StringBuilder(1024);
-            var length = buffer.Capacity;
-            return QueryFullProcessImageName(process, 0, buffer, ref length) ? buffer.ToString() : null;
-        }
-        finally
-        {
-            CloseHandle(process);
-        }
     }
 
     private void ReleaseControls()
@@ -274,19 +235,6 @@ internal sealed class CoreAudioMixerService(AudioWorker worker) : IAudioMixerSer
         ex is COMException or InvalidCastException or InvalidComObjectException or UnauthorizedAccessException or Win32Exception;
 
     // ----- Windows (only the members used here are named; the order must match the native vtables) -----
-
-    private const uint ProcessQueryLimitedInformation = 0x1000;
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
-
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryFullProcessImageName(IntPtr process, uint flags, StringBuilder path, ref int length);
-
-    [DllImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(IntPtr handle);
 
     [ComImport]
     [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F")]

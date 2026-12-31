@@ -35,6 +35,7 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
     private readonly StatsHistory _history = new();
     private SystemStatsKinds _kinds;
     private double? _pointedAt;
+    private bool _showsApps;
     private string _caption = string.Empty;
 
     /// <param name="settings">App settings.</param>
@@ -70,6 +71,19 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
 
     /// <summary>One graph per figure.</summary>
     public ObservableCollection<StatsGraphRow> Rows { get; } = [];
+
+    /// <summary>The apps that use the most processor time, now or where the pointer is.</summary>
+    public IReadOnlyList<TopAppRow> TopCpu { get; } = CreateTopRows();
+
+    /// <summary>The same for memory.</summary>
+    public IReadOnlyList<TopAppRow> TopMemory { get; } = CreateTopRows();
+
+    /// <summary>Whether the two lists are shown.</summary>
+    public bool ShowsApps
+    {
+        get => _showsApps;
+        private set => SetProperty(ref _showsApps, value);
+    }
 
     /// <summary>What the graphs cover, such as "Last 3 minutes", or how long ago the place under the pointer was.</summary>
     public string Caption
@@ -160,7 +174,7 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
 
     private static SystemStatsKinds KindsFor(AppSettings settings)
     {
-        var graphs = GraphKinds.Aggregate((all, kind) => all | kind);
+        var graphs = GraphKinds.Aggregate(SystemStatsKinds.Apps, (all, kind) => all | kind);
         return settings.TaskbarStatsEnabled ? StatsFormatter.KindsFor(settings) & graphs : SystemStatsKinds.None;
     }
 
@@ -193,6 +207,8 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         {
             Rows.Add(new StatsGraphRow(kind) { Name = _localizer.Get("Stats_" + kind) });
         }
+
+        ShowsApps = _kinds.HasFlag(SystemStatsKinds.Apps);
 
         ShowGraphs();
         ShowValues();
@@ -236,7 +252,35 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         {
             ShowValues(row, stats ?? new SystemStats(), CultureInfo.CurrentCulture);
         }
+
+        ShowApps(TopCpu, stats?.TopCpu, value => string.Format(CultureInfo.CurrentCulture, "{0:0.0}%", value));
+        ShowApps(TopMemory, stats?.TopMemory, value => StatsFormatter.Size(value, CultureInfo.CurrentCulture));
     }
+
+    private static List<TopAppRow> CreateTopRows() => Enumerable.Range(0, TopApps.Count).Select(_ => new TopAppRow()).ToList();
+
+    private void ShowApps(IReadOnlyList<TopAppRow> rows, IReadOnlyList<AppUsage>? apps, Func<double, string> format)
+    {
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (i < apps?.Count)
+            {
+                rows[i].Show(NameOf(apps[i]), apps[i].Path, format(apps[i].Value));
+            }
+            else
+            {
+                rows[i].Show(string.Empty, null, string.Empty);
+            }
+        }
+    }
+
+    /// <summary>Two parts of Windows that are often busy have names that say little.</summary>
+    private string NameOf(AppUsage app) => app.Image.ToUpperInvariant() switch
+    {
+        "SVCHOST.EXE" => _localizer.Get("StatsFlyout_Services"),
+        "MSMPENG.EXE" => "Microsoft Defender",
+        _ => app.Name,
+    };
 
     private static void ShowValues(StatsGraphRow row, SystemStats stats, CultureInfo culture)
     {

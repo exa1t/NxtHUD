@@ -687,4 +687,19 @@
   <data name="Taskbar_WidgetScroll_Description" xml:space="preserve">
     <value>Lăn con lăn chuột trên widget để tăng hoặc giảm âm lượng chung.</value>
   </data>
+  <data name="StatsFlyout_TopCpu" xml:space="preserve">
+    <value>Tốn CPU nhất</value>
+  </data>
+  <data name="StatsFlyout_TopMemory" xml:space="preserve">
+    <value>Tốn RAM nhất</value>
+  </data>
+  <data name="StatsFlyout_Services" xml:space="preserve">
+    <value>Dịch vụ Windows</value>
+  </data>
+  <data name="Taskbar_StatsApps_Title" xml:space="preserve">
+    <value>Hiện ứng dụng ngốn máy nhất</value>
+  </data>
+  <data name="Taskbar_StatsApps_Description" xml:space="preserve">
+    <value>Liệt kê các ứng dụng dùng nhiều CPU và RAM nhất bên dưới biểu đồ. Chỉ chuột vào chỗ tăng vọt để biết ứng dụng nào gây ra.</value>
+  </data>
 </root>

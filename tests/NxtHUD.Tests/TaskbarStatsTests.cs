@@ -117,7 +117,14 @@ public class StatsFormatterTests
             StatsShowDisk = true,
         };
 
-        Assert.Equal(SystemStatsKinds.Cpu | SystemStatsKinds.Vram | SystemStatsKinds.Disk, StatsFormatter.KindsFor(settings));
+        Assert.Equal(SystemStatsKinds.Cpu | SystemStatsKinds.Vram | SystemStatsKinds.Disk | SystemStatsKinds.Apps, StatsFormatter.KindsFor(settings));
+
+        // The busiest apps belong to the processor and memory graphs.
+        settings.StatsShowCpu = false;
+        Assert.Equal(SystemStatsKinds.Vram | SystemStatsKinds.Disk, StatsFormatter.KindsFor(settings));
+        settings.StatsShowRam = true;
+        settings.StatsShowApps = false;
+        Assert.Equal(SystemStatsKinds.Ram | SystemStatsKinds.Vram | SystemStatsKinds.Disk, StatsFormatter.KindsFor(settings));
     }
 }
 
