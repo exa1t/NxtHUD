@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (in development)
+## 2.2.0
 
 - **Graphs of your PC's stats.** Click the stats on the taskbar to see the last 3 minutes of CPU,
   memory, GPU, network and disk, for the figures you have switched on. Point at a graph to read the

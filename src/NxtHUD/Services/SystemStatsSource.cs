@@ -321,6 +321,7 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
         private readonly IntPtr _gpuMemory;
         private readonly IntPtr _diskRead;
         private readonly IntPtr _diskWrite;
+        private bool _hasRates;
 
         public Pdh(SystemStatsKinds kinds)
         {
@@ -358,7 +359,12 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
                 return stats;
             }
 
-            if (_gpuEngine != IntPtr.Zero)
+            // The first reading comes right after the counters were set up. A rate over next to no
+            // time is always 0, which is not a measurement.
+            var hasRates = _hasRates;
+            _hasRates = true;
+
+            if (_gpuEngine != IntPtr.Zero && hasRates)
             {
                 stats = stats with { GpuPercent = BusiestGpuEngine(ReadArray(_gpuEngine)) };
             }
@@ -369,7 +375,7 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
                 stats = stats with { VramBytes = adapters.Max(a => a.Value) };
             }
 
-            if (_diskRead != IntPtr.Zero)
+            if (_diskRead != IntPtr.Zero && hasRates)
             {
                 stats = stats with
                 {
