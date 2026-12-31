@@ -5,7 +5,8 @@ using NxtHUD.Core.Input;
 namespace NxtHUD.Services;
 
 /// <summary>One key combination that works whatever app is in front.</summary>
-internal sealed class HotkeyService : IDisposable
+/// <param name="pressed">Called on the UI thread for every press.</param>
+internal sealed class HotkeyService(Action pressed) : IDisposable
 {
     private const int WM_HOTKEY = 0x0312;
     private const uint MOD_NOREPEAT = 0x4000;
@@ -16,9 +17,6 @@ internal sealed class HotkeyService : IDisposable
 
     private HwndSource? _source;
     private Hotkey? _current;
-
-    /// <summary>Raised on the UI thread for every press.</summary>
-    public event EventHandler? Pressed;
 
     /// <summary>
     /// Changes the combination; null for none. Returns false when another app already uses it, in
@@ -31,12 +29,7 @@ internal sealed class HotkeyService : IDisposable
             return true;
         }
 
-        if (_current is not null)
-        {
-            UnregisterHotKey(_source!.Handle, Id);
-            _current = null;
-        }
-
+        Release();
         if (hotkey is not { } wanted)
         {
             return true;
@@ -58,7 +51,7 @@ internal sealed class HotkeyService : IDisposable
 
         if (!RegisterHotKey(_source.Handle, Id, (uint)wanted.Modifiers | MOD_NOREPEAT, (uint)wanted.VirtualKey))
         {
-            Log.Info($"The shortcut {wanted} is taken by another app (error {Marshal.GetLastWin32Error()}).");
+            Log.Info($"The shortcut {wanted} is already in use (error {Marshal.GetLastWin32Error()}).");
             return false;
         }
 
@@ -66,9 +59,19 @@ internal sealed class HotkeyService : IDisposable
         return true;
     }
 
+    /// <summary>Gives the combination back, unless it is the one given.</summary>
+    public void Release(Hotkey? unless = null)
+    {
+        if (_current is not null && _current != unless)
+        {
+            UnregisterHotKey(_source!.Handle, Id);
+            _current = null;
+        }
+    }
+
     public void Dispose()
     {
-        Set(null);
+        Release();
         _source?.Dispose();
         _source = null;
     }
@@ -78,7 +81,7 @@ internal sealed class HotkeyService : IDisposable
         if (msg == WM_HOTKEY)
         {
             handled = true;
-            Pressed?.Invoke(this, EventArgs.Empty);
+            pressed();
         }
 
         return IntPtr.Zero;

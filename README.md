@@ -116,8 +116,11 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   game. If you like, a red icon stays on the taskbar until it is on again.
 - **Lock keys flyout** – shows the new state when you toggle Caps Lock, Num Lock or Scroll Lock.
 - **Up Next flyout** (optional) – briefly announces the new track when the song changes on its own.
+- **Switch speakers and headphones** (optional) – a shortcut of your choice jumps to the next output
+  device in any app or game, and shows which one is on.
 - **Taskbar widget** (optional) – a compact now-playing widget on the taskbar with cover, title,
   artist and previous / play-pause / next. Click it to open the media flyout.
+- **Scroll for volume** – turn the mouse wheel over the taskbar widget to make it louder or quieter.
 - **Taskbar visualizer** – animated bars next to the taskbar widget that follow the audio
   (WASAPI loopback). 10–20 bars that grow from the middle, bottom up or top down; colour can match
   the taskbar, use the accent colour or a custom hex value.

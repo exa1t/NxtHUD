@@ -38,6 +38,19 @@
 
         <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}">
             <ui:CardControl.Icon>
+                <ui:FontIcon Glyph="&#xE962;" Style="{StaticResource CardIconStyle}" />
+            </ui:CardControl.Icon>
+            <ui:CardControl.Header>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Taskbar_WidgetScroll_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Taskbar_WidgetScroll_Description}" />
+                </StackPanel>
+            </ui:CardControl.Header>
+            <ui:ToggleSwitch IsChecked="{Binding WidgetScrollsVolume, Mode=TwoWay}" />
+        </ui:CardControl>
+
+        <ui:CardControl Margin="0,0,0,8" IsEnabled="{Binding TaskbarWidgetEnabled, Mode=OneWay}">
+            <ui:CardControl.Icon>
                 <ui:FontIcon Glyph="&#xE7C2;" Style="{StaticResource CardIconStyle}" />
             </ui:CardControl.Icon>
             <ui:CardControl.Header>

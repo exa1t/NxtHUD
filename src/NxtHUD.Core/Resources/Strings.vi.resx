@@ -619,13 +619,10 @@
     <value>Micro</value>
   </data>
   <data name="Flyouts_MicHotkey_Title" xml:space="preserve">
-    <value>Phím tắt micro</value>
+    <value>Tắt micro</value>
   </data>
   <data name="Flyouts_MicHotkey_Description" xml:space="preserve">
-    <value>Tắt micro trong mọi ứng dụng và cho biết micro đang bật hay tắt. Bấm vào ô rồi nhấn tổ hợp phím; phím Backspace để xóa. Nếu ô không hiện gì, ứng dụng khác đang dùng tổ hợp đó.</value>
-  </data>
-  <data name="Flyouts_MicHotkey_Taken" xml:space="preserve">
-    <value>Ứng dụng khác đang dùng phím tắt này. Bạn chọn phím khác nhé.</value>
+    <value>Tắt micro trong mọi ứng dụng và cho biết micro đang bật hay tắt.</value>
   </data>
   <data name="Flyouts_MicMuted_Title" xml:space="preserve">
     <value>Báo khi micro tắt</value>
@@ -659,5 +656,35 @@
   </data>
   <data name="StatsFlyout_Write" xml:space="preserve">
     <value>Ghi</value>
+  </data>
+  <data name="Flyouts_Section_Shortcuts" xml:space="preserve">
+    <value>Phím tắt</value>
+  </data>
+  <data name="Shortcut_Help" xml:space="preserve">
+    <value>Dùng được trong mọi ứng dụng và game. Bấm vào ô rồi nhấn tổ hợp phím; phím Backspace để xóa.</value>
+  </data>
+  <data name="Shortcut_Taken" xml:space="preserve">
+    <value>Tổ hợp phím này đã có chỗ khác dùng. Bạn chọn phím khác nhé.</value>
+  </data>
+  <data name="Shortcut_Output_Title" xml:space="preserve">
+    <value>Đổi thiết bị phát</value>
+  </data>
+  <data name="Shortcut_Output_Description" xml:space="preserve">
+    <value>Chuyển sang loa hoặc tai nghe tiếp theo và cho biết đang dùng thiết bị nào.</value>
+  </data>
+  <data name="Shortcut_OutputDevices_Title" xml:space="preserve">
+    <value>Thiết bị để chuyển qua lại</value>
+  </data>
+  <data name="Shortcut_OutputDevices_Description" xml:space="preserve">
+    <value>Bỏ chọn thiết bị bạn muốn bỏ qua. Chỉ hiện thiết bị đang kết nối.</value>
+  </data>
+  <data name="Output_None" xml:space="preserve">
+    <value>Không tìm thấy thiết bị phát âm thanh</value>
+  </data>
+  <data name="Taskbar_WidgetScroll_Title" xml:space="preserve">
+    <value>Cuộn chuột để chỉnh âm lượng</value>
+  </data>
+  <data name="Taskbar_WidgetScroll_Description" xml:space="preserve">
+    <value>Lăn con lăn chuột trên widget để tăng hoặc giảm âm lượng chung.</value>
   </data>
 </root>

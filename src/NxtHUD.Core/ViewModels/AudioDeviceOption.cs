@@ -56,7 +56,7 @@ public sealed class AudioDeviceOption : ObservableObject
         IsDefault = device.IsDefault;
     }
 
-    private static string GetGlyph(AudioDeviceKind kind) => kind switch
+    internal static string GetGlyph(AudioDeviceKind kind) => kind switch
     {
         AudioDeviceKind.Headphones => HeadphonesGlyph,
         AudioDeviceKind.Headset => HeadsetGlyph,

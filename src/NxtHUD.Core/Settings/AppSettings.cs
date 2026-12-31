@@ -123,6 +123,17 @@ public sealed record AppSettings
     /// </summary>
     public bool ShowMutedMicrophone { get; set; }
 
+    // ----- Sound output -----
+
+    /// <summary>Key combination that switches sound to the next playback device; empty for none.</summary>
+    public string OutputHotkey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Ids of the playback devices that <see cref="OutputHotkey"/> leaves out, with a semicolon in
+    /// between. A string rather than a list so settings compare by value.
+    /// </summary>
+    public string SkippedOutputDevices { get; set; } = string.Empty;
+
     // ----- Taskbar widget -----
 
     /// <summary>Which taskbars the widget goes on.</summary>
@@ -130,6 +141,9 @@ public sealed record AppSettings
 
     /// <summary>Distance of the taskbar widget from the left end of the taskbar.</summary>
     public int TaskbarWidgetOffset { get; set; }
+
+    /// <summary>Turn the mouse wheel over the widget to change the system volume.</summary>
+    public bool WidgetScrollsVolume { get; set; } = true;
 
     /// <summary>Show animated bars that follow the audio next to the taskbar widget.</summary>
     public bool TaskbarVisualizerEnabled { get; set; } = true;
@@ -309,6 +323,8 @@ public sealed record AppSettings
         BluetoothLowBatteryPercent = Math.Clamp(BluetoothLowBatteryPercent, MinMouseLowBatteryPercent, MaxMouseLowBatteryPercent);
         HiddenBluetoothDevices ??= string.Empty;
         MicrophoneHotkey = Input.Hotkey.Parse(MicrophoneHotkey)?.ToString() ?? string.Empty;
+        OutputHotkey = Input.Hotkey.Parse(OutputHotkey)?.ToString() ?? string.Empty;
+        SkippedOutputDevices ??= string.Empty;
         StatsBatteryLines ??= string.Empty;
         if (StatsBatteryLine is not (StatsPlace.FirstLine or StatsPlace.SecondLine))
         {

@@ -37,9 +37,20 @@ internal sealed class FakeVolumeService : IVolumeService
         return Reply();
     }
 
-    public Task<VolumeState?> StepUpAsync() => Reply();
+    /// <summary>Steps up minus steps down.</summary>
+    public int Steps { get; private set; }
 
-    public Task<VolumeState?> StepDownAsync() => Reply();
+    public Task<VolumeState?> StepUpAsync()
+    {
+        Steps++;
+        return Reply();
+    }
+
+    public Task<VolumeState?> StepDownAsync()
+    {
+        Steps--;
+        return Reply();
+    }
 
     public Task<VolumeState?> ToggleMuteAsync()
     {
@@ -92,6 +103,35 @@ public class VolumeFlyoutViewModelTests
         Assert.Equal(42, viewModel.Percent);
         Assert.False(viewModel.IsMuted);
         Assert.True(_timer.IsRunning);
+    }
+
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(-3, -3)]
+    [InlineData(40, 5)]
+    public async Task The_wheel_changes_the_volume_and_shows_it_even_when_the_flyout_is_off_for_keys(int steps, int expected)
+    {
+        _settings.Update(s => s.VolumeFlyoutEnabled = false);
+        var viewModel = CreateViewModel();
+
+        await viewModel.ScrollAsync(steps);
+
+        Assert.Equal(expected, _volume.Steps);
+        Assert.True(viewModel.IsVisible);
+        Assert.True(viewModel.IsAtPointer);
+        Assert.Equal(50, viewModel.Percent);
+        Assert.True(_timer.IsRunning);
+    }
+
+    [Fact]
+    public async Task The_wheel_shows_nothing_without_a_playback_device()
+    {
+        _volume.State = null;
+        var viewModel = CreateViewModel();
+
+        await viewModel.ScrollAsync(1);
+
+        Assert.False(viewModel.IsVisible);
     }
 
     [Theory]

@@ -5,6 +5,12 @@
 - **Graphs of your PC's stats.** Click the stats on the taskbar to see the last 3 minutes of CPU,
   memory, GPU, network and disk, for the figures you have switched on. Point at a graph to read the
   values from that moment. Click anywhere else to close it. Task Manager is now a button in there.
+- **Scroll to change the volume.** Turn the mouse wheel over the now-playing widget. You can switch
+  that off in Settings → Taskbar.
+- **A shortcut for your speakers and headphones.** Pick one in Settings → Flyouts, and it jumps to the
+  next device in any app or game. A small flyout says which one is on. Devices you never use, such as
+  a monitor without speakers, can be left out.
+- **Shortcuts that are already taken say so.** Before, nothing happened when another app had the keys.
 - **Fixed: a Bluetooth device could show its old battery level for up to a minute after connecting.**
   Windows remembers the level from last time and gives that out first. NxtHUD now waits for the device
   to report, so charged headphones no longer show up as nearly empty or set off a low battery warning.

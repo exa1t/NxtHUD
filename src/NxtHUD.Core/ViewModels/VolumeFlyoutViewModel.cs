@@ -149,6 +149,32 @@ public sealed class VolumeFlyoutViewModel : FlyoutViewModelBase
         TryShow();
     }
 
+    /// <summary>
+    /// Changes the volume by a number of steps, up or down, and shows it on the display with the
+    /// pointer: for the mouse wheel over the taskbar widget. Shows it even when the flyout is off
+    /// for the volume keys, because Windows shows nothing of its own here.
+    /// </summary>
+    public async Task ScrollAsync(int steps)
+    {
+        // A fast spin counts for no more than this, so that it can't blast the ears.
+        const int MaxSteps = 5;
+
+        VolumeState? state = null;
+        for (var i = 0; i < Math.Min(Math.Abs(steps), MaxSteps); i++)
+        {
+            _volumeChanges++;
+            state = await (steps > 0 ? _volume.StepUpAsync() : _volume.StepDownAsync());
+        }
+
+        _volumeChanges++;
+        Apply(state);
+        if (IsAvailable)
+        {
+            IsAtPointer |= !IsVisible;
+            Show();
+        }
+    }
+
     /// <summary>Shows the flyout with the mixer open, or hides it if that is what is showing. For the tray menu.</summary>
     public async Task ToggleMixerFlyoutAsync()
     {

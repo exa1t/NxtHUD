@@ -16,6 +16,11 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
     private readonly ISettingsService _settings;
     private readonly IAudioSpectrumSource? _spectrum;
 
+    private readonly Action<int>? _changeVolume;
+
+    /// <summary>What the wheel has turned since the last whole step.</summary>
+    private int _wheel;
+
     private bool _isVisible;
     private string _title = string.Empty;
     private string _artist = string.Empty;
@@ -37,11 +42,13 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
     /// <param name="settings">App settings.</param>
     /// <param name="openFlyout">Called when the widget is clicked.</param>
     /// <param name="spectrum">Audio levels for the visualizer, or null to never show it.</param>
+    /// <param name="changeVolume">Called with the number of steps, up or down, when the mouse wheel turns over the widget.</param>
     public TaskbarWidgetViewModel(
         IMediaService media,
         ISettingsService settings,
         Action openFlyout,
-        IAudioSpectrumSource? spectrum = null)
+        IAudioSpectrumSource? spectrum = null,
+        Action<int>? changeVolume = null)
     {
         ArgumentNullException.ThrowIfNull(media);
         ArgumentNullException.ThrowIfNull(settings);
@@ -50,6 +57,7 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
         _media = media;
         _settings = settings;
         _spectrum = spectrum;
+        _changeVolume = changeVolume;
 
         PlayPauseCommand = new AsyncRelayCommand(_media.TogglePlayPauseAsync);
         NextCommand = new AsyncRelayCommand(_media.SkipNextAsync);
@@ -74,6 +82,29 @@ public sealed class TaskbarWidgetViewModel : ObservableObject, IDisposable
     public IAsyncRelayCommand PreviousCommand { get; }
 
     public IRelayCommand OpenFlyoutCommand { get; }
+
+    /// <summary>
+    /// Call when the mouse wheel turns over the widget. Touchpads and smooth wheels send many small
+    /// turns, which count once they add up to a step.
+    /// </summary>
+    /// <param name="delta">How far, in Windows' unit: 120 is one notch, up is positive.</param>
+    public void OnWheel(int delta)
+    {
+        const int Notch = 120;
+        if (_changeVolume is null || !_settings.Current.WidgetScrollsVolume)
+        {
+            return;
+        }
+
+        // Turning back starts afresh.
+        _wheel = Math.Sign(delta) == -Math.Sign(_wheel) ? delta : _wheel + delta;
+        var steps = _wheel / Notch;
+        if (steps != 0)
+        {
+            _wheel -= steps * Notch;
+            _changeVolume(steps);
+        }
+    }
 
     /// <summary>The widget is shown while it is enabled and something is playing or paused.</summary>
     public bool IsVisible

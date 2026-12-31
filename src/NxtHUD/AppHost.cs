@@ -60,6 +60,7 @@ internal sealed class AppHost : IDisposable
     private readonly DispatcherTimer _volumeRetryTimer;
     private readonly DispatcherTimer _settingsRetryTimer;
     private readonly AudioWorker _audioWorker = new();
+    private readonly AudioDeviceService _outputs;
 
     /// <summary>The system volume has a worker of its own, so that nothing holds up the volume keys.</summary>
     private readonly AudioWorker _volumeWorker = new();
@@ -68,7 +69,8 @@ internal sealed class AppHost : IDisposable
     private bool _volumeWorks;
     private bool _volumeKeysLost;
 
-    private readonly HotkeyService _microphoneHotkey = new();
+    /// <summary>What each shortcut in the settings does, and where its keys are stored.</summary>
+    private readonly (ShortcutOption Option, Func<AppSettings, string> Keys, HotkeyService Service)[] _shortcuts;
     private readonly DispatcherTimer _microphoneTimer;
 
     private TimeSpan _nextVolumeRetry = VolumeRetryInterval;
@@ -116,7 +118,14 @@ internal sealed class AppHost : IDisposable
             Localizer.Instance,
             isFullscreen);
         _microphoneTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = MicrophoneInterval };
-        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), new AudioDeviceService(_audioWorker, CoreAudio.DataFlowRender), new AudioDeviceService(_audioWorker, CoreAudio.DataFlowCapture), Microphone);
+        _outputs = new AudioDeviceService(_audioWorker, CoreAudio.DataFlowRender);
+        OutputFlyout = new OutputFlyoutViewModel(_outputs, Settings, new DispatcherDelayTimer(dispatcher), Localizer.Instance, isFullscreen);
+        _shortcuts =
+        [
+            (SettingsViewModel.MicrophoneShortcut, s => s.MicrophoneHotkey, new HotkeyService(() => _ = Microphone.ToggleAsync(showFlyout: true))),
+            (SettingsViewModel.OutputShortcut, s => s.OutputHotkey, new HotkeyService(() => _ = OutputFlyout.SwitchAsync())),
+        ];
+        VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), _outputs, new AudioDeviceService(_audioWorker, CoreAudio.DataFlowCapture), Microphone);
         LockKeysFlyout = new LockKeysFlyoutViewModel(
             IsLockKeyOn,
             Settings,
@@ -152,20 +161,21 @@ internal sealed class AppHost : IDisposable
             Localizer.Instance,
             () => TimeSpan.FromMilliseconds(Environment.TickCount64));
 
-        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone, StatsFlyout);
+        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone, OutputFlyout, StatsFlyout);
         _presenters = new[]
         {
             new FlyoutPresenter(MediaFlyout, () => new MediaFlyoutWindow(MediaFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(VolumeFlyout, () => new VolumeFlyoutWindow(VolumeFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(LockKeysFlyout, () => new LockKeysFlyoutWindow(LockKeysFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(Microphone, () => new MicrophoneFlyoutWindow(Microphone, CreateFlyoutContext())),
+            new FlyoutPresenter(OutputFlyout, () => new OutputFlyoutWindow(OutputFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(UpNextFlyout, () => new UpNextFlyoutWindow(UpNextFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(MouseBatteryFlyout, () => new MouseBatteryFlyoutWindow(MouseBatteryFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(StatsFlyout, () => new StatsFlyoutWindow(StatsFlyout, CreateFlyoutContext())),
         };
 
         Spectrum = new LoopbackSpectrumSource(dispatcher);
-        TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.ToggleAtPointer, Spectrum);
+        TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.ToggleAtPointer, Spectrum, steps => _ = VolumeFlyout.ScrollAsync(steps));
 
         TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, StatsFlyout.ToggleAtPointer, ReceiverMouseBattery, BluetoothBattery, Microphone);
         TaskbarPanels = new TaskbarPanels(TaskbarWidget, TaskbarStats, Settings, dispatcher);
@@ -196,6 +206,9 @@ internal sealed class AppHost : IDisposable
 
     /// <summary>Whether the microphone is muted, for the flyout, the mixer, the taskbar and the tray menu.</summary>
     public MicrophoneFlyoutViewModel Microphone { get; }
+
+    /// <summary>Switches to the next playback device, and says which one it is.</summary>
+    public OutputFlyoutViewModel OutputFlyout { get; }
 
     public UpNextFlyoutViewModel UpNextFlyout { get; }
 
@@ -263,9 +276,9 @@ internal sealed class AppHost : IDisposable
         Microphone.PropertyChanged += OnMicrophoneChanged;
         Tray.MicrophoneRequested += OnMicrophoneRequested;
         Tray.MenuOpening += OnTrayMenuOpening;
-        _microphoneHotkey.Pressed += OnMicrophoneRequested;
         _microphoneTimer.Tick += OnMicrophoneTimerTick;
-        UpdateMicrophoneHotkey();
+        HotkeyBox.PickingChanged += OnShortcutPickingChanged;
+        UpdateShortcuts();
         _ = Microphone.RefreshAsync();
 
         TaskbarPanels.Start();
@@ -330,6 +343,7 @@ internal sealed class AppHost : IDisposable
 
             UpdateBluetoothBattery();
             BluetoothBattery.ReadSoon();
+            _ = SettingsViewModel.RefreshOutputDevicesAsync(_outputs);
         }
 
         if (_settingsWindow.WindowState == WindowState.Minimized)
@@ -390,8 +404,12 @@ internal sealed class AppHost : IDisposable
 
         // Unhook first: the volume keys must work normally again the moment the app stops handling them.
         KeyboardHook.Dispose();
-        _microphoneHotkey.Pressed -= OnMicrophoneRequested;
-        _microphoneHotkey.Dispose();
+        HotkeyBox.PickingChanged -= OnShortcutPickingChanged;
+        foreach (var shortcut in _shortcuts)
+        {
+            shortcut.Service.Dispose();
+        }
+
         _microphoneTimer.Stop();
         _microphoneTimer.Tick -= OnMicrophoneTimerTick;
         Microphone.PropertyChanged -= OnMicrophoneChanged;
@@ -446,6 +464,7 @@ internal sealed class AppHost : IDisposable
         _volumeWorker.Dispose();
         LockKeysFlyout.Dispose();
         Microphone.Dispose();
+        OutputFlyout.Dispose();
         UpNextFlyout.Dispose();
         MouseBatteryFlyout.Dispose();
         StatsFlyout.Dispose();
@@ -728,11 +747,39 @@ internal sealed class AppHost : IDisposable
 
     // ----- Microphone -----
 
-    private void UpdateMicrophoneHotkey()
+    /// <summary>
+    /// Puts the shortcuts from the settings to work, and tells the settings which of them are taken.
+    /// While the user picks keys none of them works, or pressing one would do its job instead of
+    /// ending up in the box; they are only tried out then.
+    /// </summary>
+    private void UpdateShortcuts()
     {
-        SettingsViewModel.IsMicrophoneHotkeyTaken = !_microphoneHotkey.Set(Hotkey.Parse(Settings.Current.MicrophoneHotkey));
+        // All of them first: keys that move from one shortcut to another have to be free again.
+        foreach (var (_, keys, service) in _shortcuts)
+        {
+            service.Release(unless: Hotkey.Parse(keys(Settings.Current)));
+        }
+
+        foreach (var (option, keys, service) in _shortcuts)
+        {
+            // Two of the app's own with the same keys: say so at both, whichever the user is looking at.
+            var wanted = keys(Settings.Current);
+            var works = service.Set(Hotkey.Parse(wanted));
+            option.IsTaken = !works || (wanted.Length > 0 && _shortcuts.Count(other => other.Keys(Settings.Current) == wanted) > 1);
+        }
+
+        if (HotkeyBox.IsPicking)
+        {
+            foreach (var (_, _, service) in _shortcuts)
+            {
+                service.Release();
+            }
+        }
+
         UpdateMicrophoneTimer();
     }
+
+    private void OnShortcutPickingChanged(object? sender, EventArgs e) => UpdateShortcuts();
 
     /// <summary>Other apps can mute it too. Only looks while someone uses the feature.</summary>
     private void UpdateMicrophoneTimer() =>
@@ -795,9 +842,9 @@ internal sealed class AppHost : IDisposable
             MouseBattery.ReadSoon();
         }
 
-        if (previous.MicrophoneHotkey != current.MicrophoneHotkey)
+        if (_shortcuts.Any(shortcut => shortcut.Keys(previous) != shortcut.Keys(current)))
         {
-            UpdateMicrophoneHotkey();
+            UpdateShortcuts();
         }
 
         if (previous.Language != current.Language)

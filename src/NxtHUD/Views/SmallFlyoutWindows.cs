@@ -52,6 +52,19 @@ public partial class MicrophoneFlyoutWindow : FlyoutWindowBase
     }
 }
 
+/// <summary>The sound output flyout: the device the shortcut switched to. It appears where the lock keys flyout does.</summary>
+public partial class OutputFlyoutWindow : FlyoutWindowBase
+{
+    private const double CardWidth = 340;
+
+    public OutputFlyoutWindow(OutputFlyoutViewModel viewModel, FlyoutWindowContext context)
+    {
+        Configure(viewModel, context, CardWidth, settings => FlyoutPlacement.Split(settings.LockKeysPosition));
+        InitializeComponent();
+        BuildChrome();
+    }
+}
+
 /// <summary>The lock keys flyout: which of Caps/Num/Scroll Lock was toggled, and its new state.</summary>
 public partial class LockKeysFlyoutWindow : FlyoutWindowBase
 {

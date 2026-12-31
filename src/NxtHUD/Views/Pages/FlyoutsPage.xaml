@@ -131,29 +131,62 @@
             </StackPanel>
         </ui:CardControl>
 
-        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_Microphone}" />
+        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_Shortcuts}" />
+        <TextBlock Margin="0,0,0,8" Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Shortcut_Help}" />
 
-        <ui:CardControl Margin="0,0,0,8">
+        <ItemsControl Focusable="False" ItemsSource="{Binding Shortcuts, Mode=OneTime}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ui:CardControl Margin="0,0,0,8">
+                        <ui:CardControl.Icon>
+                            <ui:FontIcon Glyph="{Binding Glyph, Mode=OneTime}" Style="{StaticResource CardIconStyle}" />
+                        </ui:CardControl.Icon>
+                        <ui:CardControl.Header>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{Binding Description}" />
+                                <TextBlock
+                                    Margin="0,6,0,0"
+                                    Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                    Style="{StaticResource CardDescriptionStyle}"
+                                    Text="{loc:Loc Shortcut_Taken}"
+                                    Visibility="{Binding IsTaken, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            </StackPanel>
+                        </ui:CardControl.Header>
+                        <views:HotkeyBox
+                            Width="170"
+                            AutomationProperties.Name="{Binding Title}"
+                            Hotkey="{Binding Keys, Mode=TwoWay}"
+                            IsTaken="{Binding IsTaken, Mode=TwoWay}" />
+                    </ui:CardControl>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Which devices the shortcut goes through: a monitor without speakers is only in the way. -->
+        <ui:CardControl Margin="0,0,0,8" Visibility="{Binding HasOutputDevices, Converter={StaticResource BooleanToVisibilityConverter}}">
             <ui:CardControl.Icon>
-                <ui:FontIcon Glyph="&#xE720;" Style="{StaticResource CardIconStyle}" />
+                <ui:FontIcon Glyph="&#xE7F5;" Style="{StaticResource CardIconStyle}" />
             </ui:CardControl.Icon>
             <ui:CardControl.Header>
                 <StackPanel>
-                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Flyouts_MicHotkey_Title}" />
-                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Flyouts_MicHotkey_Description}" />
-                    <TextBlock
-                        Margin="0,6,0,0"
-                        Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                        Style="{StaticResource CardDescriptionStyle}"
-                        Text="{loc:Loc Flyouts_MicHotkey_Taken}"
-                        Visibility="{Binding IsMicrophoneHotkeyTaken, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="{loc:Loc Shortcut_OutputDevices_Title}" />
+                    <TextBlock Style="{StaticResource CardDescriptionStyle}" Text="{loc:Loc Shortcut_OutputDevices_Description}" />
+                    <ItemsControl Margin="0,8,0,0" Focusable="False" ItemsSource="{Binding OutputDevices, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox
+                                    AutomationProperties.Name="{Binding Name, Mode=OneTime}"
+                                    Content="{Binding Name, Mode=OneTime}"
+                                    IsChecked="{Binding IsIncluded, Mode=TwoWay}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </ui:CardControl.Header>
-            <views:HotkeyBox
-                Width="170"
-                AutomationProperties.Name="{loc:Loc Flyouts_MicHotkey_Title}"
-                Hotkey="{Binding MicrophoneHotkey, Mode=TwoWay}" />
         </ui:CardControl>
+
+        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="{loc:Loc Flyouts_Section_Microphone}" />
 
         <ui:CardControl Margin="0,0,0,8">
             <ui:CardControl.Icon>

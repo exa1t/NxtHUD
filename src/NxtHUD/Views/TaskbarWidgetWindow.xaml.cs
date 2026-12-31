@@ -26,6 +26,11 @@ public partial class TaskbarWidgetWindow : Window
         InitializeComponent();
         TaskbarWindowRendering.NeverMainWindow(this);
         DataContext = viewModel;
+        PreviewMouseWheel += (_, e) =>
+        {
+            e.Handled = true;
+            viewModel.OnWheel(e.Delta);
+        };
     }
 
     /// <summary>

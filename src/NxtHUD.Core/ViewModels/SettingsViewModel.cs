@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NxtHUD.Core.Audio;
 using NxtHUD.Core.Devices;
 using NxtHUD.Core.Localization;
 using NxtHUD.Core.Services;
@@ -24,7 +25,6 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly UpdateInstallation? _installation;
 
     private bool _applyingOwnChange;
-    private bool _isMicrophoneHotkeyTaken;
     private IBluetoothBatterySource? _bluetooth;
     private string? _errorMessage;
     private string? _installingVersion;
@@ -63,6 +63,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         {
             _installation.PropertyChanged += OnUpdatesChanged;
         }
+
+        MicrophoneShortcut = new ShortcutOption(
+            "Flyouts_MicHotkey", MicrophoneFlyoutViewModel.OnGlyph, () => _settings.Current.MicrophoneHotkey, keys => Apply(s => s.MicrophoneHotkey = keys));
+        OutputShortcut = new ShortcutOption(
+            "Shortcut_Output", AudioDeviceOption.HeadphonesGlyph, () => _settings.Current.OutputHotkey, keys => Apply(s => s.OutputHotkey = keys));
+        Shortcuts = [MicrophoneShortcut, OutputShortcut];
 
         RefreshStatsItems();
     }
@@ -139,6 +145,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         RefreshStatsItems();
+        RefreshShortcuts();
         OnPropertyChanged(nameof(UpdateStatusText));
     }
 
@@ -387,18 +394,57 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         set => Apply(s => s.TaskbarStatsDisplay = value);
     }
 
-    /// <summary>Such as "Ctrl+Alt+M"; empty for none.</summary>
-    public string MicrophoneHotkey
+    // ----- Shortcuts -----
+
+    public ShortcutOption MicrophoneShortcut { get; }
+
+    public ShortcutOption OutputShortcut { get; }
+
+    /// <summary>All of them, in the order they are listed.</summary>
+    public IReadOnlyList<ShortcutOption> Shortcuts { get; }
+
+    /// <summary>The connected playback devices, each with a box for whether <see cref="OutputShortcut"/> switches to it.</summary>
+    public ObservableCollection<OutputDeviceOption> OutputDevices { get; } = new();
+
+    /// <summary>True when there is something to choose from.</summary>
+    public bool HasOutputDevices => OutputDevices.Count > 1;
+
+    /// <summary>Lists the playback devices as they are now.</summary>
+    public async Task RefreshOutputDevicesAsync(IAudioDeviceService outputs)
     {
-        get => _settings.Current.MicrophoneHotkey;
-        set => Apply(s => s.MicrophoneHotkey = value ?? string.Empty);
+        ArgumentNullException.ThrowIfNull(outputs);
+        ShowOutputDevices(await outputs.GetDevicesAsync());
     }
 
-    /// <summary>Whether another app already uses the shortcut, so that it does nothing.</summary>
-    public bool IsMicrophoneHotkeyTaken
+    private void ShowOutputDevices(IReadOnlyList<AudioDevice> devices)
     {
-        get => _isMicrophoneHotkeyTaken;
-        set => SetProperty(ref _isMicrophoneHotkeyTaken, value);
+        var skipped = OutputFlyoutViewModel.ParseSkipped(_settings.Current.SkippedOutputDevices);
+        OutputDevices.Clear();
+        foreach (var device in devices)
+        {
+            OutputDevices.Add(new OutputDeviceOption(
+                device,
+                !skipped.Contains(device.Id),
+                (id, included) => Apply(
+                    s => s.SkippedOutputDevices = OutputFlyoutViewModel.SetSkipped(s.SkippedOutputDevices, id, !included),
+                    nameof(OutputDevices))));
+        }
+
+        OnPropertyChanged(nameof(HasOutputDevices));
+    }
+
+    private void RefreshShortcuts()
+    {
+        foreach (var shortcut in Shortcuts)
+        {
+            shortcut.Refresh();
+        }
+    }
+
+    public bool WidgetScrollsVolume
+    {
+        get => _settings.Current.WidgetScrollsVolume;
+        set => Apply(s => s.WidgetScrollsVolume = value);
     }
 
     public bool ShowMutedMicrophone
@@ -842,6 +888,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         }
 
         RefreshStatsItems();
+        RefreshShortcuts();
     }
 
     private static bool IsExpectedStartupFailure(Exception ex)
