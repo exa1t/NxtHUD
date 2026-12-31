@@ -125,7 +125,7 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   in the free space next to the notification icons, refreshed every second (or at your pace).
   GPU memory and GPU temperature can be added when the graphics driver reports them. Each figure
   goes on the top or bottom line, as you like. Click the
-  figures to open Task Manager. No administrator rights or drivers needed.
+  figures for graphs of the last 3 minutes. No administrator rights or drivers needed.
 - **Battery levels** (optional) – the charge of your wireless mouse and connected Bluetooth
   devices in the taskbar stats, with a one-time warning when one runs low. See
   [which devices work](#-battery-levels-on-the-taskbar).

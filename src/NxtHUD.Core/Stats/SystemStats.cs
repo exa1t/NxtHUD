@@ -32,6 +32,12 @@ public sealed record SystemStats
     /// <summary>Physical memory in use, 0 to 100.</summary>
     public double? RamPercent { get; init; }
 
+    /// <summary>The same in bytes.</summary>
+    public double? RamUsedBytes { get; init; }
+
+    /// <summary>Physical memory there is, in bytes.</summary>
+    public double? RamTotalBytes { get; init; }
+
     /// <summary>Busiest GPU engine, 0 to 100, as Task Manager shows it.</summary>
     public double? GpuPercent { get; init; }
 

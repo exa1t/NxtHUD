@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using NxtHUD.Core.Settings;
@@ -88,11 +89,37 @@ internal sealed class ThemeService : IDisposable
 
         // Swaps the light/dark resource dictionaries and refreshes the accent colour from Windows.
         ApplicationThemeManager.Apply(CurrentTheme, CurrentBackdrop, true);
+        ApplyGraphColors();
 
         foreach (Window window in Application.Current.Windows)
         {
             ApplyTo(window);
         }
+    }
+
+    /// <summary>
+    /// The two line colours of the graphs. Fixed, not the accent colour: that can be grey, or close
+    /// to whatever the second line has. This pair can be told apart with any kind of colour blindness
+    /// and stands out on the light and the dark card.
+    /// </summary>
+    private void ApplyGraphColors()
+    {
+        var (first, second) = CurrentTheme switch
+        {
+            ApplicationTheme.HighContrast => (SystemColors.HighlightColor, SystemColors.WindowTextColor),
+            ApplicationTheme.Dark => (Color.FromRgb(0x39, 0x87, 0xE5), Color.FromRgb(0xD9, 0x59, 0x26)),
+            _ => (Color.FromRgb(0x2A, 0x78, 0xD6), Color.FromRgb(0xEB, 0x68, 0x34)),
+        };
+
+        Application.Current.Resources["GraphFirstBrush"] = Frozen(first);
+        Application.Current.Resources["GraphSecondBrush"] = Frozen(second);
+    }
+
+    private static SolidColorBrush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     /// <summary>

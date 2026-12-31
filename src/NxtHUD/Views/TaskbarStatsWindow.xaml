@@ -21,7 +21,7 @@
         Two lines of text over the taskbar, right-aligned so they sit against the tray. Like the
         widget it has no background of its own; the text colour is set from code to contrast with
         the taskbar. Digits are tabular so the text does not jitter as the figures change.
-        The almost-invisible fill makes the whole panel clickable: a click opens Task Manager.
+        The almost-invisible fill makes the whole panel clickable: a click opens the graphs.
     -->
     <Grid
         x:Name="LayoutRoot"

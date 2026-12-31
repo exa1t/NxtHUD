@@ -394,7 +394,7 @@
     <value>Hiện thông số máy trên taskbar</value>
   </data>
   <data name="Flyouts_TaskbarStats_Description" xml:space="preserve">
-    <value>CPU, RAM, GPU, mạng và ổ đĩa, hiện ở chỗ trống cạnh khay. Bấm vào để mở Task Manager.</value>
+    <value>CPU, RAM, GPU, mạng và ổ đĩa, hiện ở chỗ trống cạnh khay. Bấm vào để xem biểu đồ vài phút vừa qua.</value>
   </data>
   <data name="Flyouts_StatsItems_Title" xml:space="preserve">
     <value>Thông số hiển thị</value>
@@ -430,7 +430,7 @@
     <value>Ổ đĩa</value>
   </data>
   <data name="Stats_Open_Tooltip" xml:space="preserve">
-    <value>Mở Task Manager</value>
+    <value>Xem biểu đồ</value>
   </data>
   <data name="About_Updates_Title" xml:space="preserve">
     <value>Kiểm tra cập nhật</value>
@@ -635,5 +635,29 @@
   </data>
   <data name="Tray_Mixer" xml:space="preserve">
     <value>Bộ trộn âm lượng</value>
+  </data>
+  <data name="StatsFlyout_Title" xml:space="preserve">
+    <value>Thông số máy</value>
+  </data>
+  <data name="StatsFlyout_Last" xml:space="preserve">
+    <value>{0} phút vừa qua</value>
+  </data>
+  <data name="StatsFlyout_Ago" xml:space="preserve">
+    <value>{0} trước</value>
+  </data>
+  <data name="StatsFlyout_TaskManager" xml:space="preserve">
+    <value>Mở Task Manager</value>
+  </data>
+  <data name="StatsFlyout_Down" xml:space="preserve">
+    <value>Tải xuống</value>
+  </data>
+  <data name="StatsFlyout_Up" xml:space="preserve">
+    <value>Tải lên</value>
+  </data>
+  <data name="StatsFlyout_Read" xml:space="preserve">
+    <value>Đọc</value>
+  </data>
+  <data name="StatsFlyout_Write" xml:space="preserve">
+    <value>Ghi</value>
   </data>
 </root>

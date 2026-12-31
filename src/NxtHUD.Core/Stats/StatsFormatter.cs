@@ -143,6 +143,27 @@ public static class StatsFormatter
         };
     }
 
+    /// <summary>The top of a graph for rates up to <paramref name="highest"/>: 1, 2 or 5 with zeros, in the unit it is shown in.</summary>
+    public static double RateScale(double highest)
+    {
+        var unit = 1024.0;
+        while (highest > 1000 * unit && unit < 1024.0 * 1024 * 1024)
+        {
+            unit *= 1024;
+        }
+
+        for (var step = unit; ; step *= 10)
+        {
+            foreach (var top in new[] { step, 2 * step, 5 * step })
+            {
+                if (highest <= top)
+                {
+                    return top;
+                }
+            }
+        }
+    }
+
     /// <summary>An amount of memory: "512 MB" or "2.1 GB".</summary>
     public static string Size(double bytes, CultureInfo culture)
     {

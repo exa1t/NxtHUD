@@ -64,6 +64,9 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
     /// <summary>Whether there is anything to show right now.</summary>
     protected virtual bool HasContent => true;
 
+    /// <summary>Whether it goes away after a while. If not, it stays until it is closed.</summary>
+    protected virtual bool HidesByItself => true;
+
     /// <summary>Shows the flyout and (re)starts the auto-hide countdown, with no checks.</summary>
     public void Show()
     {
@@ -163,6 +166,11 @@ public abstract class FlyoutViewModelBase : ObservableObject, IDisposable
 
     private void RestartHideTimer()
     {
+        if (!HidesByItself)
+        {
+            return;
+        }
+
         _hideTimer.Start(TimeSpan.FromMilliseconds(Settings.Current.FlyoutTimeoutMs));
     }
 

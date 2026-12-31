@@ -396,7 +396,7 @@
     <value>Show system stats on the taskbar</value>
   </data>
   <data name="Flyouts_TaskbarStats_Description" xml:space="preserve">
-    <value>CPU, memory, GPU, network and disk figures in the free space next to the notification icons. Click them to open Task Manager.</value>
+    <value>CPU, memory, GPU, network and disk figures in the free space next to the notification icons. Click them to see graphs of the last few minutes.</value>
   </data>
   <data name="Flyouts_StatsItems_Title" xml:space="preserve">
     <value>Figures to show</value>
@@ -432,7 +432,7 @@
     <value>Disk</value>
   </data>
   <data name="Stats_Open_Tooltip" xml:space="preserve">
-    <value>Open Task Manager</value>
+    <value>Show graphs</value>
   </data>
   <data name="About_Updates_Title" xml:space="preserve">
     <value>Check for updates</value>
@@ -637,5 +637,29 @@
   </data>
   <data name="Tray_Mixer" xml:space="preserve">
     <value>Volume mixer</value>
+  </data>
+  <data name="StatsFlyout_Title" xml:space="preserve">
+    <value>System stats</value>
+  </data>
+  <data name="StatsFlyout_Last" xml:space="preserve">
+    <value>Last {0} minutes</value>
+  </data>
+  <data name="StatsFlyout_Ago" xml:space="preserve">
+    <value>{0} ago</value>
+  </data>
+  <data name="StatsFlyout_TaskManager" xml:space="preserve">
+    <value>Open Task Manager</value>
+  </data>
+  <data name="StatsFlyout_Down" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="StatsFlyout_Up" xml:space="preserve">
+    <value>Upload</value>
+  </data>
+  <data name="StatsFlyout_Read" xml:space="preserve">
+    <value>Read</value>
+  </data>
+  <data name="StatsFlyout_Write" xml:space="preserve">
+    <value>Write</value>
   </data>
 </root>

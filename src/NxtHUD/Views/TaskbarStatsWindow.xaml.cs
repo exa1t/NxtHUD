@@ -160,7 +160,7 @@ public partial class TaskbarStatsWindow : Window
 
     private void OnMicrophoneClicked(object sender, MouseButtonEventArgs e)
     {
-        // Not a click on the figures, which open Task Manager.
+        // Not a click on the figures, which open the graphs.
         e.Handled = true;
         _viewModel.ToggleMicrophoneCommand?.Execute(null);
     }

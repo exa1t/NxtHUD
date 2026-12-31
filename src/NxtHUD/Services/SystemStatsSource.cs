@@ -182,7 +182,12 @@ internal sealed class SystemStatsSource : ISystemStatsSource, IDisposable
             var memory = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
             if (GlobalMemoryStatusEx(ref memory))
             {
-                stats = stats with { RamPercent = memory.dwMemoryLoad };
+                stats = stats with
+                {
+                    RamPercent = memory.dwMemoryLoad,
+                    RamUsedBytes = memory.ullTotalPhys - memory.ullAvailPhys,
+                    RamTotalBytes = memory.ullTotalPhys,
+                };
             }
         }
 

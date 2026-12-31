@@ -145,6 +145,29 @@ internal static class NativeMethods
     [DllImport("shcore.dll")]
     internal static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
 
+    /// <summary>Whether a mouse button is down, or was pressed since the last call.</summary>
+    internal static bool WasMousePressed()
+    {
+        // All of them every time, or a press would be remembered for the next call.
+        var left = GetAsyncKeyState(0x01) != 0;
+        var right = GetAsyncKeyState(0x02) != 0;
+        var middle = GetAsyncKeyState(0x04) != 0;
+        return left || right || middle;
+    }
+
+    /// <summary>The window the pointer is on, or zero.</summary>
+    internal static IntPtr WindowUnderPointer() => GetCursorPos(out var point) ? WindowFromPoint(point) : IntPtr.Zero;
+
+    /// <summary>Whether most of a window is on the main display.</summary>
+    internal static bool IsOnMainDisplay(IntPtr window) =>
+        MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST) == MonitorFromPoint(default, MONITOR_DEFAULTTOPRIMARY);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr WindowFromPoint(POINT point);
+
     internal const int WM_NCACTIVATE = 0x0086;
 
     private const int GWL_STYLE = -16;

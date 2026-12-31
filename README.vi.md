@@ -124,7 +124,7 @@ rồi chạy `NxtHUD.exe`.
 - **Thông số trên thanh tác vụ** (tùy chọn) – mức dùng CPU, bộ nhớ và GPU, mạng lên/xuống và đọc/ghi
   ổ đĩa, đặt trong khoảng trống cạnh các biểu tượng thông báo, cập nhật mỗi giây (hoặc theo nhịp bạn
   chọn). Có thể thêm bộ nhớ GPU và nhiệt độ GPU nếu driver đồ họa hỗ trợ. Mỗi mục đặt ở dòng trên
-  hoặc dòng dưới tùy bạn. Bấm vào các con số để mở Task Manager. Không cần quyền quản trị hay driver riêng.
+  hoặc dòng dưới tùy bạn. Bấm vào các con số để xem biểu đồ 3 phút vừa qua. Không cần quyền quản trị hay driver riêng.
 - **Mức pin** (tùy chọn) – pin của chuột không dây và các thiết bị Bluetooth đang kết nối, hiện cùng
   thông số trên thanh tác vụ, kèm cảnh báo một lần khi pin yếu. Xem
   [thiết bị nào dùng được](#-mức-pin-trên-thanh-tác-vụ).

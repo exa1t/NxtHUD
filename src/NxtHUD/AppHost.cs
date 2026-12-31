@@ -143,7 +143,16 @@ internal sealed class AppHost : IDisposable
             BluetoothBattery,
             new DispatcherDelayTimer(dispatcher));
 
-        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone);
+        Stats = new SystemStatsSource(dispatcher);
+        StatsFlyout = new StatsFlyoutViewModel(
+            Settings,
+            Stats,
+            new DispatcherDelayTimer(dispatcher),
+            OpenTaskManager,
+            Localizer.Instance,
+            () => TimeSpan.FromMilliseconds(Environment.TickCount64));
+
+        _coordinator = new FlyoutCoordinator(MediaFlyout, VolumeFlyout, LockKeysFlyout, UpNextFlyout, MouseBatteryFlyout, Microphone, StatsFlyout);
         _presenters = new[]
         {
             new FlyoutPresenter(MediaFlyout, () => new MediaFlyoutWindow(MediaFlyout, CreateFlyoutContext())),
@@ -152,13 +161,13 @@ internal sealed class AppHost : IDisposable
             new FlyoutPresenter(Microphone, () => new MicrophoneFlyoutWindow(Microphone, CreateFlyoutContext())),
             new FlyoutPresenter(UpNextFlyout, () => new UpNextFlyoutWindow(UpNextFlyout, CreateFlyoutContext())),
             new FlyoutPresenter(MouseBatteryFlyout, () => new MouseBatteryFlyoutWindow(MouseBatteryFlyout, CreateFlyoutContext())),
+            new FlyoutPresenter(StatsFlyout, () => new StatsFlyoutWindow(StatsFlyout, CreateFlyoutContext())),
         };
 
         Spectrum = new LoopbackSpectrumSource(dispatcher);
         TaskbarWidget = new TaskbarWidgetViewModel(Media, Settings, MediaFlyout.ToggleAtPointer, Spectrum);
 
-        Stats = new SystemStatsSource(dispatcher);
-        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, OpenTaskManager, ReceiverMouseBattery, BluetoothBattery, Microphone);
+        TaskbarStats = new TaskbarStatsViewModel(Settings, Stats, StatsFlyout.ToggleAtPointer, ReceiverMouseBattery, BluetoothBattery, Microphone);
         TaskbarPanels = new TaskbarPanels(TaskbarWidget, TaskbarStats, Settings, dispatcher);
         DisplayWake = new DisplayWakeWatcher(dispatcher);
     }
@@ -200,6 +209,9 @@ internal sealed class AppHost : IDisposable
     internal BluetoothBatterySource BluetoothBattery { get; }
 
     public MouseBatteryFlyoutViewModel MouseBatteryFlyout { get; }
+
+    /// <summary>Graphs of the last few minutes, which a click on the taskbar stats opens.</summary>
+    public StatsFlyoutViewModel StatsFlyout { get; }
 
     /// <summary>Audio levels for the taskbar visualizer.</summary>
     internal LoopbackSpectrumSource Spectrum { get; }
@@ -436,6 +448,7 @@ internal sealed class AppHost : IDisposable
         Microphone.Dispose();
         UpNextFlyout.Dispose();
         MouseBatteryFlyout.Dispose();
+        StatsFlyout.Dispose();
         Media.Dispose();
 
         Tray.Dispose();
@@ -963,7 +976,7 @@ internal sealed class AppHost : IDisposable
         Log.Error("Saving settings failed.", exception);
     }
 
-    /// <summary>Clicking the taskbar stats opens Task Manager, where the full details are.</summary>
+    /// <summary>The button on the stats flyout: Task Manager has the full details.</summary>
     private static void OpenTaskManager()
     {
         try

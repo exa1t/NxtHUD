@@ -7,7 +7,7 @@ using NxtHUD.Core.Stats;
 namespace NxtHUD.Core.ViewModels;
 
 /// <summary>
-/// Backs the system stats panel on the taskbar: two lines of figures that refresh at the pace the user chose, and a click that opens Task Manager.
+/// Backs the system stats panel on the taskbar: two lines of figures that refresh at the pace the user chose, and a click that opens the graphs.
 /// </summary>
 /// <remarks>
 /// The stats source only measures while the panel is switched on and has something to show,
@@ -36,7 +36,7 @@ public sealed class TaskbarStatsViewModel : ObservableObject, IDisposable
 
     /// <param name="settings">App settings.</param>
     /// <param name="source">Where the figures come from.</param>
-    /// <param name="openDetails">Called when the panel is clicked (the app opens Task Manager).</param>
+    /// <param name="openDetails">Called when the panel is clicked (the app opens the stats flyout).</param>
     /// <param name="mouseBattery">Battery of a supported wireless mouse; null when there is none to ask.</param>
     /// <param name="bluetoothBattery">Battery levels of connected Bluetooth devices; null when there is none to ask.</param>
     /// <param name="microphone">Whether the microphone is muted; null to never show it.</param>
