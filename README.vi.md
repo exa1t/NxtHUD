@@ -116,8 +116,11 @@ rồi chạy `NxtHUD.exe`.
   khác, hoặc tất cả. Ứng dụng toàn màn hình chỉ ẩn chúng trên màn hình của nó.
 - **Flyout phím khóa** – hiện trạng thái mới khi bạn bật/tắt Caps Lock, Num Lock hoặc Scroll Lock.
 - **Flyout Up Next** (tùy chọn) – thông báo ngắn bài mới khi bài hát tự chuyển.
+- **Đổi loa và tai nghe** (tùy chọn) – phím tắt do bạn chọn chuyển sang thiết bị phát tiếp theo trong
+  mọi ứng dụng và game, rồi cho biết đang dùng thiết bị nào.
 - **Widget trên thanh tác vụ** (tùy chọn) – widget đang phát gọn gàng trên thanh tác vụ với ảnh
   bìa, tên bài, nghệ sĩ và các nút bài trước / phát-tạm dừng / bài tiếp. Bấm vào để mở flyout media.
+- **Cuộn để chỉnh âm lượng** – lăn con lăn chuột trên widget để tăng hoặc giảm âm lượng.
 - **Hiệu ứng sóng nhạc trên thanh tác vụ** – các cột chuyển động cạnh widget, nhảy theo âm thanh
   (WASAPI loopback). 10–20 cột mọc từ giữa, từ dưới lên hoặc từ trên xuống; màu có thể theo thanh tác
   vụ, theo màu nhấn của Windows hoặc một mã hex tùy chọn.
