@@ -25,6 +25,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly UpdateInstallation? _installation;
 
     private bool _applyingOwnChange;
+    private string _backupMessage = string.Empty;
+    private string _errorTitle = string.Empty;
     private IBluetoothBatterySource? _bluetooth;
     private string? _errorMessage;
     private string? _installingVersion;
@@ -68,7 +70,11 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             "Flyouts_MicHotkey", MicrophoneFlyoutViewModel.OnGlyph, () => _settings.Current.MicrophoneHotkey, keys => Apply(s => s.MicrophoneHotkey = keys));
         OutputShortcut = new ShortcutOption(
             "Shortcut_Output", AudioDeviceOption.HeadphonesGlyph, () => _settings.Current.OutputHotkey, keys => Apply(s => s.OutputHotkey = keys));
-        Shortcuts = [MicrophoneShortcut, OutputShortcut];
+        StatsShortcut = new ShortcutOption(
+            "Shortcut_Stats", "\uE9D2", () => _settings.Current.StatsHotkey, keys => Apply(s => s.StatsHotkey = keys));
+        MixerShortcut = new ShortcutOption(
+            "Shortcut_Mixer", "\uE767", () => _settings.Current.MixerHotkey, keys => Apply(s => s.MixerHotkey = keys));
+        Shortcuts = [MicrophoneShortcut, MixerShortcut, StatsShortcut, OutputShortcut];
 
         RefreshStatsItems();
     }
@@ -193,6 +199,13 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public IRelayCommand ResetToDefaultsCommand { get; }
 
+    /// <summary>What went wrong, above <see cref="ErrorMessage"/>.</summary>
+    public string ErrorTitle
+    {
+        get => _errorTitle;
+        private set => SetProperty(ref _errorTitle, value);
+    }
+
     /// <summary>The last error worth showing to the user, or null.</summary>
     public string? ErrorMessage
     {
@@ -228,6 +241,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             catch (Exception ex) when (IsExpectedStartupFailure(ex))
             {
                 // Leave the stored setting alone and make the switch snap back.
+                ErrorTitle = Localizer.Instance.Get("General_Error_Title");
                 ErrorMessage = ex.Message;
                 OnPropertyChanged();
                 return;
@@ -399,6 +413,10 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public ShortcutOption MicrophoneShortcut { get; }
 
     public ShortcutOption OutputShortcut { get; }
+
+    public ShortcutOption StatsShortcut { get; }
+
+    public ShortcutOption MixerShortcut { get; }
 
     /// <summary>All of them, in the order they are listed.</summary>
     public IReadOnlyList<ShortcutOption> Shortcuts { get; }
@@ -595,6 +613,75 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         OnPropertyChanged(propertyName);
     }
 
+    // ----- Backup -----
+
+    /// <summary>What came of the last backup or restore; empty before one.</summary>
+    public string BackupMessage
+    {
+        get => _backupMessage;
+        private set
+        {
+            if (SetProperty(ref _backupMessage, value))
+            {
+                OnPropertyChanged(nameof(HasBackupMessage));
+            }
+        }
+    }
+
+    public bool HasBackupMessage => BackupMessage.Length > 0;
+
+    /// <summary>Writes the settings to a file the user picked.</summary>
+    public void SaveBackup(string path)
+    {
+        ErrorMessage = null;
+        try
+        {
+            File.WriteAllText(path, SettingsService.Export(_settings.Current));
+            BackupMessage = Format("Backup_Saved", Path.GetFileName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            BackupMessage = string.Empty;
+            ShowBackupError(ex.Message);
+        }
+    }
+
+    /// <summary>Takes over the settings from a file the user picked. Leaves everything as it is when it holds none.</summary>
+    public void RestoreBackup(string path)
+    {
+        ErrorMessage = null;
+        BackupMessage = string.Empty;
+        try
+        {
+            // A settings file has a few kilobytes. Don't read a film someone clicked by mistake.
+            const int Largest = 1024 * 1024;
+            var restored = new FileInfo(path).Length > Largest ? null : SettingsService.Import(File.ReadAllText(path));
+            if (restored is null)
+            {
+                ShowBackupError(Localizer.Instance.Get("Backup_NotSettings"));
+                return;
+            }
+
+            // These two are about this PC and this copy, not about how the user likes things.
+            restored.StartWithWindows = _settings.Current.StartWithWindows;
+            restored.LastAnnouncedUpdate = _settings.Current.LastAnnouncedUpdate;
+
+            // Not an "own change": OnSettingsChanged refreshes every bound property.
+            _settings.Replace(restored);
+            BackupMessage = Format("Backup_Restored", Path.GetFileName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            ShowBackupError(ex.Message);
+        }
+    }
+
+    private void ShowBackupError(string message)
+    {
+        ErrorMessage = message;
+        ErrorTitle = Localizer.Instance.Get("Backup_Failed");
+    }
+
     private void ResetToDefaults()
     {
         ErrorMessage = null;
@@ -605,6 +692,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (IsExpectedStartupFailure(ex))
         {
+            ErrorTitle = Localizer.Instance.Get("General_Error_Title");
             ErrorMessage = ex.Message;
         }
 

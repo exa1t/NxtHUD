@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.3.0
+
+- **See what slows down your PC.** The stats panel now lists the apps using the most CPU and memory.
+  It remembers them along with the graphs, so point at a spike to see which app caused it.
+- **How long your batteries last.** The panel lists your mouse and Bluetooth devices with their time
+  left, and so does the low battery warning. NxtHUD learns it from how fast each one really drains, so
+  it says nothing until it has seen a few drops. What it learns stays on your PC.
+- **Shortcuts for the stats panel and the volume mixer.** They are in Settings → Flyouts, next to the
+  other two.
+- **Save your settings to a file.** Load it again after reinstalling Windows, or on another PC. It is
+  in Settings → General.
+- **Fixed: the GPU and disk figures no longer start with a false 0.**
+
 ## 2.2.0
 
 - **Graphs of your PC's stats.** Click the stats on the taskbar to see the last 3 minutes of CPU,

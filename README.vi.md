@@ -128,6 +128,8 @@ rồi chạy `NxtHUD.exe`.
   ổ đĩa, đặt trong khoảng trống cạnh các biểu tượng thông báo, cập nhật mỗi giây (hoặc theo nhịp bạn
   chọn). Có thể thêm bộ nhớ GPU và nhiệt độ GPU nếu driver đồ họa hỗ trợ. Mỗi mục đặt ở dòng trên
   hoặc dòng dưới tùy bạn. Bấm vào các con số để xem biểu đồ 3 phút vừa qua. Không cần quyền quản trị hay driver riêng.
+- **Ứng dụng ngốn máy nhất** – bên dưới biểu đồ là các ứng dụng dùng nhiều CPU và RAM nhất. Chỉ chuột
+  vào chỗ tăng vọt để biết ứng dụng nào gây ra.
 - **Mức pin** (tùy chọn) – pin của chuột không dây và các thiết bị Bluetooth đang kết nối, hiện cùng
   thông số trên thanh tác vụ, kèm cảnh báo một lần khi pin yếu. Xem
   [thiết bị nào dùng được](#-mức-pin-trên-thanh-tác-vụ).
@@ -220,9 +222,9 @@ Chung, Widget, Giao diện và Giới thiệu.
 
 | Trang | Tùy chọn |
 | --- | --- |
-| General | Khởi động cùng Windows, ngôn ngữ, tạm dừng khi chơi game toàn màn hình |
-| Flyouts | Bật/tắt và vị trí từng flyout; thay lớp phủ âm lượng của Windows; phím tắt và icon micro; màn hình sử dụng; thời gian tự ẩn |
-| Taskbar | Widget đang phát, màn hình và độ lệch của nó; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số, màn hình, dòng cho từng mục và tốc độ cập nhật |
+| General | Khởi động cùng Windows, ngôn ngữ, tạm dừng khi chơi game toàn màn hình, lưu cài đặt ra file và mở lại |
+| Flyouts | Bật/tắt và vị trí từng flyout; thay lớp phủ âm lượng của Windows; phím tắt cho micro, bộ trộn, thông số và thiết bị phát; icon micro; màn hình sử dụng; thời gian tự ẩn |
+| Taskbar | Widget đang phát, màn hình và độ lệch của nó; bật/tắt hiệu ứng sóng nhạc, số cột, hướng và màu; thông số, màn hình, dòng cho từng mục, ứng dụng ngốn máy nhất và tốc độ cập nhật |
 | Battery | Chuột cần đọc pin, cảnh báo pin yếu, thiết bị Bluetooth cần hiện |
 | Appearance | Chủ đề, chất liệu nền và độ trong suốt, bố cục gọn, tốc độ hiệu ứng |
 | About | Phiên bản, kiểm tra cập nhật (bật/tắt, kiểm tra ngay, cập nhật ngay), thư mục cài đặt, khôi phục mặc định |

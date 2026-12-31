@@ -302,6 +302,43 @@ public sealed class SettingsService : ISettingsService, IDisposable
         }
     }
 
+    /// <summary>The settings as text for a file the user keeps.</summary>
+    public static string Export(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return JsonSerializer.Serialize(settings, JsonOptions);
+    }
+
+    /// <summary>
+    /// Reads text written by <see cref="Export"/>, or the contents of a settings file; null when it
+    /// is something else. Any other JSON object would read as "everything at its default" and wipe
+    /// the user's settings, so it has to have the version number that all settings files have.
+    /// </summary>
+    public static AppSettings? Import(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        try
+        {
+            using (var document = JsonDocument.Parse(text, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }))
+            {
+                if (document.RootElement.ValueKind != JsonValueKind.Object
+                    || !document.RootElement.TryGetProperty("schemaVersion", out var version)
+                    || version.ValueKind != JsonValueKind.Number)
+                {
+                    return null;
+                }
+            }
+
+            var settings = JsonSerializer.Deserialize<AppSettings>(text, JsonOptions);
+            settings?.Normalize();
+            return settings;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private (AppSettings Settings, SettingsLoadResult Result) ReadFromDisk()
     {
         if (!File.Exists(_filePath))

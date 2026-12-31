@@ -135,7 +135,12 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
     /// Opens or closes it, for a click on the taskbar stats. When there is nothing to show (only
     /// batteries, and none is connected) Task Manager opens instead.
     /// </summary>
-    public void ToggleAtPointer()
+    public void ToggleAtPointer() => Toggle(atPointer: true);
+
+    /// <summary>The same for a shortcut, on the display flyouts go on.</summary>
+    public void Toggle() => Toggle(atPointer: false);
+
+    private void Toggle(bool atPointer)
     {
         if (IsVisible)
         {
@@ -143,7 +148,7 @@ public sealed class StatsFlyoutViewModel : FlyoutViewModelBase
         }
         else if (HasContent)
         {
-            IsAtPointer = true;
+            IsAtPointer = atPointer;
             Show();
         }
         else

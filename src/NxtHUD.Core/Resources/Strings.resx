@@ -722,4 +722,40 @@
   <data name="StatsFlyout_Charging" xml:space="preserve">
     <value>Charging</value>
   </data>
+  <data name="Shortcut_Stats_Title" xml:space="preserve">
+    <value>Open the stats</value>
+  </data>
+  <data name="Shortcut_Stats_Description" xml:space="preserve">
+    <value>Shows and hides the graphs. Needs the taskbar stats to be on.</value>
+  </data>
+  <data name="Shortcut_Mixer_Title" xml:space="preserve">
+    <value>Open the volume mixer</value>
+  </data>
+  <data name="Shortcut_Mixer_Description" xml:space="preserve">
+    <value>Shows and hides the volume of each app.</value>
+  </data>
+  <data name="Backup_Title" xml:space="preserve">
+    <value>Your settings as a file</value>
+  </data>
+  <data name="Backup_Description" xml:space="preserve">
+    <value>Save them before you reinstall Windows, or to use them on another PC. Loading a file replaces all your settings.</value>
+  </data>
+  <data name="Backup_Save" xml:space="preserve">
+    <value>Save…</value>
+  </data>
+  <data name="Backup_Restore" xml:space="preserve">
+    <value>Load…</value>
+  </data>
+  <data name="Backup_Saved" xml:space="preserve">
+    <value>Saved to {0}.</value>
+  </data>
+  <data name="Backup_Restored" xml:space="preserve">
+    <value>Loaded {0}.</value>
+  </data>
+  <data name="Backup_NotSettings" xml:space="preserve">
+    <value>That file does not hold NxtHUD settings. Nothing was changed.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>Couldn't save or load your settings</value>
+  </data>
 </root>

@@ -153,6 +153,19 @@ public class StatsFlyoutViewModelTests
     }
 
     [Fact]
+    public void A_shortcut_opens_it_on_the_usual_display_and_closes_it()
+    {
+        using var flyout = Create();
+
+        flyout.Toggle();
+        Assert.True(flyout.IsVisible);
+        Assert.False(flyout.IsAtPointer);
+
+        flyout.Toggle();
+        Assert.False(flyout.IsVisible);
+    }
+
+    [Fact]
     public void It_stays_open_until_it_is_closed()
     {
         using var flyout = Create();

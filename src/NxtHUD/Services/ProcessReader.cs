@@ -77,9 +77,21 @@ internal sealed class ProcessReader : IDisposable
     /// <summary>The name in the program's file, such as "Google Chrome", or the file's own name; and where it is.</summary>
     public static (string Name, string? Path) Describe(ProcessSample process)
     {
-        var path = GetPath((uint)process.Id);
+        // Windows keeps the paths of its own core processes to itself, but they are where they always are.
+        var path = GetPath((uint)process.Id) ?? FindInSystemFolder(process.Image);
         var name = path is null ? null : GetFileDescription(path);
         return (string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(process.Image) : name, path);
+    }
+
+    private static string? FindInSystemFolder(string image)
+    {
+        if (image.Length == 0 || Path.GetFileName(image) != image || !image.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(Environment.SystemDirectory, image);
+        return File.Exists(path) ? path : null;
     }
 
     /// <summary>The path of a process's program, or null when Windows does not say.</summary>

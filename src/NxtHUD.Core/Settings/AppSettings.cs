@@ -134,6 +134,14 @@ public sealed record AppSettings
     /// </summary>
     public string SkippedOutputDevices { get; set; } = string.Empty;
 
+    // ----- Other shortcuts -----
+
+    /// <summary>Key combination that opens and closes the stats flyout; empty for none.</summary>
+    public string StatsHotkey { get; set; } = string.Empty;
+
+    /// <summary>Key combination that opens and closes the volume mixer; empty for none.</summary>
+    public string MixerHotkey { get; set; } = string.Empty;
+
     // ----- Taskbar widget -----
 
     /// <summary>Which taskbars the widget goes on.</summary>
@@ -327,6 +335,8 @@ public sealed record AppSettings
         HiddenBluetoothDevices ??= string.Empty;
         MicrophoneHotkey = Input.Hotkey.Parse(MicrophoneHotkey)?.ToString() ?? string.Empty;
         OutputHotkey = Input.Hotkey.Parse(OutputHotkey)?.ToString() ?? string.Empty;
+        StatsHotkey = Input.Hotkey.Parse(StatsHotkey)?.ToString() ?? string.Empty;
+        MixerHotkey = Input.Hotkey.Parse(MixerHotkey)?.ToString() ?? string.Empty;
         SkippedOutputDevices ??= string.Empty;
         StatsBatteryLines ??= string.Empty;
         if (StatsBatteryLine is not (StatsPlace.FirstLine or StatsPlace.SecondLine))

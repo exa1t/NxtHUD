@@ -124,6 +124,8 @@ internal sealed class AppHost : IDisposable
         [
             (SettingsViewModel.MicrophoneShortcut, s => s.MicrophoneHotkey, new HotkeyService(() => _ = Microphone.ToggleAsync(showFlyout: true))),
             (SettingsViewModel.OutputShortcut, s => s.OutputHotkey, new HotkeyService(() => _ = OutputFlyout.SwitchAsync())),
+            (SettingsViewModel.StatsShortcut, s => s.StatsHotkey, new HotkeyService(() => StatsFlyout!.Toggle())),
+            (SettingsViewModel.MixerShortcut, s => s.MixerHotkey, new HotkeyService(() => _ = VolumeFlyout!.ToggleMixerFlyoutAsync())),
         ];
         VolumeFlyout = new VolumeFlyoutViewModel(Volume, Settings, new DispatcherDelayTimer(dispatcher), isFullscreen, new CoreAudioMixerService(_audioWorker), _outputs, new AudioDeviceService(_audioWorker, CoreAudio.DataFlowCapture), Microphone);
         LockKeysFlyout = new LockKeysFlyoutViewModel(

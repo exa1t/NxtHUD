@@ -129,6 +129,8 @@ No installer wanted? Download `NxtHUD-<version>-portable-x64.zip`, unzip it anyw
   GPU memory and GPU temperature can be added when the graphics driver reports them. Each figure
   goes on the top or bottom line, as you like. Click the
   figures for graphs of the last 3 minutes. No administrator rights or drivers needed.
+- **Busiest apps** – below the graphs are the apps using the most CPU and memory. Point at a spike to
+  see which app caused it.
 - **Battery levels** (optional) – the charge of your wireless mouse and connected Bluetooth
   devices in the taskbar stats, with a one-time warning when one runs low. See
   [which devices work](#-battery-levels-on-the-taskbar).
@@ -221,9 +223,9 @@ that cannot be parsed is copied to `settings.corrupt.json` and defaults are used
 
 | Page | Options |
 | --- | --- |
-| General | Start with Windows, language, pause in fullscreen games |
-| Flyouts | On/off and position for each flyout; replace the Windows volume overlay; microphone shortcut and taskbar icon; which display to use; hide-after delay |
-| Taskbar | The now-playing widget, its displays and its offset; visualizer on/off, bar count, direction and colour; the stats, their displays, a line for each figure, and how often they update |
+| General | Start with Windows, language, pause in fullscreen games, save your settings to a file and load them |
+| Flyouts | On/off and position for each flyout; replace the Windows volume overlay; shortcuts for the microphone, the mixer, the stats and the output device; microphone taskbar icon; which display to use; hide-after delay |
+| Taskbar | The now-playing widget, its displays and its offset; visualizer on/off, bar count, direction and colour; the stats, their displays, a line for each figure, the busiest apps, and how often they update |
 | Battery | Which mouse to read, low battery warnings, which Bluetooth devices to show |
 | Appearance | Theme, backdrop material and its opacity, compact layout, animation speed |
 | About | Version, check for updates (on/off, check now, update now), settings folder, reset to defaults |

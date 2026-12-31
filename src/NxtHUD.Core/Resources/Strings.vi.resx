@@ -720,4 +720,40 @@
   <data name="StatsFlyout_Charging" xml:space="preserve">
     <value>Đang sạc</value>
   </data>
+  <data name="Shortcut_Stats_Title" xml:space="preserve">
+    <value>Mở thông số máy</value>
+  </data>
+  <data name="Shortcut_Stats_Description" xml:space="preserve">
+    <value>Hiện hoặc ẩn biểu đồ. Cần bật thông số trên taskbar.</value>
+  </data>
+  <data name="Shortcut_Mixer_Title" xml:space="preserve">
+    <value>Mở bộ trộn âm lượng</value>
+  </data>
+  <data name="Shortcut_Mixer_Description" xml:space="preserve">
+    <value>Hiện hoặc ẩn âm lượng của từng ứng dụng.</value>
+  </data>
+  <data name="Backup_Title" xml:space="preserve">
+    <value>Lưu cài đặt ra file</value>
+  </data>
+  <data name="Backup_Description" xml:space="preserve">
+    <value>Lưu lại trước khi cài lại Windows, hoặc để dùng trên máy khác. Khi mở file, toàn bộ cài đặt hiện tại sẽ được thay thế.</value>
+  </data>
+  <data name="Backup_Save" xml:space="preserve">
+    <value>Lưu…</value>
+  </data>
+  <data name="Backup_Restore" xml:space="preserve">
+    <value>Mở…</value>
+  </data>
+  <data name="Backup_Saved" xml:space="preserve">
+    <value>Đã lưu vào {0}.</value>
+  </data>
+  <data name="Backup_Restored" xml:space="preserve">
+    <value>Đã mở {0}.</value>
+  </data>
+  <data name="Backup_NotSettings" xml:space="preserve">
+    <value>File này không phải cài đặt của NxtHUD. Chưa có gì thay đổi.</value>
+  </data>
+  <data name="Backup_Failed" xml:space="preserve">
+    <value>Không lưu hoặc mở được cài đặt</value>
+  </data>
 </root>
