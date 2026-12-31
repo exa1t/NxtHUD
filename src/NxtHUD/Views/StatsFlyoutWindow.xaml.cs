@@ -21,6 +21,9 @@ public partial class StatsFlyoutWindow : FlyoutWindowBase
     private readonly StatsFlyoutViewModel _viewModel;
     private int _ticks;
 
+    /// <summary>Whether it was opened over a fullscreen app, with the shortcut; null until that is known.</summary>
+    private bool? _overFullscreen;
+
     public StatsFlyoutWindow(StatsFlyoutViewModel viewModel, FlyoutWindowContext context)
     {
         _viewModel = viewModel;
@@ -29,8 +32,12 @@ public partial class StatsFlyoutWindow : FlyoutWindowBase
         InitializeComponent();
         BuildChrome();
 
-        // Clicks from before it opened do not count.
-        IsVisibleChanged += (_, _) => NativeMethods.WasMousePressed();
+        IsVisibleChanged += (_, _) =>
+        {
+            // Clicks from before it opened do not count.
+            NativeMethods.WasMousePressed();
+            _overFullscreen = null;
+        };
     }
 
     /// <summary>
@@ -47,15 +54,22 @@ public partial class StatsFlyoutWindow : FlyoutWindowBase
             return;
         }
 
-        // It has no time limit, so it must not be left over a game.
-        if (++_ticks % TicksPerFullscreenCheck == 0)
+        // It has no time limit, so it must not be left over a game that starts now. Over one that
+        // was there before, the user asked for it.
+        if (_overFullscreen is null)
         {
-            var handle = new WindowInteropHelper(this).Handle;
-            if (FullscreenDetector.IsFullscreenOn(handle, NativeMethods.IsOnMainDisplay(handle)))
-            {
-                _viewModel.Hide();
-            }
+            _overFullscreen = IsOverFullscreenApp();
         }
+        else if (++_ticks % TicksPerFullscreenCheck == 0 && _overFullscreen == false && IsOverFullscreenApp())
+        {
+            _viewModel.Hide();
+        }
+    }
+
+    private bool IsOverFullscreenApp()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        return FullscreenDetector.IsFullscreenOn(handle, NativeMethods.IsOnMainDisplay(handle));
     }
 
     /// <summary>Whether the pointer is on this window, or on the taskbar stats: a click there closes it by itself.</summary>
