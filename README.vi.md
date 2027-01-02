@@ -357,6 +357,12 @@ NxtHUD lấy cảm hứng từ [FluentFlyout](https://github.com/unchihugo/Fluen
 hay về flyout nhạc trên Windows. NxtHUD là một dự án riêng với mã nguồn riêng, và có thêm thông số
 máy cùng mức pin ngay trên thanh tác vụ.
 
+## 🔒 Quyền riêng tư
+
+Không tài khoản, không đo lường hay phân tích người dùng. Những gì NxtHUD đọc trên máy bạn đều ở lại trên
+máy bạn, và ứng dụng chỉ lên mạng để tìm và tải bản mới của chính nó. Trang
+[quyền riêng tư](https://exa1t.github.io/NxtHUD/vi/privacy/) nói rõ ứng dụng đọc gì, lưu gì và cách xóa.
+
 ## 📄 Giấy phép
 
 NxtHUD được phát hành theo [Giấy phép MIT](LICENSE).

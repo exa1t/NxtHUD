@@ -359,6 +359,13 @@ NxtHUD was inspired by [FluentFlyout](https://github.com/unchihugo/FluentFlyout)
 media flyouts on Windows. NxtHUD is a separate project with its own code, and adds PC stats and
 battery levels on the taskbar.
 
+## 🔒 Privacy
+
+No accounts, no telemetry, no analytics. What NxtHUD reads about your PC stays on your PC, and it only
+goes online to look for and download its own updates. The
+[privacy policy](https://exa1t.github.io/NxtHUD/privacy/) lists what it reads, what it stores and how to
+delete it.
+
 ## 📄 License
 
 NxtHUD is released under the [MIT License](LICENSE).

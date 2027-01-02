@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quyền riêng tư: NxtHUD cho Windows</title>
+<meta name="description" content="NxtHUD đọc gì, lưu gì trên máy bạn, khi nào lên mạng và cách xóa dữ liệu của bạn.">
+<meta name="theme-color" content="#2ec3d3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b3a45" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://exa1t.github.io/NxtHUD/vi/privacy/">
+<link rel="alternate" hreflang="en" href="https://exa1t.github.io/NxtHUD/privacy/">
+<link rel="alternate" hreflang="vi" href="https://exa1t.github.io/NxtHUD/vi/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://exa1t.github.io/NxtHUD/privacy/">
+<script>try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="icon" href="../../img/logo.png">
+<link rel="preload" href="../../fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Đến nội dung chính</a>
+
+<header class="hero short">
+  <nav aria-label="Menu chính">
+    <a class="brand" href="../"><img src="../../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+    <div>
+      <a href="https://github.com/exa1t/NxtHUD">GitHub</a>
+      <a href="../../privacy/" hreflang="en" lang="en">English</a>
+    </div>
+  </nav>
+  <h1>Quyền riêng tư</h1>
+</header>
+
+<main class="band doc" id="main">
+<p>Cập nhật lần cuối: ngày 2 tháng 1 năm 2027. Trang này nói về ứng dụng NxtHUD cho Windows, từ phiên bản 2.3.0, và trang web này. Nếu hai bản khác nhau, bản tiếng Anh là bản chính.</p>
+
+<h2>Tóm tắt</h2>
+<p>NxtHUD không có tài khoản, không quảng cáo, không đo lường hay phân tích người dùng. Những gì ứng dụng đọc trên máy bạn đều ở lại trên máy bạn. NxtHUD chỉ lên mạng để tìm và tải bản mới của chính nó từ GitHub, và bạn có thể tắt việc tự kiểm tra.</p>
+
+<h2>Ứng dụng đọc những gì</h2>
+<p>NxtHUD cần những thông tin này để hiện các bảng và widget. Trừ những gì nêu ở phần sau, chúng chỉ nằm trong bộ nhớ tạm và mất khi bạn đóng ứng dụng.</p>
+<ul>
+  <li><b>Nhạc và video:</b> tên bài, nghệ sĩ, ảnh bìa, vị trí và trình phát của nội dung đang phát, theo thông tin trình phát báo cho Windows.</li>
+  <li><b>Âm thanh:</b> âm lượng, những ứng dụng đang phát tiếng, và tên loa, tai nghe, micro của bạn. Thanh nhạc chạy theo âm thanh máy đang phát và không ghi âm lại. NxtHUD có thể tắt micro nhưng không nghe micro.</li>
+  <li><b>Thông số máy:</b> mức dùng CPU, bộ nhớ, GPU, mạng, ổ đĩa và tên những ứng dụng dùng nhiều nhất. Biểu đồ chỉ giữ 3 phút gần nhất.</li>
+  <li><b>Thiết bị:</b> tên, địa chỉ Bluetooth và mức pin của thiết bị Bluetooth, cùng mẫu và mức pin của chuột không dây được hỗ trợ.</li>
+  <li><b>Bàn phím:</b> để nhận ra phím media, âm lượng và phím khóa, NxtHUD dùng một tính năng của Windows báo cho nó mọi lần bấm phím. Ứng dụng chỉ phản ứng với các phím đó và phím tắt của mình, không lưu hay gửi những gì bạn gõ.</li>
+  <li><b>Windows:</b> giao diện sáng tối, ngôn ngữ, bố cục taskbar và việc có ứng dụng nào đang toàn màn hình hay không.</li>
+</ul>
+
+<h2>Những gì được lưu trên máy bạn</h2>
+<p>Các tệp này nằm trong <code>%AppData%\NxtHUD</code>. NxtHUD không bao giờ tải chúng lên mạng.</p>
+<ul>
+  <li><b>Cài đặt</b> (<code>settings.json</code>): các lựa chọn của bạn, gồm phím tắt, trình phát đã chọn và mã của những thiết bị âm thanh, Bluetooth được đặt riêng. Giữ đến khi bạn xóa. Nếu tệp bị hỏng, một bản sao được giữ lại với tên <code>settings.corrupt.json</code>.</li>
+  <li><b>Mức dùng pin</b> (<code>battery-use.json</code>): tốc độ hao pin của từng thiết bị, theo mẫu chuột hoặc địa chỉ Bluetooth, cùng mức pin gần nhất. Tối đa 50 thiết bị, giữ đến khi bạn xóa.</li>
+  <li><b>Nhật ký</b> (thư mục <code>logs</code>): lỗi và sự kiện giúp tìm nguyên nhân khi có trục trặc. Nhật ký có thể chứa tên và mức pin của thiết bị, chi tiết kỹ thuật của chuột, tên ứng dụng và đường dẫn tệp, trong đó có thể có tên người dùng Windows của bạn. Khi vượt quá 512 KB, nó trở thành bản nhật ký cũ duy nhất được giữ và thay thế bản trước đó.</li>
+</ul>
+<p>Tệp cài đặt do bạn tự lưu sẽ nằm ở nơi bạn chọn. Nếu bạn cho NxtHUD khởi động cùng Windows, điều đó được ghi trong registry của Windows. Nếu bạn từng dùng ứng dụng khi nó còn tên NxtFlyout, các tệp cũ vẫn nằm trong <code>%AppData%\NxtFlyout</code>.</p>
+
+<h2>Khi nào ứng dụng lên mạng</h2>
+<ul>
+  <li><b>Kiểm tra bản mới:</b> ngay sau khi khởi động và sau đó mỗi ngày một lần, NxtHUD hỏi GitHub số của phiên bản mới nhất. Nếu không được, ứng dụng thử lại sớm hơn. Ứng dụng cũng kiểm tra khi bạn bấm <b>Kiểm tra ngay</b>.</li>
+  <li><b>Cập nhật:</b> chỉ khi bạn chọn cập nhật, NxtHUD mới tải trình cài đặt và mã kiểm tra từ GitHub vào thư mục tạm. Bản tải về được xóa sau khi NxtHUD khởi động lại.</li>
+</ul>
+<p>Các yêu cầu này chứa tên và phiên bản của ứng dụng. Như với mọi trang web, GitHub cũng thấy địa chỉ IP của bạn. Chúng không chứa gì về nhạc, ứng dụng, thiết bị hay cài đặt của bạn. GitHub, thuộc Microsoft, xử lý chúng theo <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">tuyên bố về quyền riêng tư của GitHub</a>. Tôi chỉ thấy mỗi tệp được tải bao nhiêu lần, không biết ai đã tải.</p>
+<p>Để dừng việc tự kiểm tra, hãy tắt <b>Kiểm tra cập nhật</b> trong <b>Cài đặt → Giới thiệu</b>.</p>
+
+<h2>Cách xóa dữ liệu của bạn</h2>
+<ol>
+  <li>Bấm chuột phải vào biểu tượng NxtHUD ở khay hệ thống và thoát ứng dụng.</li>
+  <li>Bấm <b>Win + R</b>, nhập <code>%AppData%</code>, rồi xóa thư mục <code>NxtHUD</code>, và cả <code>NxtFlyout</code> nếu có.</li>
+</ol>
+<p>Gỡ cài đặt NxtHUD không xóa thư mục đó, để cài đặt của bạn vẫn còn nếu bạn quay lại. Hãy tự xóa nếu bạn muốn xóa sạch.</p>
+
+<h2>Nếu bạn báo lỗi</h2>
+<p>Các báo lỗi trên GitHub là công khai. Nếu bạn đính kèm nhật ký, hãy đọc trước và xóa những gì bạn không muốn người khác thấy. NxtHUD không bao giờ tự gửi nhật ký.</p>
+
+<h2>Trang web này</h2>
+<p>Trang web không có cookie, công cụ phân tích hay quảng cáo. Nếu bạn chọn giao diện sáng hoặc tối, trình duyệt của bạn sẽ nhớ lựa chọn đó. Trang được đặt trên GitHub, và GitHub có thể ghi lại lượt truy cập, gồm cả địa chỉ IP, vì lý do bảo mật.</p>
+
+<h2>Thay đổi và câu hỏi</h2>
+<p>Nếu cách NxtHUD xử lý dữ liệu thay đổi, trang này và ngày ở đầu trang cũng sẽ thay đổi. <a href="https://github.com/exa1t/NxtHUD/commits/main/site/vi/privacy/index.html">Lịch sử của trang này</a> là công khai, và <a href="https://github.com/exa1t/NxtHUD">mã nguồn</a> của ứng dụng cũng vậy.</p>
+<p>NxtHUD do exa1t làm. Nếu có câu hỏi, hãy <a href="https://github.com/exa1t/NxtHUD/issues">mở một issue trên GitHub</a>.</p>
+</main>
+
+<footer class="band dark">
+  <a class="brand" href="../"><img src="../../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+  <p>Do exa1t làm. Không phải sản phẩm của Microsoft và không liên quan đến Microsoft.</p>
+  <a href="https://github.com/exa1t/NxtHUD/issues">Báo lỗi</a>
+</footer>
+
+</body>
+</html>

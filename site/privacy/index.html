@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy: NxtHUD for Windows</title>
+<meta name="description" content="What NxtHUD reads, what it stores on your PC, when it goes online, and how to delete your data.">
+<meta name="theme-color" content="#2ec3d3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b3a45" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://exa1t.github.io/NxtHUD/privacy/">
+<link rel="alternate" hreflang="en" href="https://exa1t.github.io/NxtHUD/privacy/">
+<link rel="alternate" hreflang="vi" href="https://exa1t.github.io/NxtHUD/vi/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://exa1t.github.io/NxtHUD/privacy/">
+<script>try { const t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}</script>
+<link rel="icon" href="../img/logo.png">
+<link rel="preload" href="../fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero short">
+  <nav aria-label="Main">
+    <a class="brand" href="../"><img src="../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+    <div>
+      <a href="https://github.com/exa1t/NxtHUD">GitHub</a>
+      <a href="../vi/privacy/" hreflang="vi" lang="vi">Tiếng Việt</a>
+    </div>
+  </nav>
+  <h1>Privacy policy</h1>
+</header>
+
+<main class="band doc" id="main">
+<p>Last updated: January 2, 2027. This covers the NxtHUD app for Windows, version 2.3.0 and later, and this website.</p>
+
+<h2>In short</h2>
+<p>NxtHUD has no accounts, no ads, no telemetry and no analytics. What it reads about your PC stays on your PC. It goes online only to look for and download its own updates from GitHub, and you can switch the automatic check off.</p>
+
+<h2>What the app reads</h2>
+<p>NxtHUD needs these to show you its panels and pop-ups. Unless the next section says so, it only keeps them in memory, and they are gone when it closes.</p>
+<ul>
+  <li><b>Media:</b> the title, artist, cover, position and player of what is playing, as players report it to Windows.</li>
+  <li><b>Sound:</b> the volume, which apps are playing sound, and the names of your speakers, headphones and microphones. The visualizer measures the sound your PC plays and never records it. NxtHUD can mute your microphone, but it does not listen to it.</li>
+  <li><b>PC stats:</b> CPU, memory, GPU, network and disk use, and the names of the busiest apps. The graphs go back 3 minutes.</li>
+  <li><b>Devices:</b> the names, Bluetooth addresses and battery levels of your Bluetooth devices, and the model and battery level of supported wireless mice.</li>
+  <li><b>Keys:</b> to notice media, volume and lock keys, NxtHUD uses a Windows feature that passes it every key press. It acts only on those keys and its own shortcuts. It does not store or send what you type.</li>
+  <li><b>Windows:</b> your theme, language, taskbar layout, and whether an app is in fullscreen.</li>
+</ul>
+
+<h2>What is stored on your PC</h2>
+<p>These files are in <code>%AppData%\NxtHUD</code>. NxtHUD never uploads them.</p>
+<ul>
+  <li><b>Settings</b> (<code>settings.json</code>): your choices, including your shortcuts, the player you picked, and the IDs of sound and Bluetooth devices you gave a setting of their own. Kept until you delete them. If the file is ever damaged, a copy is kept as <code>settings.corrupt.json</code>.</li>
+  <li><b>Battery use</b> (<code>battery-use.json</code>): how fast each device drains, by mouse model or Bluetooth address, with its last level. For up to 50 devices, kept until you delete it.</li>
+  <li><b>Log</b> (<code>logs</code> folder): errors and events that help to find problems. It can contain the names and battery levels of your devices, technical details of your mouse, app names, and file paths, which may include your Windows user name. When the log passes 512 KB it becomes the one older log that is kept, and replaces the one before.</li>
+</ul>
+<p>A settings file you save yourself goes where you choose. If you start NxtHUD with Windows, that is noted in the Windows registry. If you used the app when it was called NxtFlyout, its old files are still in <code>%AppData%\NxtFlyout</code>.</p>
+
+<h2>When it goes online</h2>
+<ul>
+  <li><b>Checking for updates:</b> shortly after it starts and then once a day, NxtHUD asks GitHub for the number of the latest version. If that fails, it tries again sooner. It also checks when you click <b>Check now</b>.</li>
+  <li><b>Updating:</b> only when you choose to update, it downloads the installer and its checksum from GitHub into your temporary files. The download is removed after NxtHUD starts again.</li>
+</ul>
+<p>These requests contain the app's name and version. As with any website, GitHub also sees your IP address. They contain nothing about your music, apps, devices or settings. GitHub, which belongs to Microsoft, handles them under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. I only see how often each file was downloaded, not by whom.</p>
+<p>To stop the automatic check, switch off <b>Check for updates</b> under <b>Settings → About</b>.</p>
+
+<h2>How to delete your data</h2>
+<ol>
+  <li>Right-click the NxtHUD icon in the tray and exit the app.</li>
+  <li>Press <b>Win + R</b>, enter <code>%AppData%</code>, and delete the <code>NxtHUD</code> folder, and <code>NxtFlyout</code> if it is there.</li>
+</ol>
+<p>Uninstalling NxtHUD leaves that folder in place, so your settings are still there if you come back. Delete it by hand if you want everything gone.</p>
+
+<h2>If you report a problem</h2>
+<p>Issues on GitHub are public. If you attach your log, read it first and remove anything you don't want others to see. NxtHUD never sends it by itself.</p>
+
+<h2>This website</h2>
+<p>The site has no cookies, analytics or ads. If you pick light or dark mode, your browser remembers that choice. GitHub hosts the site and may log visits, including IP addresses, for security.</p>
+
+<h2>Changes and questions</h2>
+<p>If what NxtHUD does with data changes, this page changes with it, and so does the date at the top. The <a href="https://github.com/exa1t/NxtHUD/commits/main/site/privacy/index.html">history of this page</a> is public, and so is the app's <a href="https://github.com/exa1t/NxtHUD">source code</a>.</p>
+<p>NxtHUD is made by exa1t. For questions, <a href="https://github.com/exa1t/NxtHUD/issues">open an issue on GitHub</a>.</p>
+</main>
+
+<footer class="band dark">
+  <a class="brand" href="../"><img src="../img/logo.png" alt="" width="34" height="34">NxtHUD</a>
+  <p>Made by exa1t. Not made by or connected to Microsoft.</p>
+  <a href="https://github.com/exa1t/NxtHUD/issues">Report a problem</a>
+</footer>
+
+</body>
+</html>
